@@ -1,4 +1,5 @@
-import {expect, test, type Page} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from '../../../../tests/csp.ts'
 import {leaveRoom, networkWaitMs, pageUrl, watchSignaling} from './browser-rooms.ts'
 
 const phone = {width: 375, height: 812}

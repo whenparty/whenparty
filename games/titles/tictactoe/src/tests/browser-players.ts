@@ -1,4 +1,5 @@
 import {expect, test as base, type Locator, type Page, type WebSocket} from '@playwright/test'
+import {expectNoCspViolation, watchCsp} from '../../../../tests/csp.ts'
 
 const onImages = !!process.env.GAMES_E2E
 export const pageUrl = onImages ? 'https://games.when.party/tictactoe/' : 'http://localhost:5174/tictactoe/'
@@ -28,9 +29,11 @@ export const test = base.extend<{newPlayer: (url?: string) => Promise<Page>; pla
   newPlayer: async ({browser, browserName}, use) => {
     const players: Player[] = []
     await use(async (url = pageUrl) => {
-      const context = await browser.newContext({
-        permissions: browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : []
-      })
+      const context = await watchCsp(
+        await browser.newContext({
+          permissions: browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : []
+        })
+      )
       const page = await context.newPage()
       const player: Player = {page, signaling: []}
       page.on('websocket', socket => socket.url() === signalingUrl && player.signaling.push(socket))
@@ -40,6 +43,7 @@ export const test = base.extend<{newPlayer: (url?: string) => Promise<Page>; pla
     })
     for (const player of players) {
       await leaveRoom(player)
+      expectNoCspViolation(player.page.context())
     }
     await Promise.all(players.map(({page}) => page.context().close()))
   },

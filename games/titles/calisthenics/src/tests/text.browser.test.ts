@@ -1,5 +1,6 @@
 import {expect, test as base, type Page} from '@playwright/test'
 import {contrastOf} from '../../../../tests/contrast.ts'
+import {expectNoCspViolation, watchCsp} from '../../../../tests/csp.ts'
 import {leaveRoom, networkWaitMs, pageUrl as gameUrl, watchSignaling} from './browser-rooms.ts'
 
 const pageUrl = `${gameUrl}text.html`
@@ -12,7 +13,7 @@ interface Players {
 
 const test = base.extend<{players: Players}>({
   players: async ({browser}, use) => {
-    const contexts = await Promise.all([browser.newContext(), browser.newContext()])
+    const contexts = await Promise.all([watchCsp(await browser.newContext()), watchCsp(await browser.newContext())])
     const [host, guest] = await Promise.all(contexts.map(context => context.newPage()))
 
     if (!host || !guest) {
@@ -45,6 +46,7 @@ const test = base.extend<{players: Players}>({
     } finally {
       await leaveRoom(guest, sockets[1])
       await leaveRoom(host, sockets[0])
+      contexts.forEach(expectNoCspViolation)
       await Promise.all(contexts.map(context => context.close()))
     }
   }

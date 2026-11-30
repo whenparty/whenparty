@@ -1,4 +1,5 @@
-import {expect, test, type Page} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from '../../../../tests/csp.ts'
 import {pageUrl} from './browser-rooms.ts'
 
 const sceneWaitMs = 20_000
