@@ -155,6 +155,7 @@ export interface Played {
   readonly number?: number
   readonly participant?: number
   readonly isHost?: boolean
+  readonly term?: number
 }
 
 export const view = ({
@@ -164,7 +165,8 @@ export const view = ({
   seats = [1, 2],
   number = 1,
   participant = 1,
-  isHost = true
+  isHost = true,
+  term = 1
 }: Played = {}): SnapshotView => {
   const snapshot: Snapshot = {
     versions: [1, 1],
@@ -175,7 +177,7 @@ export const view = ({
     queue: [],
     accepted: [],
     roomTime: 0,
-    term: 1,
+    term,
     number
   }
   const index = seats.indexOf(participant)

@@ -34,12 +34,12 @@ type Event =
   | 'failsOrEnds'
 
 type Row =
-  | 'Creating a room…'
-  | 'Waiting for the host of CODE to let you in…'
-  | 'Waiting for the host of CODE to come back…'
-  | 'Looking for room CODE…'
-  | 'The connection to the host is lost. The game goes on when it is back.'
-  | 'the row of the last snapshot that the page took'
+  | 'that the page creates a room'
+  | 'the room code, and that the page waits for its host to let the person in'
+  | 'the room code, and that the page waits for its host to come back'
+  | 'the room code, and that the page looks for that room'
+  | 'that the connection to the host is lost, and that the game goes on when it is back'
+  | 'the status of the last snapshot that the page took'
   | 'the text of 4-1'
 
 type RowOutcome = {readonly next: RowState; readonly row: Row}
@@ -111,9 +111,9 @@ const goneAfterEnd = {
 const noLobbyAddress = {impossible: 'the lobby has no game whose code the address could name'} as const
 
 const staysIn = <S extends RowState, R extends Row>(next: S, row: R) => ({ids: ['3-1'], outcome: {next, row}}) as const
-const toEntering = staysIn('entering', 'Looking for room CODE…')
+const toEntering = staysIn('entering', 'the room code, and that the page looks for that room')
 const toOver = staysIn('over', 'the text of 4-1')
-const rowOfSnapshot = staysIn('playing', 'the row of the last snapshot that the page took')
+const rowOfSnapshot = staysIn('playing', 'the status of the last snapshot that the page took')
 
 const roomControlsIn = <S extends RowState, R extends Row>(next: S, row: R) => {
   const stays = staysIn(next, row)
@@ -147,7 +147,7 @@ const inRoomView = {
 
 export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOutcome>}} = {
   none: {
-    startPressed: staysIn('creating', 'Creating a room…'),
+    startPressed: staysIn('creating', 'that the page creates a room'),
     opensWithCode: toEntering,
     formCode: toEntering,
     addressOtherCode: toEntering,
@@ -179,9 +179,9 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
   },
   creating: {
     ...inRoomView,
-    ...roomControlsIn('creating', 'Creating a room…'),
+    ...roomControlsIn('creating', 'that the page creates a room'),
     ...beforeFirstSnapshot,
-    codeTold: staysIn('creating', 'Creating a room…'),
+    codeTold: staysIn('creating', 'that the page creates a room'),
     waitingDecidesTold: onlyFirstEntry,
     waitingOfflineTold: onlyFirstEntry,
     enteringTold: onlyEntering,
@@ -195,11 +195,11 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
   },
   waitingDecides: {
     ...inRoomView,
-    ...roomControlsIn('waitingDecides', 'Waiting for the host of CODE to let you in…'),
+    ...roomControlsIn('waitingDecides', 'the room code, and that the page waits for its host to let the person in'),
     ...beforeFirstSnapshot,
     codeTold: onlyWhenStarting,
     waitingDecidesTold: noRepeatWaiting,
-    waitingOfflineTold: staysIn('waitingOffline', 'Waiting for the host of CODE to come back…'),
+    waitingOfflineTold: staysIn('waitingOffline', 'the room code, and that the page waits for its host to come back'),
     enteringTold: toEntering,
     snapshotTaken: noConnectionYet,
     hostAwayTold: onlyAfterSnapshot,
@@ -211,10 +211,10 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
   },
   waitingOffline: {
     ...inRoomView,
-    ...roomControlsIn('waitingOffline', 'Waiting for the host of CODE to come back…'),
+    ...roomControlsIn('waitingOffline', 'the room code, and that the page waits for its host to come back'),
     ...beforeFirstSnapshot,
     codeTold: onlyWhenStarting,
-    waitingDecidesTold: staysIn('waitingDecides', 'Waiting for the host of CODE to let you in…'),
+    waitingDecidesTold: staysIn('waitingDecides', 'the room code, and that the page waits for its host to let the person in'),
     waitingOfflineTold: noRepeatWaiting,
     enteringTold: askedFirst,
     snapshotTaken: noConnectionYet,
@@ -227,11 +227,11 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
   },
   entering: {
     ...inRoomView,
-    ...roomControlsIn('entering', 'Looking for room CODE…'),
+    ...roomControlsIn('entering', 'the room code, and that the page looks for that room'),
     ...beforeFirstSnapshot,
     codeTold: onlyWhenStarting,
-    waitingDecidesTold: staysIn('waitingDecides', 'Waiting for the host of CODE to let you in…'),
-    waitingOfflineTold: staysIn('waitingOffline', 'Waiting for the host of CODE to come back…'),
+    waitingDecidesTold: staysIn('waitingDecides', 'the room code, and that the page waits for its host to let the person in'),
+    waitingOfflineTold: staysIn('waitingOffline', 'the room code, and that the page waits for its host to come back'),
     enteringTold: toEntering,
     snapshotTaken: rowOfSnapshot,
     hostAwayTold: onlyAfterSnapshot,
@@ -243,7 +243,7 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
   },
   playing: {
     ...inRoomView,
-    ...roomControlsIn('playing', 'the row of the last snapshot that the page took'),
+    ...roomControlsIn('playing', 'the status of the last snapshot that the page took'),
     startNextPressed: rowOfSnapshot,
     requestAnswered: rowOfSnapshot,
     canActTold: rowOfSnapshot,
@@ -256,7 +256,7 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
     waitingOfflineTold: onlyFirstEntry,
     enteringTold: onlyEntering,
     snapshotTaken: rowOfSnapshot,
-    hostAwayTold: staysIn('hostAway', 'The connection to the host is lost. The game goes on when it is back.'),
+    hostAwayTold: staysIn('hostAway', 'that the connection to the host is lost, and that the game goes on when it is back'),
     hostBackTold: backOnlyAfterAway,
     serverLostTold: rowOfSnapshot,
     serverBackTold: rowOfSnapshot,
@@ -265,11 +265,11 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
   },
   hostAway: {
     ...inRoomView,
-    ...roomControlsIn('hostAway', 'The connection to the host is lost. The game goes on when it is back.'),
+    ...roomControlsIn('hostAway', 'that the connection to the host is lost, and that the game goes on when it is back'),
     startNextPressed: hostPageOnly,
     requestAnswered: hostPageOnly,
-    canActTold: staysIn('hostAway', 'The connection to the host is lost. The game goes on when it is back.'),
-    moveRefused: staysIn('hostAway', 'The connection to the host is lost. The game goes on when it is back.'),
+    canActTold: staysIn('hostAway', 'that the connection to the host is lost, and that the game goes on when it is back'),
+    moveRefused: staysIn('hostAway', 'that the connection to the host is lost, and that the game goes on when it is back'),
     joinRequestTold: hostPageOnly,
     requestEndedTold: hostPageOnly,
     cannotStartTold: hostPageOnly,
@@ -277,7 +277,7 @@ export const rows: {readonly [S in RowState]: {readonly [E in Event]: Cell<RowOu
     waitingDecidesTold: onlyFirstEntry,
     waitingOfflineTold: onlyFirstEntry,
     enteringTold: onlyEntering,
-    snapshotTaken: staysIn('hostAway', 'The connection to the host is lost. The game goes on when it is back.'),
+    snapshotTaken: staysIn('hostAway', 'that the connection to the host is lost, and that the game goes on when it is back'),
     hostAwayTold: noRepeatHostAway,
     hostBackTold: rowOfSnapshot,
     serverLostTold: onlyHostPlaying,
@@ -417,5 +417,138 @@ export const rulesErrorNote: {readonly [S in NoteState]: {readonly [E in Event]:
     serverLostTold: causeHolds,
     serverBackTold: causeHolds,
     rulesErrorTold: causeHolds
+  }
+}
+
+type MoveState = 'noSnapshot' | 'noMove' | 'moveKnown' | 'over'
+
+type MoveEvent =
+  | Exclude<Event, 'snapshotTaken'>
+  | 'firstSnapshotTaken'
+  | 'otherHostTermTaken'
+  | 'otherMatchTaken'
+  | 'sameBoardTaken'
+  | 'oneNewMarkTaken'
+  | 'otherBoardTaken'
+
+type MoveOutcome = {readonly next: MoveState}
+
+const moveTo = <S extends MoveState>(next: S) => ({ids: ['3-2'], outcome: {next}}) as const
+const nothingToCompare = {
+  impossible: 'the page has taken no snapshot in the game, so no snapshot has its match ID, host term or board (3-2)'
+} as const
+const notFirst = {impossible: 'the page has taken a snapshot in the game already'} as const
+
+const endsGame = {ids: ['3-1'], outcome: {next: 'over'}} as const
+
+const leavesGame = {
+  addressOtherCode: moveTo('noSnapshot'),
+  leavePressed: moveTo('noSnapshot'),
+  addressNotCode: moveTo('noSnapshot'),
+  failsOrEnds: endsGame
+} as const
+
+const afterSnapshot = <S extends MoveState>(state: S) => {
+  const stays = moveTo(state)
+  return {
+    ...leavesGame,
+    startPressed: noLobbyControls,
+    opensWithCode: alreadyOpen,
+    formCode: noLobbyControls,
+    addressSameCode: stays,
+    copyPressed: stays,
+    copyEnds: stays,
+    copyLimitPasses: stays,
+    cellClicked: stays,
+    startNextPressed: stays,
+    requestAnswered: stays,
+    codeTold: onlyWhenStarting,
+    waitingDecidesTold: onlyFirstEntry,
+    waitingOfflineTold: onlyFirstEntry,
+    enteringTold: onlyEntering,
+    hostAwayTold: stays,
+    hostBackTold: stays,
+    serverLostTold: stays,
+    serverBackTold: stays,
+    rulesErrorTold: stays,
+    canActTold: stays,
+    moveRefused: stays,
+    joinRequestTold: stays,
+    requestEndedTold: stays,
+    cannotStartTold: stays,
+    firstSnapshotTaken: notFirst,
+    otherHostTermTaken: moveTo('noMove'),
+    otherMatchTaken: moveTo('noMove'),
+    sameBoardTaken: stays,
+    oneNewMarkTaken: moveTo('moveKnown'),
+    otherBoardTaken: moveTo('noMove')
+  } as const
+}
+
+export const lastMove: {readonly [S in MoveState]: {readonly [E in MoveEvent]: Cell<MoveOutcome>}} = {
+  noSnapshot: {
+    ...leavesGame,
+    ...beforeFirstSnapshot,
+    startPressed: moveTo('noSnapshot'),
+    opensWithCode: moveTo('noSnapshot'),
+    formCode: moveTo('noSnapshot'),
+    addressSameCode: moveTo('noSnapshot'),
+    copyPressed: moveTo('noSnapshot'),
+    copyEnds: moveTo('noSnapshot'),
+    copyLimitPasses: moveTo('noSnapshot'),
+    cellClicked: moveTo('noSnapshot'),
+    codeTold: moveTo('noSnapshot'),
+    waitingDecidesTold: moveTo('noSnapshot'),
+    waitingOfflineTold: moveTo('noSnapshot'),
+    enteringTold: moveTo('noSnapshot'),
+    hostAwayTold: onlyAfterSnapshot,
+    hostBackTold: backOnlyAfterAway,
+    serverLostTold: onlyHostPlaying,
+    serverBackTold: onlyHostPlaying,
+    rulesErrorTold: moveTo('noSnapshot'),
+    firstSnapshotTaken: moveTo('noMove'),
+    otherHostTermTaken: nothingToCompare,
+    otherMatchTaken: nothingToCompare,
+    sameBoardTaken: nothingToCompare,
+    oneNewMarkTaken: nothingToCompare,
+    otherBoardTaken: nothingToCompare
+  },
+  noMove: afterSnapshot('noMove'),
+  moveKnown: afterSnapshot('moveKnown'),
+  over: {
+    startPressed: noLobbyControls,
+    opensWithCode: alreadyOpen,
+    formCode: noLobbyControls,
+    addressOtherCode: moveTo('noSnapshot'),
+    addressSameCode: endsGame,
+    leavePressed: moveTo('noSnapshot'),
+    addressNotCode: moveTo('noSnapshot'),
+    copyPressed: endsGame,
+    copyEnds: endsGame,
+    copyLimitPasses: endsGame,
+    cellClicked: endsGame,
+    startNextPressed: goneAfterEnd,
+    requestAnswered: goneAfterEnd,
+    codeTold: afterEnd,
+    waitingDecidesTold: afterEnd,
+    waitingOfflineTold: afterEnd,
+    enteringTold: afterEnd,
+    hostAwayTold: afterEnd,
+    hostBackTold: afterEnd,
+    serverLostTold: afterEnd,
+    serverBackTold: afterEnd,
+    rulesErrorTold: afterEnd,
+    canActTold: afterEnd,
+    moveRefused: afterEnd,
+    joinRequestTold: afterEnd,
+    requestEndedTold: afterEnd,
+    cannotStartTold: afterEnd,
+    failsOrEnds: afterEnd,
+    firstSnapshotTaken: afterEnd,
+    otherHostTermTaken: afterEnd,
+    otherMatchTaken: afterEnd,
+    sameBoardTaken: afterEnd,
+    oneNewMarkTaken: afterEnd,
+    otherBoardTaken: afterEnd
   }
 }
