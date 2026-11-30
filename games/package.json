@@ -14,8 +14,14 @@
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.64.1",
+    "@testing-library/dom": "10.4.2",
+    "@types/jsdom": "30.0.0",
     "@types/node": "26.6.6",
+    "axe-core": "4.14.1",
+    "colorjs.io": "0.7.1",
+    "jsdom": "31.0.1",
     "typescript": "7.0.2",
     "vite": "8.3.4"
   }

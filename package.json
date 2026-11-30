@@ -1,13 +1,16 @@
 {
   "name": "whenparty",
   "private": true,
-  "description": "Tools for every file of the repository: Prettier",
+  "description": "Tools for every file of the repository: Prettier and Stryker",
   "scripts": {
     "deps:cached": "pnpm install --frozen-lockfile --offline",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "mutate": "sh -c 'root=$PWD; cd \"$0\" && stryker run \"$root/stryker.config.json\" \"$@\"'"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "prettier": "3.9.10"
   }
 }

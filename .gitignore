@@ -20,3 +20,5 @@ infra/nginx/conf.d/cloudflare_real_ip.conf
 !.claude/skills/
 
 /node_modules/
+.stryker-tmp/
+stryker-report/

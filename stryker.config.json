@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "tap",
+  "tap": {
+    "testFiles": ["src/**/!(*.browser).test.{ts,mjs}"]
+  },
+  "mutate": ["src/**/*.{ts,mjs}", "!src/**/tests/**", "!src/**/*.test.{ts,mjs}"],
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "concurrency": 4,
+  "tsconfigFile": "stryker-skips-tsconfig.json",
+  "plugins": ["@stryker-mutator/tap-runner"],
+  "htmlReporter": {
+    "fileName": "stryker-report/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "stryker-report/mutation.json"
+  }
+}

@@ -1,0 +1,8 @@
+# Mutation tests
+
+`pnpm mutate <folder of a package>` from the root of the repository runs Stryker Mutator on that package, such as `pnpm mutate games/titles/tictactoe`. It makes small faults in the code of `src/`, apart from the tests, one at a time, runs the package's tests in Node against each fault and reports each fault that no test caught. Arguments after the folder go to `stryker run`, such as `--mutate src/page.ts:40-80` for some lines of one file.
+
+- [stryker.config.json](/stryker.config.json) holds the settings for every package. A package has something to run only when it has tests in Node; browser tests do not run.
+- The TAP runner runs each test file with Node and reads its TAP output, so each fault runs only the test files that reach its code.
+- `tsconfigFile` names a file that no package has, so that Stryker does not rewrite a `tsconfig.json`: it reads one with the JavaScript API of TypeScript, which TypeScript 7 of `games/` does not have.
+- The report is `stryker-report/mutation.html` in the package's folder. Git ignores it and the sandbox `.stryker-tmp/`.
