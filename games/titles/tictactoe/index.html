@@ -38,7 +38,7 @@
           </span>
           <span id="host-badge" hidden>you host</span>
         </p>
-        <p id="status" role="status"></p>
+        <p id="status" role="status" tabindex="-1"></p>
         <div id="board"></div>
         <div id="requests"></div>
         <div class="row">
@@ -46,6 +46,7 @@
           <button id="leave" type="button">Leave</button>
         </div>
       </section>
+      <div id="announcements" class="visually-hidden" aria-live="polite"></div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

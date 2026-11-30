@@ -1,8 +1,13 @@
 import type {GameHandlers, JoinRequestAnswer, Json, Netcode, SnapshotView} from '@whenparty/netcode'
+import {focusAfter, type Focused, type Target} from './focus.ts'
 import {gameOf, lastMoveAfter, statusOf, type Shown} from './status.ts'
 import {isOver, isPaused, marks, type Cell} from './tictactoe.ts'
 
 const notACode = 'That is not a room code. Codes have 5 characters, like K7MXQ.'
+const oneWantsToJoin = 'A player wants to join.'
+const manyWantToJoin = (count: number): string => `${count} players want to join.`
+const copiedText = 'Invite link copied.'
+const notCopiedText = 'Could not copy the invite link.'
 
 const decoded = (text: string): string => {
   try {
@@ -38,6 +43,10 @@ export interface PageDeps {
   copy(text: string): Promise<void>
   after(ms: number, then: () => void): () => void
   render(view: View): void
+  focused(): Focused
+  focus(target: Target): void
+  visible(): boolean
+  announce(text: string): void
 }
 
 export type Screen = 'loading' | 'lobby' | 'room' | 'roomOver'
@@ -68,6 +77,8 @@ export class TicTacToePage {
   #formError: string | null = null
   #copyLabel: CopyLabel = 'Copy invite link'
   #cancelCopyLabel: () => void = () => {}
+  #shownView: View | null = null
+  readonly #untoldRequests = new Set<number>()
 
   constructor(deps: PageDeps) {
     this.#deps = deps
@@ -104,6 +115,12 @@ export class TicTacToePage {
       },
       joinRequest: request => {
         this.#requests.set(request.number, request)
+        if (this.#deps.visible()) {
+          this.#untoldRequests.delete(request.number)
+          this.#deps.announce(oneWantsToJoin)
+        } else {
+          this.#untoldRequests.add(request.number)
+        }
         this.#render()
       },
       requestEnded: number => {
@@ -240,6 +257,7 @@ export class TicTacToePage {
   }
 
   #copyEnded(label: CopyLabel): void {
+    this.#deps.announce(label === 'Copied' ? copiedText : notCopiedText)
     this.#cancelCopyLabel()
     this.#copyLabel = label
     this.#cancelCopyLabel = this.#deps.after(copyLabelMs, () => {
@@ -284,6 +302,17 @@ export class TicTacToePage {
     this.#render()
   }
 
+  visibilityChanged(): void {
+    if (!this.#deps.visible()) {
+      return
+    }
+    const untold = [...this.#untoldRequests].filter(number => this.#screen === 'room' && this.#requests.has(number)).length
+    this.#untoldRequests.clear()
+    if (untold > 0) {
+      this.#deps.announce(untold === 1 ? oneWantsToJoin : manyWantToJoin(untold))
+    }
+  }
+
   #nextMatch(): boolean {
     const snapshot = this.#shown.played?.snapshot
     return (
@@ -300,9 +329,10 @@ export class TicTacToePage {
     if (this.#screen === 'loading') {
       return
     }
+    const focused = this.#deps.focused()
     const game = gameOf(this.#shown.played)
     const result = game?.result
-    this.#deps.render({
+    const view: View = {
       screen: this.#screen === 'lobby' ? 'lobby' : 'room',
       formError: this.#screen === 'lobby' ? this.#formError : null,
       code: this.#shown.code,
@@ -314,6 +344,12 @@ export class TicTacToePage {
       nextMatch: this.#nextMatch(),
       requests: this.#screen === 'room' ? [...this.#requests.keys()] : [],
       copyLabel: this.#copyLabel
-    })
+    }
+    this.#deps.render(view)
+    const target = this.#shownView === null ? null : focusAfter(focused, this.#shownView, view)
+    this.#shownView = view
+    if (target !== null) {
+      this.#deps.focus(target)
+    }
   }
 }
