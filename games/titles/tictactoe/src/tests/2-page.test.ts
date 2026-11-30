@@ -222,11 +222,11 @@ const shows: {readonly [S in NonNullable<Outcome['shows']>]: (h: PageHarness) =>
     assert.equal(h.view.hosting, false)
     assert.ok(h.view.board.every(cell => cell === null))
   },
-  'the winning cells in their own colour, and no button that starts the next match': h => {
+  'the winning cells marked as winning, and no button that starts the next match': h => {
     assert.deepEqual(h.view.winning, [0, 1, 2])
     assert.equal(h.view.nextMatch, false)
   },
-  '"you host", the winning cells in their own colour and no button that starts the next match': h => {
+  '"you host", the winning cells marked as winning and no button that starts the next match': h => {
     assert.equal(h.view.hosting, true)
     assert.deepEqual(h.view.winning, [0, 1, 2])
     assert.equal(h.view.nextMatch, false)
@@ -241,7 +241,7 @@ const shows: {readonly [S in NonNullable<Outcome['shows']>]: (h: PageHarness) =>
   'the invite link is being copied': h => assert.deepEqual(h.copies, [`https://games.when.party/tictactoe/#${code}`]),
   'the board with the marks of that snapshot': h => assert.deepEqual(h.view.board, ['X', null, null, null, 'O', null, null, null, null]),
   '"you host"': h => assert.equal(h.view.hosting, true),
-  '"you host", the winning cells in their own colour and the button that starts the next match': h => {
+  '"you host", the winning cells marked as winning and the button that starts the next match': h => {
     assert.equal(h.view.hosting, true)
     assert.deepEqual(h.view.winning, [0, 1, 2])
     assert.equal(h.view.nextMatch, true)
@@ -254,15 +254,15 @@ const shows: {readonly [S in NonNullable<Outcome['shows']>]: (h: PageHarness) =>
     assert.equal(h.view.hosting, true)
     assert.deepEqual(h.view.board, ['X', null, null, null, 'O', null, null, null, null])
   },
-  'the winning cells in their own colour and the button that starts the next match': h => {
+  'the winning cells marked as winning and the button that starts the next match': h => {
     assert.deepEqual(h.view.winning, [0, 1, 2])
     assert.equal(h.view.nextMatch, true)
   },
   'the button that starts the next match': h => assert.equal(h.view.nextMatch, true),
   'no button that starts the next match': h => assert.equal(h.view.nextMatch, false),
-  'the winning cells in their own colour': h => assert.deepEqual(h.view.winning, [0, 1, 2]),
-  'no cell in the winning colour': h => assert.deepEqual(h.view.winning, []),
-  'no cell in the winning colour, and no button that starts the next match': h => {
+  'the winning cells marked as winning': h => assert.deepEqual(h.view.winning, [0, 1, 2]),
+  'no cell marked as winning': h => assert.deepEqual(h.view.winning, []),
+  'no cell marked as winning, and no button that starts the next match': h => {
     assert.deepEqual(h.view.winning, [])
     assert.equal(h.view.nextMatch, false)
   },

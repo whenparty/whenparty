@@ -168,7 +168,7 @@ const playing = (state: 'hostRoom' | 'participantRoom') =>
     otherRoleMatchWon: keepsHost,
     seatFreedAfterWin: {
       ids: ['2-9', '2-7'],
-      outcome: {next: state, shows: 'the winning cells in their own colour, and no button that starts the next match'}
+      outcome: {next: state, shows: 'the winning cells marked as winning, and no button that starts the next match'}
     },
     cellClickMoves: {ids: ['2-8'], outcome: {next: state, netcode: 'act'}},
     cellClickOther: {ids: ['2-8'], outcome: {next: state}},
@@ -176,7 +176,7 @@ const playing = (state: 'hostRoom' | 'participantRoom') =>
     canActTold: {ids: ['2-8'], outcome: {next: state, clickOnEmptyCellOfOwnTurn: 'makes the move'}},
     cannotActTold: {ids: ['2-8'], outcome: {next: state, clickOnEmptyCellOfOwnTurn: 'does nothing'}},
     moveAnsweredWithProblem: {ids: ['2-3', '2-8'], outcome: {next: state, netcode: 'act'}},
-    matchWon: {ids: ['2-7'], outcome: {next: state, shows: 'the winning cells in their own colour'}}
+    matchWon: {ids: ['2-7'], outcome: {next: state, shows: 'the winning cells marked as winning'}}
   }) as const
 
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome>}} = {
@@ -314,15 +314,15 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     },
     otherRoleMatchWon: {
       ids: ['2-13', '2-7', '2-9'],
-      outcome: {next: 'hostRoom', shows: '"you host", the winning cells in their own colour and the button that starts the next match'}
+      outcome: {next: 'hostRoom', shows: '"you host", the winning cells marked as winning and the button that starts the next match'}
     },
     otherRoleSeatFreeAfterWin: {
       ids: ['2-13', '2-7', '2-9'],
-      outcome: {next: 'hostRoom', shows: '"you host", the winning cells in their own colour and no button that starts the next match'}
+      outcome: {next: 'hostRoom', shows: '"you host", the winning cells marked as winning and no button that starts the next match'}
     },
     seatFreedAfterWin: {
       ids: ['2-7', '2-9'],
-      outcome: {next: 'participantRoom', shows: 'the winning cells in their own colour, and no button that starts the next match'}
+      outcome: {next: 'participantRoom', shows: 'the winning cells marked as winning, and no button that starts the next match'}
     },
     cellClickMoves: noMoveYet,
     cellClickOther: {ids: ['2-8'], outcome: {next: 'entering'}},
@@ -334,7 +334,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchReady: {ids: ['2-9'], outcome: {next: 'participantRoom', shows: 'no button that starts the next match'}},
     startNextPressed: {impossible: "only the host's page shows the button that starts the next match (2-9)"},
     cannotStart: {impossible: 'the netcode tells "cannot start" only after the host\'s page started a match'},
-    matchWon: {ids: ['2-7'], outcome: {next: 'participantRoom', shows: 'the winning cells in their own colour'}},
+    matchWon: {ids: ['2-7'], outcome: {next: 'participantRoom', shows: 'the winning cells marked as winning'}},
     nextMatchStarts: noSnapshotYet,
     joinRequest: onlyToHost,
     requestAnswered: noRequestShown,
@@ -350,13 +350,13 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchReady: {ids: ['2-9'], outcome: {next: 'hostRoom', shows: 'the button that starts the next match'}},
     matchWon: {
       ids: ['2-7', '2-9'],
-      outcome: {next: 'hostRoom', shows: 'the winning cells in their own colour and the button that starts the next match'}
+      outcome: {next: 'hostRoom', shows: 'the winning cells marked as winning and the button that starts the next match'}
     },
     startNextPressed: {ids: ['2-9'], outcome: {next: 'hostRoom', netcode: 'start a match'}},
     cannotStart: {ids: ['2-9'], outcome: {next: 'hostRoom'}},
     nextMatchStarts: {
       ids: ['2-7', '2-9'],
-      outcome: {next: 'hostRoom', shows: 'no cell in the winning colour, and no button that starts the next match'}
+      outcome: {next: 'hostRoom', shows: 'no cell marked as winning, and no button that starts the next match'}
     },
     joinRequest: {ids: ['2-10'], outcome: {next: 'hostRoom', shows: 'A player wants to join., with Let in and Refuse'}},
     requestAnswered: {ids: ['2-10'], outcome: {next: 'hostRoom', netcode: 'answer the request', shows: 'the request no more'}},
@@ -371,7 +371,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     cannotStart: {
       impossible: 'the page starts no match (2-9), and the netcode tells "cannot start" only after the host\'s page started one'
     },
-    nextMatchStarts: {ids: ['2-7'], outcome: {next: 'participantRoom', shows: 'no cell in the winning colour'}},
+    nextMatchStarts: {ids: ['2-7'], outcome: {next: 'participantRoom', shows: 'no cell marked as winning'}},
     joinRequest: onlyToHost,
     requestAnswered: noRequestShown,
     requestEnded: onlyToHost
