@@ -1,4 +1,5 @@
 import {expect, test as base, type Page} from '@playwright/test'
+import {contrastOf} from '../../../../tests/contrast.ts'
 import {leaveRoom, networkWaitMs, pageUrl as gameUrl, watchSignaling} from './browser-rooms.ts'
 
 const pageUrl = `${gameUrl}text.html`
@@ -51,19 +52,6 @@ const test = base.extend<{players: Players}>({
 
 const focusedOf = (page: Page) =>
   page.evaluate(() => (document.activeElement === document.body ? 'body' : (document.activeElement?.textContent ?? '')))
-
-const luminanceOf = (color: string) => {
-  const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).map(each => {
-    const channel = Number(each) / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
-
-const contrastOf = (first: string, second: string) => {
-  const [lighter = 0, darker = 0] = [luminanceOf(first), luminanceOf(second)].sort((a, b) => b - a)
-  return (lighter + 0.05) / (darker + 0.05)
-}
 
 test(
   'Tab reaches only the controls of the announcement, Start training and Leave the room, while it covers the page, and the link to the 3D interface can take focus after it',

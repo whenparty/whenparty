@@ -74,5 +74,16 @@ export const play = async (players: Players, cells: readonly number[], movesBefo
   }
 }
 
-export const backgroundsOf = (page: Page): Promise<string[]> =>
-  page.locator('#board button').evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor))
+export interface CellLook {
+  readonly background: string
+  readonly frame: string
+  readonly edge: string
+}
+
+export const cellLooksOf = (page: Page): Promise<CellLook[]> =>
+  page.locator('#board button').evaluateAll(cells =>
+    cells.map(cell => {
+      const style = getComputedStyle(cell)
+      return {background: style.backgroundColor, frame: style.boxShadow, edge: style.borderTopWidth}
+    })
+  )
