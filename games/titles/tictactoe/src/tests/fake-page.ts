@@ -1,4 +1,5 @@
 import type {ActProblem, GameHandlers, Json, Netcode, Phase, Snapshot, SnapshotView} from '@whenparty/netcode'
+import type {Focused, Target} from '../focus.ts'
 import {TicTacToePage, type View} from '../page.ts'
 import {newGame, type Game} from '../tictactoe.ts'
 
@@ -50,6 +51,10 @@ export interface PageHarness {
   readonly addresses: (string | null)[]
   readonly copies: string[]
   hash: string
+  focused: Focused
+  visible: boolean
+  readonly focusMoves: Target[]
+  readonly said: string[]
   readonly on: Required<GameHandlers>
   readonly view: View
   readonly tookSnapshot: boolean
@@ -63,11 +68,27 @@ interface Timer {
   readonly then: () => void
 }
 
+const focusedOn = (target: Target): Focused => {
+  switch (target.to) {
+    case 'start':
+      return {on: 'lobby'}
+    case 'status':
+      return {on: 'status'}
+    case 'copy':
+    case 'firstCell':
+      return {on: 'room'}
+    case 'request':
+      return {on: 'request', number: target.number, button: target.button}
+  }
+}
+
 export const pageHarness = (hash = ''): PageHarness => {
   const netcode = new FakeNetcode()
   const views: View[] = []
   const addresses: (string | null)[] = []
   const copies: string[] = []
+  const focusMoves: Target[] = []
+  const said: string[] = []
   const pendingCopies: {resolve(): void; reject(error: Error): void}[] = []
   const timers = new Set<Timer>()
   let now = 0
@@ -78,6 +99,10 @@ export const pageHarness = (hash = ''): PageHarness => {
     addresses,
     copies,
     hash,
+    focused: {on: 'none'},
+    visible: true,
+    focusMoves,
+    said,
     async copyEnds(succeeded: boolean) {
       const copy = pendingCopies.shift()
       if (copy === undefined) {
@@ -141,7 +166,14 @@ export const pageHarness = (hash = ''): PageHarness => {
       timers.add(timer)
       return () => timers.delete(timer)
     },
-    render: view => views.push(view)
+    render: view => views.push(view),
+    focused: () => harness.focused,
+    focus: target => {
+      focusMoves.push(target)
+      harness.focused = focusedOn(target)
+    },
+    visible: () => harness.visible,
+    announce: text => said.push(text)
   })
   Object.assign(harness, {page})
   return harness

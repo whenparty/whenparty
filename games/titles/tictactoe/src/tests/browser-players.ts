@@ -61,7 +61,8 @@ export const codeOf = async (page: Page): Promise<string> => {
   return (await code.textContent()) ?? ''
 }
 
-export const cellOf = (page: Page, index: number): Locator => page.getByRole('button', {name: `Cell ${index + 1}`, exact: true})
+export const cellOf = (page: Page, index: number): Locator =>
+  page.getByRole('button', {name: new RegExp(`^Row ${Math.floor(index / 3) + 1}, column ${(index % 3) + 1}, `)})
 
 export const play = async (players: Players, cells: readonly number[], movesBefore = 0): Promise<void> => {
   for (const [offset, index] of cells.entries()) {

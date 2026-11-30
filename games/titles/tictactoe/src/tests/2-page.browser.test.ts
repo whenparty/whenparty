@@ -1,11 +1,25 @@
 import {expect, type Page} from '@playwright/test'
 import {contrastOf} from '../../../../tests/contrast.ts'
-import {cellLooksOf, codeOf, networkWaitMs, pageUrl, play, test, type CellLook} from './browser-players.ts'
+import {cellLooksOf, cellOf, codeOf, networkWaitMs, pageUrl, play, test, type CellLook} from './browser-players.ts'
 
-test('2-2 submitting the empty form tells that it is not a room code', async ({newPlayer}) => {
+test('2-2 2-25 submitting the empty form tells, also to screen readers, that it is not a room code', async ({newPlayer}) => {
   const page = await newPlayer()
+  const added: string[] = []
+  await page.exposeFunction('errorAdded', (text: string) => added.push(text))
+  await page
+    .locator('#join-error')
+    .evaluate(error =>
+      new MutationObserver(changes =>
+        changes.forEach(change =>
+          change.addedNodes.forEach(node => (window as unknown as {errorAdded(text: string): void}).errorAdded(node.textContent ?? ''))
+        )
+      ).observe(error, {childList: true})
+    )
+  const text = 'That is not a room code. Codes have 5 characters, like K7MXQ.'
   await page.getByRole('button', {name: 'Enter'}).click()
-  await expect(page.getByRole('alert')).toHaveText('That is not a room code. Codes have 5 characters, like K7MXQ.')
+  await expect(page.getByRole('alert')).toHaveText(text)
+  await page.getByRole('button', {name: 'Enter'}).click()
+  await expect.poll(() => added).toEqual([text, text])
 })
 
 test('2-6 2-14 the page puts the code into its address without a new history entry, and removes it when it leaves', async ({newPlayer}) => {
@@ -151,7 +165,7 @@ test('2-15 2-16 in the light and the dark colour scheme, every text has a contra
   await page.getByRole('button', {name: 'Start a game'}).click()
   await codeOf(page)
   await expect(page.locator('#host-badge')).toBeVisible()
-  const cells = Array.from({length: 9}, (_, index) => `edge of Cell ${index + 1}`)
+  const cells = Array.from({length: 9}, (_, index) => `edge of Row ${Math.floor(index / 3) + 1}, column ${(index % 3) + 1}, empty`)
   await expectReadable(page, ['you host', 'Copy invite link', 'Leave', 'edge of Copy invite link', 'edge of Leave', ...cells])
 })
 
@@ -165,3 +179,181 @@ test(
     await expectReadable(players.host, ['X', 'O', 'Start the next match', 'edge of Start the next match'])
   }
 )
+
+const recordAnnouncements = (page: Page) =>
+  page.evaluate(() => {
+    const said: string[] = []
+    Object.assign(window, {said})
+    new MutationObserver(changes => {
+      for (const change of changes) {
+        change.addedNodes.forEach(node => said.push(node.textContent ?? ''))
+      }
+    }).observe(document.querySelector('#announcements') as Node, {childList: true})
+  })
+
+const announcedOn = (page: Page) => page.evaluate(() => (window as unknown as {said: string[]}).said)
+
+const expectAnnounced = async (page: Page, texts: readonly string[]) => {
+  await expect.poll(() => announcedOn(page)).toEqual(texts)
+  const region = page.locator('#announcements')
+  await expect(region.locator('> *')).toHaveCount(1)
+  const box = await region.boundingBox()
+  expect(box === null || (box.width <= 1 && box.height <= 1), 'the announcements take no room on screen').toBe(true)
+}
+
+const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
+  page.evaluate(visibility => {
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => visibility})
+    Object.defineProperty(document, 'hidden', {configurable: true, get: () => visibility === 'hidden'})
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, state)
+
+test('2-17 2-18 2-19 2-20 2-21 with the keyboard, the start button leads to the copy button, Tab stops at every cell in order, named, unavailable and showing the focus, and Leave leads to the start button', async ({
+  newPlayer
+}) => {
+  const page = await newPlayer()
+  await page.getByRole('button', {name: 'Start a game'}).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', {name: 'Copy invite link'})).toBeFocused({timeout: networkWaitMs})
+  const names = Array.from({length: 9}, (_, index) => `Row ${Math.floor(index / 3) + 1}, column ${(index % 3) + 1}, empty`)
+  for (const name of names) {
+    await page.keyboard.press('Tab')
+    const cell = page.getByRole('button', {name, exact: true})
+    await expect(cell).toBeFocused()
+    await expect(cell).toHaveAttribute('aria-disabled', 'true')
+    await expect(cell).not.toHaveAttribute('disabled')
+    expect(await cell.evaluate(focused => getComputedStyle(focused).outlineStyle)).not.toBe('none')
+    if (name === names[0]) {
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Space')
+      await expect(cell).toBeFocused()
+      await expect(cell).toHaveAccessibleName(name)
+    }
+  }
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', {name: 'Leave'})).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', {name: 'Start a game'})).toBeFocused()
+})
+
+test('2-19 2-21 after a code is entered with the keyboard, the focus is on the status, which Tab and Shift+Tab pass over, and an address without a code leads to the start button', async ({
+  newPlayer
+}) => {
+  const page = await newPlayer()
+  await page.getByLabel('Or enter one with its code').fill('K7MXQ')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#status')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(cellOf(page, 0)).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('button', {name: 'Copy invite link'})).toBeFocused()
+  await page.evaluate(() => (location.hash = 'not-a-code'))
+  await expect(page.getByRole('button', {name: 'Start a game'})).toBeFocused()
+})
+
+test('2-23 2-24 the end of each copy is told to screen readers, without moving the focus, from a region that takes no room on screen and holds only the last', async ({
+  newPlayer
+}) => {
+  const page = await newPlayer()
+  await page.addInitScript(() => {
+    const refusing = {value: false}
+    Object.assign(window, {refusing})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {writeText: () => (refusing.value ? Promise.reject(new DOMException('refused', 'NotAllowedError')) : Promise.resolve())}
+    })
+  })
+  await page.reload()
+  await page.getByRole('button', {name: 'Start a game'}).click()
+  await codeOf(page)
+  const copy = page.locator('#copy-link')
+  await recordAnnouncements(page)
+  await copy.focus()
+  await page.keyboard.press('Enter')
+  await expectAnnounced(page, ['Invite link copied.'])
+  await page.keyboard.press('Enter')
+  await expectAnnounced(page, ['Invite link copied.', 'Invite link copied.'])
+  await page.evaluate(() => ((window as unknown as {refusing: {value: boolean}}).refusing.value = true))
+  await page.keyboard.press('Enter')
+  await expectAnnounced(page, ['Invite link copied.', 'Invite link copied.', 'Could not copy the invite link.'])
+  await expect(copy).toBeFocused()
+})
+
+test(
+  '2-17 2-18 after a move made with the keyboard, the focus stays on the cell, which names the mark on both pages, X and O',
+  {tag: '@chromium'},
+  async ({players}) => {
+    const center = cellOf(players.host, 4)
+    await expect(center).toHaveAttribute('aria-disabled', 'false', {timeout: networkWaitMs})
+    await center.focus()
+    await players.host.keyboard.press('Enter')
+    await expect(players.guest.getByRole('button', {name: 'Row 2, column 2, X', exact: true})).toBeVisible({timeout: networkWaitMs})
+    await expect(players.host.getByRole('button', {name: 'Row 2, column 2, X', exact: true})).toBeFocused()
+    await expect(center).toHaveAttribute('aria-disabled', 'true')
+    await players.host.keyboard.press('Tab')
+    await expect(cellOf(players.host, 5)).toBeFocused()
+    await play(players, [0], 1)
+    await expect(players.host.getByRole('button', {name: 'Row 1, column 1, O', exact: true})).toBeVisible()
+    await expect(cellOf(players.host, 5)).toHaveAttribute('aria-disabled', 'false')
+  }
+)
+
+test(
+  '2-20 2-21 a winning cell with the keyboard focus shows the focus ring, and after the next match starts the focus goes from its button to the first cell',
+  {tag: '@chromium'},
+  async ({players}) => {
+    await play(players, [0, 3, 1, 4, 2])
+    await cellOf(players.guest, 1).focus()
+    await players.guest.keyboard.press('Shift+Tab')
+    const winning = cellOf(players.guest, 0)
+    await expect(winning).toBeFocused()
+    const ring = await winning.evaluate(cell => getComputedStyle(cell))
+    expect(ring.outlineStyle).not.toBe('none')
+    expect(parseFloat(ring.outlineWidth)).toBeGreaterThan(0)
+    const nextMatch = players.host.getByRole('button', {name: 'Start the next match'})
+    await expect(nextMatch).toBeVisible({timeout: networkWaitMs})
+    await nextMatch.focus()
+    await players.host.keyboard.press('Enter')
+    await expect(cellOf(players.host, 0)).toBeFocused({timeout: networkWaitMs})
+  }
+)
+
+test(
+  '2-10 2-21 2-22 each join request is told to screen readers once, also one that came while the page was hidden, its buttons keep the focus while others come, and answering moves the focus to the same button of the next request, then from Let in to the first cell',
+  {tag: '@chromium'},
+  async ({players, newPlayer}) => {
+    const {host} = players
+    await expect(cellOf(host, 4)).toHaveAttribute('aria-disabled', 'false', {timeout: networkWaitMs})
+    await recordAnnouncements(host)
+    await newPlayer(`${pageUrl}#${players.code}`)
+    const refuse = host.getByRole('button', {name: 'Refuse'})
+    await expect(refuse).toHaveCount(1, {timeout: networkWaitMs})
+    await expectAnnounced(host, ['A player wants to join.'])
+    await refuse.focus()
+    await setVisibility(host, 'hidden')
+    await newPlayer(`${pageUrl}#${players.code}`)
+    await expect(refuse).toHaveCount(2, {timeout: networkWaitMs})
+    await expect(refuse.first()).toBeFocused()
+    expect(await announcedOn(host)).toEqual(['A player wants to join.'])
+    await setVisibility(host, 'visible')
+    await expectAnnounced(host, ['A player wants to join.', 'A player wants to join.'])
+    await host.keyboard.press('Enter')
+    await expect(refuse).toHaveCount(1)
+    await expect(refuse).toBeFocused()
+    await host.keyboard.press('Shift+Tab')
+    await expect(host.getByRole('button', {name: 'Let in'})).toBeFocused()
+    await host.keyboard.press('Enter')
+    await expect(refuse).toHaveCount(0)
+    await expect(cellOf(host, 0)).toBeFocused()
+    expect(await announcedOn(host)).toEqual(['A player wants to join.', 'A player wants to join.'])
+  }
+)
+
+test('2-21 when no element of the page has the focus, the page moves it nowhere', async ({newPlayer}) => {
+  const page = await newPlayer()
+  await page.locator('#create').evaluate(button => (button as HTMLButtonElement).click())
+  await codeOf(page)
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  await page.locator('#leave').evaluate(button => (button as HTMLButtonElement).click())
+  await expect(page.getByRole('button', {name: 'Start a game'})).toBeVisible()
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+})

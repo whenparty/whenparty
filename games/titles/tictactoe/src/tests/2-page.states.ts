@@ -36,6 +36,7 @@ type Event =
   | 'joinRequest'
   | 'requestAnswered'
   | 'requestEnded'
+  | 'visibilityChanges'
 
 type Outcome = {
   readonly next: State
@@ -86,6 +87,8 @@ const canActComesWithSnapshot = {
 const noMoveAfterEnd = {impossible: 'a page cannot act after its game ended or failed'} as const
 const noMoveAfterStartFailed = {impossible: 'a page cannot act after starting failed'} as const
 
+const keepsState = <S extends State>(state: S) => ({ids: ['2-22'], outcome: {next: state}}) as const
+
 const loadingRow = {
   startPressed: notOpenYet,
   formCode: notOpenYet,
@@ -119,7 +122,8 @@ const loadingRow = {
   nextMatchStarts: notOpenYet,
   joinRequest: notOpenYet,
   requestAnswered: notOpenYet,
-  requestEnded: notOpenYet
+  requestEnded: notOpenYet,
+  visibilityChanges: notOpenYet
 } as const
 
 const toEntering = (ids: readonly string[], netcode: 'enter the game of the code' | 'leave, then enter the game of the new code') =>
@@ -176,7 +180,8 @@ const playing = (state: 'hostRoom' | 'participantRoom') =>
     canActTold: {ids: ['2-8'], outcome: {next: state, clickOnEmptyCellOfOwnTurn: 'makes the move'}},
     cannotActTold: {ids: ['2-8'], outcome: {next: state, clickOnEmptyCellOfOwnTurn: 'does nothing'}},
     moveAnsweredWithProblem: {ids: ['2-3', '2-8'], outcome: {next: state, netcode: 'act'}},
-    matchWon: {ids: ['2-7'], outcome: {next: state, shows: 'the winning cells marked as winning'}}
+    matchWon: {ids: ['2-7'], outcome: {next: state, shows: 'the winning cells marked as winning'}},
+    visibilityChanges: keepsState(state)
   }) as const
 
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome>}} = {
@@ -239,7 +244,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchStarts: noGame,
     joinRequest: noGame,
     requestAnswered: noRoomView,
-    requestEnded: noGame
+    requestEnded: noGame,
+    visibilityChanges: keepsState('lobby')
   },
   starting: {
     opensWithCode: alreadyOpen,
@@ -283,7 +289,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchStarts: notPlaying,
     joinRequest: notPlaying,
     requestAnswered: noRequestShown,
-    requestEnded: notPlaying
+    requestEnded: notPlaying,
+    visibilityChanges: keepsState('starting')
   },
   entering: {
     opensWithCode: alreadyOpen,
@@ -338,7 +345,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchStarts: noSnapshotYet,
     joinRequest: onlyToHost,
     requestAnswered: noRequestShown,
-    requestEnded: onlyToHost
+    requestEnded: onlyToHost,
+    visibilityChanges: keepsState('entering')
   },
   hostRoom: {
     ...playing('hostRoom'),
@@ -414,7 +422,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchStarts: afterEnd,
     joinRequest: afterEnd,
     requestAnswered: goneAfterEnd,
-    requestEnded: afterEnd
+    requestEnded: afterEnd,
+    visibilityChanges: keepsState('roomOver')
   },
   startFailed: {
     opensWithCode: alreadyOpen,
@@ -451,7 +460,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     nextMatchStarts: afterEnd,
     joinRequest: afterEnd,
     requestAnswered: goneAfterEnd,
-    requestEnded: afterEnd
+    requestEnded: afterEnd,
+    visibilityChanges: keepsState('startFailed')
   }
 }
 
@@ -463,14 +473,15 @@ type CopyEvent =
 type CopyOutcome = {
   readonly next: CopyState
   readonly limit?: '2 seconds from this end'
+  readonly says?: 'the link was copied' | 'the link was not copied'
 }
 
 const noLimit = {impossible: 'no copy ended in the last 2 seconds, so no limit runs (2-12)'} as const
 
 const ends = {
   pressed: {ids: ['2-12'], outcome: {next: 'copyInviteLink'}},
-  copySucceeds: {ids: ['2-12'], outcome: {next: 'copied', limit: '2 seconds from this end'}},
-  copyRefused: {ids: ['2-12'], outcome: {next: 'copyFailed', limit: '2 seconds from this end'}},
+  copySucceeds: {ids: ['2-12', '2-23'], outcome: {next: 'copied', limit: '2 seconds from this end', says: 'the link was copied'}},
+  copyRefused: {ids: ['2-12', '2-23'], outcome: {next: 'copyFailed', limit: '2 seconds from this end', says: 'the link was not copied'}},
   limitPasses: {ids: ['2-12'], outcome: {next: 'copyInviteLink'}},
   pageRunsAgainAfterLimit: {ids: ['2-12'], outcome: {next: 'copyInviteLink'}}
 } as const
@@ -497,5 +508,130 @@ export const copyButton: {readonly [S in CopyState]: {readonly [E in CopyEvent]:
     snapshotTaken: {ids: ['2-12'], outcome: {next: 'copyFailed'}},
     gameEnds: {ids: ['2-12'], outcome: {next: 'copyFailed'}},
     otherGameOrLobby: {ids: ['2-12'], outcome: {next: 'copyFailed'}}
+  }
+}
+
+type FocusState = 'lobbyControl' | 'status' | 'roomControl' | 'requestButton' | 'nextMatchButton' | 'none'
+
+type FocusEvent =
+  | 'roomReplacesLobby'
+  | 'codeAppears'
+  | 'lobbyReplacesRoom'
+  | 'focusedRequestGoneLaterShown'
+  | 'focusedRequestGoneOnlyEarlierShown'
+  | 'focusedRequestGoneNoneShown'
+  | 'otherRequestGone'
+  | 'nextMatchButtonGone'
+  | 'otherChange'
+
+type FocusOutcome = {
+  readonly focus:
+    | 'stays'
+    | 'the status'
+    | 'the copy button'
+    | 'the button that starts a game'
+    | 'the button of the same kind of the first later request'
+    | 'the button of the same kind of the last earlier request'
+    | 'the cell in row 1, column 1'
+}
+
+const stays = {ids: ['2-21'], outcome: {focus: 'stays'}} as const
+const toStart = {ids: ['2-21'], outcome: {focus: 'the button that starts a game'}} as const
+const notOnRequest = {impossible: 'the focus is not on a button of a request'} as const
+const lobbyShown = {impossible: 'the focus is in the lobby, so the page shows the lobby and no room view'} as const
+const roomShown = {impossible: 'the focus is in the room view, so the page shows no lobby'} as const
+const codeKnown = {
+  impossible:
+    'the netcode tells of requests only after a match started (netcode 4-3) and the page shows the next-match button only after one (2-9), so it has the room code already'
+} as const
+
+const inRoom = {
+  roomReplacesLobby: roomShown,
+  lobbyReplacesRoom: toStart,
+  focusedRequestGoneLaterShown: notOnRequest,
+  focusedRequestGoneOnlyEarlierShown: notOnRequest,
+  focusedRequestGoneNoneShown: notOnRequest,
+  otherRequestGone: stays,
+  nextMatchButtonGone: stays,
+  otherChange: stays
+} as const
+
+export const focus: {readonly [S in FocusState]: {readonly [E in FocusEvent]: Cell<FocusOutcome>}} = {
+  lobbyControl: {
+    roomReplacesLobby: {ids: ['2-21'], outcome: {focus: 'the status'}},
+    codeAppears: lobbyShown,
+    lobbyReplacesRoom: lobbyShown,
+    focusedRequestGoneLaterShown: notOnRequest,
+    focusedRequestGoneOnlyEarlierShown: notOnRequest,
+    focusedRequestGoneNoneShown: notOnRequest,
+    otherRequestGone: {impossible: 'the lobby shows no requests (2-1)'},
+    nextMatchButtonGone: {impossible: 'the lobby shows no next-match button (2-1)'},
+    otherChange: stays
+  },
+  status: {...inRoom, codeAppears: {ids: ['2-21'], outcome: {focus: 'the copy button'}}},
+  roomControl: {...inRoom, codeAppears: stays},
+  requestButton: {
+    ...inRoom,
+    codeAppears: codeKnown,
+    focusedRequestGoneLaterShown: {ids: ['2-21'], outcome: {focus: 'the button of the same kind of the first later request'}},
+    focusedRequestGoneOnlyEarlierShown: {ids: ['2-21'], outcome: {focus: 'the button of the same kind of the last earlier request'}},
+    focusedRequestGoneNoneShown: {ids: ['2-21'], outcome: {focus: 'the cell in row 1, column 1'}}
+  },
+  nextMatchButton: {
+    ...inRoom,
+    codeAppears: codeKnown,
+    nextMatchButtonGone: {ids: ['2-21'], outcome: {focus: 'the cell in row 1, column 1'}}
+  },
+  none: {
+    roomReplacesLobby: stays,
+    codeAppears: stays,
+    lobbyReplacesRoom: stays,
+    focusedRequestGoneLaterShown: notOnRequest,
+    focusedRequestGoneOnlyEarlierShown: notOnRequest,
+    focusedRequestGoneNoneShown: notOnRequest,
+    otherRequestGone: stays,
+    nextMatchButtonGone: stays,
+    otherChange: stays
+  }
+}
+
+type AnnouncementState = 'visible' | 'hidden' | 'hiddenWithUntold'
+
+type AnnouncementEvent =
+  'requestTold' | 'untoldRequestEndsOthersLeft' | 'lastUntoldRequestEnds' | 'gameEnds' | 'becomesHidden' | 'becomesVisible'
+
+type AnnouncementOutcome = {
+  readonly next: AnnouncementState
+  readonly says: 'nothing' | 'a player wants to join' | 'how many of the untold requests it shows'
+}
+
+const noneUntold = {impossible: 'the page was told of no request while it was hidden, or none of them is shown'} as const
+
+export const requestAnnouncement: {
+  readonly [S in AnnouncementState]: {readonly [E in AnnouncementEvent]: Cell<AnnouncementOutcome>}
+} = {
+  visible: {
+    requestTold: {ids: ['2-22'], outcome: {next: 'visible', says: 'a player wants to join'}},
+    untoldRequestEndsOthersLeft: noneUntold,
+    lastUntoldRequestEnds: noneUntold,
+    gameEnds: {ids: ['2-22'], outcome: {next: 'visible', says: 'nothing'}},
+    becomesHidden: {ids: ['2-22'], outcome: {next: 'hidden', says: 'nothing'}},
+    becomesVisible: {impossible: 'the page is visible already'}
+  },
+  hidden: {
+    requestTold: {ids: ['2-22'], outcome: {next: 'hiddenWithUntold', says: 'nothing'}},
+    untoldRequestEndsOthersLeft: noneUntold,
+    lastUntoldRequestEnds: noneUntold,
+    gameEnds: {ids: ['2-22'], outcome: {next: 'hidden', says: 'nothing'}},
+    becomesHidden: {impossible: 'the page is hidden already'},
+    becomesVisible: {ids: ['2-22'], outcome: {next: 'visible', says: 'nothing'}}
+  },
+  hiddenWithUntold: {
+    requestTold: {ids: ['2-22'], outcome: {next: 'hiddenWithUntold', says: 'nothing'}},
+    untoldRequestEndsOthersLeft: {ids: ['2-22'], outcome: {next: 'hiddenWithUntold', says: 'nothing'}},
+    lastUntoldRequestEnds: {ids: ['2-22'], outcome: {next: 'hidden', says: 'nothing'}},
+    gameEnds: {ids: ['2-22'], outcome: {next: 'hidden', says: 'nothing'}},
+    becomesHidden: {impossible: 'the page is hidden already'},
+    becomesVisible: {ids: ['2-22'], outcome: {next: 'visible', says: 'how many of the untold requests it shows'}}
   }
 }
