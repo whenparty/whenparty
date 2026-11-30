@@ -72,7 +72,9 @@ const render = (view: View): void => {
   roomCode.textContent = view.code ?? ''
   copyLink.textContent = view.copyLabel
   hostBadge.hidden = !view.hosting
-  statusText.textContent = view.status
+  if (statusText.textContent !== view.status) {
+    statusText.textContent = view.status
+  }
   nextMatch.hidden = !view.nextMatch
   cells.forEach((cell, index) => {
     cell.textContent = view.board[index] ?? ''

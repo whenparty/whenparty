@@ -1,9 +1,15 @@
 import type {End, Failure, Snapshot, Waiting} from '@whenparty/netcode'
 import {isPaused, marks, type Game, type Mark} from './tictactoe.ts'
 
+export interface LastMove {
+  readonly cell: number
+  readonly mark: Mark
+}
+
 export interface Played {
   readonly snapshot: Snapshot
   readonly seat: string | null
+  readonly lastMove: LastMove | null
 }
 
 export type Finish = {readonly kind: 'failed'; readonly failure: Failure} | {readonly kind: 'ended'; readonly end: End}
@@ -24,12 +30,63 @@ export interface Shown {
 
 export const gameOf = (played: Played | null): Game | null => (played?.snapshot.state ?? null) as Game | null
 
+const boardOf = (snapshot: Snapshot): Game['board'] | null => (snapshot.state as Game | null)?.board ?? null
+
+const sameMatchAndHostTerm = (earlier: Snapshot, later: Snapshot): boolean =>
+  earlier.term === later.term && earlier.match.term === later.match.term && earlier.match.number === later.match.number
+
+export const lastMoveAfter = (previous: Played | null, snapshot: Snapshot): LastMove | null => {
+  const before = previous === null ? null : boardOf(previous.snapshot)
+  const after = boardOf(snapshot)
+  if (previous === null || before === null || after === null || !sameMatchAndHostTerm(previous.snapshot, snapshot)) {
+    return null
+  }
+  const changed = after.flatMap((cell, index) => (cell === before[index] ? [] : [index]))
+  if (changed.length === 0) {
+    return previous.lastMove
+  }
+  const [cell] = changed
+  const mark = cell === undefined ? null : (after[cell] ?? null)
+  return changed.length === 1 && cell !== undefined && mark !== null && before[cell] === null ? {cell, mark} : null
+}
+
+const moveText = (move: LastMove | null): string =>
+  move === null ? '' : `${move.mark} in row ${Math.floor(move.cell / 3) + 1}, column ${(move.cell % 3) + 1}.`
+
+const lineNames: readonly (readonly [readonly number[], string])[] = [
+  [[0, 1, 2], 'the top row'],
+  [[3, 4, 5], 'the middle row'],
+  [[6, 7, 8], 'the bottom row'],
+  [[0, 3, 6], 'the left column'],
+  [[1, 4, 7], 'the middle column'],
+  [[2, 5, 8], 'the right column'],
+  [[0, 4, 8], 'the diagonal from top left to bottom right'],
+  [[2, 4, 6], 'the diagonal from top right to bottom left']
+]
+
+const winText = (mark: Mark, cells: readonly number[]): string => {
+  const names = lineNames.filter(([line]) => line.every(cell => cells.includes(cell))).map(([, name]) => name)
+  const last = names.pop()
+  if (last === undefined) {
+    return `${mark} wins.`
+  }
+  return `${mark} wins in ${names.length === 0 ? last : `${names.join(', ')} and ${last}`}.`
+}
+
 const other = (mark: Mark): Mark => (mark === 'X' ? 'O' : 'X')
 
 const seatTaken = (snapshot: Snapshot, mark: Mark): boolean => snapshot.seats[marks.indexOf(mark)] != null
 
-const playText = ({snapshot, seat}: Played): string => {
-  const game = gameOf({snapshot, seat})
+const turnText = (game: Game, seat: string | null): string => {
+  if (seat === null) {
+    return `You are watching. ${game.turn} to move.`
+  }
+  return seat === game.turn ? `Your turn. You are ${seat}.` : `You are ${seat}. ${other(seat as Mark)} to move.`
+}
+
+const playText = (played: Played): string => {
+  const {snapshot, seat} = played
+  const game = gameOf(played)
   const result = game?.result ?? null
   if (!snapshot.running) {
     if (result?.kind === 'left' && !seatTaken(snapshot, result.seat)) {
@@ -42,7 +99,7 @@ const playText = ({snapshot, seat}: Played): string => {
       return `${result.seat} was away too long, so the match is over.`
     }
     if (result?.kind === 'win') {
-      return `${result.mark} wins.`
+      return winText(result.mark, result.cells)
     }
     return result?.kind === 'draw' ? 'Draw.' : 'Ready for the next match.'
   }
@@ -53,10 +110,7 @@ const playText = ({snapshot, seat}: Played): string => {
     const away = marks.filter(mark => game.away[mark].lost || game.away[mark].hiddenSince !== null)
     return away.length === 2 ? 'Paused: both players are away.' : `Paused: ${away[0]} is away. The match goes on when they are back.`
   }
-  if (seat === null) {
-    return `You are watching. ${game.turn} to move.`
-  }
-  return seat === game.turn ? `Your turn. You are ${seat}.` : `You are ${seat}. ${other(seat as Mark)} to move.`
+  return [moveText(played.lastMove), turnText(game, seat)].filter(text => text !== '').join(' ')
 }
 
 const endingOf = (finish: Finish, code: string, waitedForHost: boolean): string => {

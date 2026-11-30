@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {newGame, type Game} from '../tictactoe.ts'
+import {newGame, type Cell, type Game, type Mark, type Result} from '../tictactoe.ts'
 import type {JoinRequestAnswer} from '@whenparty/netcode'
-import {rows, rulesErrorNote, serverLostNote} from './3-status.states.ts'
+import {lastMove, rows, rulesErrorNote, serverLostNote} from './3-status.states.ts'
 import {pageHarness, view, type PageHarness, type Played} from './fake-page.ts'
 
 const code = 'BCDFG'
@@ -46,8 +46,8 @@ test('3-1 the lost server and a rules error go before the text of the next row',
 
 test('3-1 the end of the last match', () => {
   assert.equal(statusAfter({running: false, game: hidden}), 'O was away too long, so the match is over.')
-  assert.equal(statusAfter({running: false, game: won, participant: 1}), 'X wins.')
-  assert.equal(statusAfter({running: false, game: won, participant: 2, isHost: false}), 'X wins.')
+  assert.equal(statusAfter({running: false, game: won, participant: 1}), 'X wins in the top row.')
+  assert.equal(statusAfter({running: false, game: won, participant: 2, isHost: false}), 'X wins in the top row.')
   assert.equal(statusAfter({running: false, game: drawn}), 'Draw.')
 })
 
@@ -108,7 +108,7 @@ const participantNext = view({participant: 2, isHost: false, number: 2, game: {.
 
 const request: JoinRequestAnswer = {number: 3, letIn: () => {}, refuse: () => {}}
 
-type Page = {readonly h: PageHarness; last: string; readonly host: boolean}
+type Page = {readonly h: PageHarness; last: string; host: boolean}
 
 const lobby = (): Page => {
   const h = pageHarness()
@@ -264,13 +264,22 @@ const endText = (page: Page): string =>
   page.last === '' ? 'Cannot reach the game server. Check your internet connection.' : 'The room is closed, so the game is over.'
 
 const rowText = (page: Page, outcome: RowOutcome, before: Page): string => {
+  const shownCode = page.h.view.code ?? code
   switch (outcome.row) {
-    case 'the row of the last snapshot that the page took':
+    case 'that the page creates a room':
+      return 'Creating a room…'
+    case 'the room code, and that the page waits for its host to let the person in':
+      return `Waiting for the host of ${shownCode} to let you in…`
+    case 'the room code, and that the page waits for its host to come back':
+      return `Waiting for the host of ${shownCode} to come back…`
+    case 'the room code, and that the page looks for that room':
+      return `Looking for room ${shownCode}…`
+    case 'that the connection to the host is lost, and that the game goes on when it is back':
+      return 'The connection to the host is lost. The game goes on when it is back.'
+    case 'the status of the last snapshot that the page took':
       return page.last
     case 'the text of 4-1':
       return endText(before)
-    default:
-      return outcome.row.replace('CODE', page.h.view.code ?? code)
   }
 }
 
@@ -356,3 +365,262 @@ test('3-1 a page that entered shows that it looks for the room until its first s
   h.on.snapshot(hostAlone)
   assert.equal(h.view.status, `${gameError} ${waitingForPlayer}`)
 })
+
+const gameOn = (cells: string, result: Result | null = null): Game => {
+  const board = [...cells].map((cell): Cell => (cell === 'X' || cell === 'O' ? cell : null))
+  const count = (mark: Mark): number => board.filter(cell => cell === mark).length
+  return {...newGame(), board, turn: count('X') > count('O') ? 'O' : 'X', result}
+}
+
+type Role = 'X' | 'O' | 'spectator'
+
+const seatsOf: {readonly [R in Role]: {readonly participant: number; readonly isHost: boolean}} = {
+  X: {participant: 1, isHost: true},
+  O: {participant: 2, isHost: false},
+  spectator: {participant: 3, isHost: false}
+}
+
+type Taken = Omit<Played, 'game'> & {readonly cells: string; readonly result?: Result | null; readonly away?: Mark}
+
+const statusAfterAll = (role: Role, ...taken: readonly Taken[]): string => {
+  const h = pageHarness(code)
+  h.page.open()
+  for (const [index, {cells, result = null, away: awayMark, ...rest}] of taken.entries()) {
+    const game = gameOn(cells, result)
+    h.on.snapshot(view({...seatsOf[role], number: index + 1, ...rest, game: awayMark === undefined ? game : away(game, awayMark)}))
+  }
+  return h.view.status
+}
+
+const xAt6 = {cells: '......X..'}
+const oAt2 = {cells: '..O...X..'}
+
+test('3-1 3-2 the status of a running match tells first the last move, on both players and a spectator', () => {
+  assert.equal(statusAfterAll('X', xAt6, oAt2), 'O in row 1, column 3. Your turn. You are X.')
+  assert.equal(statusAfterAll('O', xAt6, oAt2), 'O in row 1, column 3. You are O. X to move.')
+  assert.equal(statusAfterAll('spectator', xAt6, oAt2), 'O in row 1, column 3. You are watching. X to move.')
+})
+
+test('3-2 the status tells the row and the column of the cell of the last move, counted from the top and from the left', () => {
+  const words = [
+    'row 1, column 1',
+    'row 1, column 2',
+    'row 1, column 3',
+    'row 2, column 1',
+    'row 2, column 2',
+    'row 2, column 3',
+    'row 3, column 1',
+    'row 3, column 2',
+    'row 3, column 3'
+  ]
+  for (const [cell, place] of words.entries()) {
+    const cells = '.........'.slice(0, cell) + 'X' + '.........'.slice(cell + 1)
+    assert.equal(statusAfterAll('O', {cells: '.........'}, {cells}), `X in ${place}. Your turn. You are O.`)
+  }
+})
+
+test('3-2 the first snapshot that a page takes in a game tells no move, also with one mark on the board', () => {
+  assert.equal(statusAfterAll('spectator', xAt6), 'You are watching. O to move.')
+})
+
+test('3-2 two new marks tell no move', () => {
+  assert.equal(statusAfterAll('X', {cells: '.........'}, oAt2), 'Your turn. You are X.')
+})
+
+test('3-2 a snapshot with the same board, match ID and host term keeps the last move', () => {
+  assert.equal(statusAfterAll('X', xAt6, oAt2, oAt2), 'O in row 1, column 3. Your turn. You are X.')
+  assert.equal(statusAfterAll('X', {cells: '.........'}, oAt2, oAt2), 'Your turn. You are X.')
+})
+
+test('3-2 after a recovery of the host, which changes its term, the status tells no move until the next one', () => {
+  assert.equal(statusAfterAll('X', xAt6, oAt2, {...oAt2, term: 2}), 'Your turn. You are X.')
+  assert.equal(statusAfterAll('X', xAt6, {...oAt2, term: 2}), 'Your turn. You are X.')
+  assert.equal(statusAfterAll('O', xAt6, oAt2, {...xAt6, term: 2}), 'Your turn. You are O.')
+  assert.equal(
+    statusAfterAll('O', xAt6, oAt2, {...xAt6, term: 2}, {cells: '......X.X', term: 2}),
+    'X in row 3, column 3. Your turn. You are O.'
+  )
+})
+
+test('3-2 a snapshot of another match tells no move, also when its board has one mark more', () => {
+  assert.equal(statusAfterAll('X', xAt6, {...oAt2, match: 2}), 'Your turn. You are X.')
+  assert.equal(
+    statusAfterAll('O', {cells: '.........', running: false, result: {kind: 'left', seat: 'O'}}, {...xAt6, match: 2}),
+    'Your turn. You are O.'
+  )
+  assert.equal(
+    statusAfterAll('O', xAt6, {cells: '.........', match: 2}, {...xAt6, match: 2}),
+    'X in row 3, column 1. Your turn. You are O.'
+  )
+})
+
+test('3-1 3-2 the lost server and a rules error go before the last move', () => {
+  const h = hostPage()
+  h.on.snapshot(view({game: gameOn(xAt6.cells), number: 2}))
+  h.on.serverLost()
+  h.on.snapshot(view({game: gameOn(oAt2.cells), number: 3}))
+  assert.equal(
+    h.view.status,
+    'New players cannot join right now: the game server is out of reach. O in row 1, column 3. Your turn. You are X.'
+  )
+  h.on.serverBack()
+  h.on.rulesError()
+  assert.equal(h.view.status, 'This game has an error. O in row 1, column 3. Your turn. You are X.')
+})
+
+test('3-1 3-2 a paused match, a draw and the end of a match tell no move, and the move comes back after a pause', () => {
+  assert.equal(statusAfterAll('X', xAt6, {...oAt2, away: 'O'}), 'Paused: O is away. The match goes on when they are back.')
+  assert.equal(statusAfterAll('X', xAt6, {...oAt2, away: 'O'}, oAt2), 'O in row 1, column 3. Your turn. You are X.')
+  assert.equal(statusAfterAll('X', {cells: 'XOXXOOOX.'}, {cells: 'XOXXOOOXX', running: false, result: {kind: 'draw'}}), 'Draw.')
+  assert.equal(
+    statusAfterAll('X', xAt6, {...oAt2, running: false, result: {kind: 'hidden', seat: 'X'}}),
+    'X was away too long, so the match is over.'
+  )
+  assert.equal(
+    statusAfterAll('X', {cells: 'XX.OO....'}, {cells: 'XXXOO....', running: false, result: {kind: 'win', mark: 'X', cells: [0, 1, 2]}}),
+    'X wins in the top row.'
+  )
+})
+
+const winBy = (mark: Mark, cells: readonly number[]): string =>
+  statusAfterAll('X', {cells: '.........', running: false, result: {kind: 'win', mark, cells}})
+
+test('3-3 the status tells each winning line with a text of its own', () => {
+  assert.equal(winBy('X', [0, 1, 2]), 'X wins in the top row.')
+  assert.equal(winBy('X', [3, 4, 5]), 'X wins in the middle row.')
+  assert.equal(winBy('X', [6, 7, 8]), 'X wins in the bottom row.')
+  assert.equal(winBy('O', [0, 3, 6]), 'O wins in the left column.')
+  assert.equal(winBy('O', [1, 4, 7]), 'O wins in the middle column.')
+  assert.equal(winBy('O', [2, 5, 8]), 'O wins in the right column.')
+  assert.equal(winBy('X', [0, 4, 8]), 'X wins in the diagonal from top left to bottom right.')
+  assert.equal(winBy('X', [2, 4, 6]), 'X wins in the diagonal from top right to bottom left.')
+})
+
+test('3-3 a win of two lines tells both, and a win without a line tells none', () => {
+  assert.equal(winBy('X', [0, 1, 2, 3, 6]), 'X wins in the top row and the left column.')
+  assert.equal(winBy('X', [0, 1, 2, 4, 8]), 'X wins in the top row and the diagonal from top left to bottom right.')
+  assert.equal(winBy('X', [0, 3, 4, 6, 8]), 'X wins in the left column and the diagonal from top left to bottom right.')
+  assert.equal(
+    winBy('X', [0, 2, 4, 6, 8]),
+    'X wins in the diagonal from top left to bottom right and the diagonal from top right to bottom left.'
+  )
+  assert.equal(winBy('X', [0, 4]), 'X wins.')
+  assert.equal(winBy('X', []), 'X wins.')
+})
+
+type MoveTable = typeof lastMove
+type MoveState = keyof MoveTable
+type MoveEvent = keyof MoveTable[MoveState]
+type MoveOutcome = Extract<MoveTable[MoveState][MoveEvent], {readonly outcome: unknown}>['outcome']
+
+type MovePage = Page & {cells: string; match: number; term: number; number: number}
+
+const marked = (cells: string, count: number): string => {
+  let next = cells
+  for (let added = 0; added < count; added += 1) {
+    const marks = [...next].filter(cell => cell !== '.').length
+    const free = [8, 0, 4, 1, 5, 3, 7, 2, 6].find(cell => next[cell] === '.') ?? 0
+    next = next.slice(0, free) + (marks % 2 === 0 ? 'X' : 'O') + next.slice(free + 1)
+  }
+  return next
+}
+
+const take = (page: MovePage, cells: string, change: {readonly match?: number; readonly term?: number} = {}): void => {
+  page.cells = cells
+  page.match = change.match ?? page.match
+  page.term = change.term ?? page.term
+  page.number += 1
+  page.h.on.snapshot(
+    view({game: gameOn(cells), match: page.match, term: page.term, number: page.number, ...(page.host ? seatsOf.X : seatsOf.O)})
+  )
+}
+
+const asMovePage = (page: Page, last: string): MovePage => ({...page, last, cells: xAt6.cells, match: 1, term: 1, number: 0})
+
+const moveSetups: {readonly [S in MoveState]: (event: MoveEvent) => MovePage} = {
+  noSnapshot: event => {
+    switch (event) {
+      case 'startPressed':
+      case 'formCode':
+        return asMovePage(lobby(), '')
+      case 'opensWithCode':
+        return asMovePage(unopened(), '')
+      case 'codeTold':
+        return asMovePage(creating(), '')
+      default:
+        return asMovePage(entering(), '')
+    }
+  },
+  noMove: event => {
+    const playing = participantOnly.has(event as Event) ? entering() : creating()
+    if (playing.host) {
+      playing.h.on.code(code)
+    }
+    const page = asMovePage(playing, 'playing')
+    take(page, xAt6.cells)
+    return page
+  },
+  moveKnown: event => {
+    const page = moveSetups.noMove(event)
+    take(page, oAt2.cells)
+    return page
+  },
+  over: event => {
+    const page = moveSetups.moveKnown(event)
+    page.h.on.ended({cause: 'room closed'})
+    return page
+  }
+}
+
+const fireMove: {readonly [E in MoveEvent]: (page: MovePage) => unknown} = {
+  ...fire,
+  firstSnapshotTaken: page => take(page, page.cells),
+  otherHostTermTaken: page => take(page, page.cells, {term: page.term + 1}),
+  otherMatchTaken: page => take(page, marked(page.cells, 1), {match: page.match + 1}),
+  sameBoardTaken: page => take(page, page.cells),
+  oneNewMarkTaken: page => take(page, marked(page.cells, 1)),
+  otherBoardTaken: page => take(page, marked(page.cells, 2))
+}
+
+const namesAMove = (page: MovePage, probe: 'sameBoard' | 'oneNewMark'): boolean => {
+  const {h} = page
+  if (h.page.screen === 'roomOver') {
+    h.page.leavePressed()
+  }
+  if (h.page.screen === 'lobby') {
+    h.page.startPressed()
+    h.on.code(code)
+    page.host = true
+  }
+  take(page, probe === 'sameBoard' ? page.cells : marked(page.cells, 1))
+  if (h.view.status.startsWith('The connection to the host is lost.')) {
+    h.on.hostBack()
+  }
+  return /[XO] in row [1-3], column [1-3]\./.test(h.view.status)
+}
+
+const stateAfter = async (state: MoveState, event: MoveEvent): Promise<MoveState> => {
+  const run = async (): Promise<MovePage> => {
+    const page = moveSetups[state](event)
+    await fireMove[event](page)
+    return page
+  }
+  if ((await run()).h.page.screen === 'roomOver') {
+    return 'over'
+  }
+  if (namesAMove(await run(), 'sameBoard')) {
+    return 'moveKnown'
+  }
+  return namesAMove(await run(), 'oneNewMark') ? 'noMove' : 'noSnapshot'
+}
+
+for (const [state, cells] of Object.entries(lastMove)) {
+  for (const [event, cell] of Object.entries(cells)) {
+    if (!('ids' in cell)) {
+      continue
+    }
+    test(`${cell.ids.join(' ')} last move ${state}, ${event}`, async () => {
+      assert.equal(await stateAfter(state as MoveState, event as MoveEvent), (cell.outcome as MoveOutcome).next)
+    })
+  }
+}

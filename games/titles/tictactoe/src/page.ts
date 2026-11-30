@@ -1,5 +1,5 @@
 import type {GameHandlers, JoinRequestAnswer, Json, Netcode, SnapshotView} from '@whenparty/netcode'
-import {gameOf, statusOf, type Shown} from './status.ts'
+import {gameOf, lastMoveAfter, statusOf, type Shown} from './status.ts'
 import {isOver, isPaused, marks, type Cell} from './tictactoe.ts'
 
 const notACode = 'That is not a room code. Codes have 5 characters, like K7MXQ.'
@@ -123,7 +123,7 @@ export class TicTacToePage {
 
   #snapshot(view: SnapshotView): void {
     this.#update({
-      played: {snapshot: view.snapshot, seat: view.seat},
+      played: {snapshot: view.snapshot, seat: view.seat, lastMove: lastMoveAfter(this.#shown.played, view.snapshot)},
       isHost: view.isHost,
       starting: false,
       entering: false,
