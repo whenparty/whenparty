@@ -5,7 +5,7 @@ import type {Target} from '../focus.ts'
 import type {CopyLabel} from '../page.ts'
 import {newGame, type Game, type Mark} from '../tictactoe.ts'
 import {copyButton, focus, requestAnnouncement, table} from './2-page.states.ts'
-import {pageHarness, view, type PageHarness, type Played} from './fake-page.ts'
+import {pageHarness, pageUrl, view, type FakePage as PageHarness, type Played} from './fake-netcode.ts'
 
 type Table = typeof table
 type State = keyof Table
@@ -37,15 +37,15 @@ const won: Game = {
 const drawn: Game = {...newGame(), result: {kind: 'draw'}}
 
 const hostRoom = (h: PageHarness): void => {
-  h.page.open()
-  h.page.startPressed()
+  h.person.open()
+  h.person.startPressed()
   h.on.code(code)
   h.on.snapshot(view({running: false, match: 0, seats: [1, null], game: null}))
 }
 
 const enteredRoom = (h: PageHarness): void => {
-  h.page.open()
-  h.page.submitted(code)
+  h.person.open()
+  h.person.submitted(code)
   h.on.entering()
 }
 
@@ -60,7 +60,10 @@ const seatOf = (state: State): Mark => (hosts(state) ? 'X' : 'O')
 
 const told = (asHost: boolean, played: Played = {}): SnapshotView => view(asHost ? played : {participant: 2, isHost: false, ...played})
 
-const ownTurnSnapshot = (state: State): SnapshotView => told(hosts(state), {number: 2, game: {...newGame(), turn: seatOf(state)}})
+const ownTurnBoard: Game['board'] = ['O', null, null, null, null, null, null, null, null]
+
+const ownTurnSnapshot = (state: State): SnapshotView =>
+  told(hosts(state), {number: 2, game: {...newGame(), board: ownTurnBoard, turn: seatOf(state)}})
 
 const ownTurnBefore = (h: PageHarness, state: State, event: Event): void => {
   if (event === 'canActTold' || event === 'cannotActTold' || event === 'gameEnds' || event === 'moveAnsweredWithProblem') {
@@ -73,17 +76,17 @@ const ownTurnBefore = (h: PageHarness, state: State, event: Event): void => {
 
 const setups: {readonly [S in State]: (h: PageHarness, event: Event) => void} = {
   loading: () => {},
-  lobby: h => h.page.open(),
+  lobby: h => h.person.open(),
   starting: h => {
-    h.page.open()
-    h.page.startPressed()
+    h.person.open()
+    h.person.startPressed()
   },
   entering: enteredRoom,
   hostRoom: (h, event) => {
     hostRoom(h)
     if (event === 'cannotStart') {
       h.on.snapshot(view({running: false, match: 1, seats: [1, 2], game: won, number: 2}))
-      h.page.startNextPressed()
+      h.person.startNextPressed()
     }
     if (event === 'cellClickOther') {
       h.on.snapshot(view({number: 2, game: {...newGame(), turn: 'O'}}))
@@ -104,8 +107,8 @@ const setups: {readonly [S in State]: (h: PageHarness, event: Event) => void} = 
     h.on.ended({cause: 'room closed'})
   },
   startFailed: h => {
-    h.page.open()
-    h.page.startPressed()
+    h.person.open()
+    h.person.startPressed()
     h.on.failed({cause: 'offline'})
   }
 }
@@ -124,29 +127,29 @@ const request: JoinRequestAnswer & {answers: string[]} = {
 const events: {readonly [E in Event]: (h: PageHarness, state: State) => unknown} = {
   opensWithCode: h => {
     h.hash = 'bc-dfg'
-    h.page.open()
+    h.person.open()
   },
-  opensWithoutCode: h => h.page.open(),
-  startPressed: h => h.page.startPressed(),
-  formCode: h => h.page.submitted('bc dfg'),
-  formNotCode: h => h.page.submitted('K7MX'),
+  opensWithoutCode: h => h.person.open(),
+  startPressed: h => h.person.startPressed(),
+  formCode: h => h.person.submitted('bc dfg'),
+  formNotCode: h => h.person.submitted('K7MX'),
   addressOtherCode: h => {
     h.hash = 'HJKMN'
-    h.page.addressChanged()
+    h.person.addressChanged()
   },
   addressSameCode: h => {
     h.hash = 'bcdfg'
-    h.page.addressChanged()
+    h.person.addressChanged()
   },
   addressNotCode: h => {
     h.hash = 'nope'
-    h.page.addressChanged()
+    h.person.addressChanged()
   },
-  leavePressed: h => h.page.leavePressed(),
+  leavePressed: h => h.person.leavePressed(),
   startingOrEnteringFails: h => h.on.failed({cause: 'offline'}),
   gameEnds: h => h.on.ended({cause: 'idle'}),
   codeTold: h => h.on.code(code),
-  copyPressed: h => h.page.copyPressed(),
+  copyPressed: h => h.person.copyPressed(),
   snapshotTaken: (h, state) =>
     h.on.snapshot(told(hosts(state), {game: {...newGame(), board: ['X', null, null, null, 'O', null, null, null, null], turn: 'X'}})),
   snapshotWithOtherRole: (h, state) =>
@@ -154,22 +157,22 @@ const events: {readonly [E in Event]: (h: PageHarness, state: State) => unknown}
   otherRoleFirstMatchReady: (h, state) => h.on.snapshot(told(!hosts(state), {running: false, match: 0, seats: [1, 2], game: null})),
   otherRoleNextMatchReady: (h, state) => h.on.snapshot(told(!hosts(state), {running: false, match: 1, seats: [1, 2], game: drawn})),
   cellClickMoves: (h, state) => {
-    h.on.snapshot(told(hosts(state), {number: 2, game: {...newGame(), turn: seatOf(state)}}))
+    h.on.snapshot(ownTurnSnapshot(state))
     h.on.canAct(true)
-    h.page.cellClicked(4)
+    h.person.cellClicked(4)
   },
   cellClickOther: (h, state) => {
     if (state === 'hostRoom' || state === 'participantRoom') {
       h.on.canAct(true)
     }
-    h.page.cellClicked(4)
+    h.person.cellClicked(4)
   },
   moveRefused: h => h.on.refused?.(1),
   canActTold: h => h.on.canAct(true),
   cannotActTold: h => h.on.canAct(false),
   moveAnsweredWithProblem: h => {
     h.netcode.actAnswer = 'cannot act'
-    h.page.cellClicked(4)
+    h.person.cellClicked(4)
   },
   firstMatchReady: (h, state) => h.on.snapshot(told(hosts(state), {running: false, match: 0, seats: [1, 2], game: null})),
   nextMatchReady: (h, state) => h.on.snapshot(told(hosts(state), {running: false, match: 1, seats: [1, 2], game: drawn})),
@@ -182,7 +185,7 @@ const events: {readonly [E in Event]: (h: PageHarness, state: State) => unknown}
   otherRoleSeatFreeAfterWin: (h, state) => h.on.snapshot(told(!hosts(state), {running: false, match: 1, seats: [1, null], game: won})),
   startNextPressed: (h, state) => {
     h.on.snapshot(told(hosts(state), {running: false, match: 1, seats: [1, 2], game: won}))
-    h.page.startNextPressed()
+    h.person.startNextPressed()
   },
   cannotStart: h => h.on.cannotStart?.(),
   matchWon: (h, state) => h.on.snapshot(told(hosts(state), {running: false, game: won})),
@@ -193,7 +196,7 @@ const events: {readonly [E in Event]: (h: PageHarness, state: State) => unknown}
   joinRequest: h => h.on.joinRequest(request),
   requestAnswered: h => {
     h.on.joinRequest(request)
-    h.page.answered(3, true)
+    h.person.answered(3, true)
   },
   requestEnded: h => {
     h.on.joinRequest(request)
@@ -201,9 +204,9 @@ const events: {readonly [E in Event]: (h: PageHarness, state: State) => unknown}
   },
   visibilityChanges: h => {
     h.visible = false
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
     h.visible = true
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
   }
 }
 
@@ -212,7 +215,7 @@ const netcodeCalls: {readonly [C in NonNullable<Outcome['netcode']>]: (h: PageHa
   'enter the game of the code': h => [`enter ${h.hash === 'HJKMN' ? 'HJKMN' : code}`],
   'leave, then enter the game of the new code': () => ['leave', 'enter HJKMN'],
   leave: () => ['leave'],
-  act: () => [`act ${JSON.stringify({cell: 4, board: [null, null, null, null, null, null, null, null, null]})}`],
+  act: () => [`act ${JSON.stringify({cell: 4, board: ownTurnBoard})}`],
   'start a match': () => ['start a match'],
   'answer the request': () => []
 }
@@ -283,21 +286,24 @@ const shows: {readonly [S in NonNullable<Outcome['shows']>]: (h: PageHarness) =>
     assert.deepEqual(h.view.winning, [])
     assert.equal(h.view.nextMatch, false)
   },
-  'A player wants to join., with Let in and Refuse': h => assert.deepEqual(h.view.requests, [3]),
+  'A player wants to join., with Let in and Refuse': h => {
+    assert.deepEqual(h.view.requests, [3])
+    assert.deepEqual(h.view.requestTexts, ['A player wants to join.Let inRefuse'])
+  },
   'the request no more': h => assert.deepEqual(h.view.requests, [])
 }
 
 const stateOf = (h: PageHarness): State => {
-  if (h.page.screen === 'room') {
+  if (h.screen === 'room') {
     if (h.view.hosting) {
       return h.view.code === null ? 'starting' : 'hostRoom'
     }
     return h.tookSnapshot ? 'participantRoom' : 'entering'
   }
-  if (h.page.screen === 'roomOver') {
+  if (h.screen === 'roomOver') {
     return h.view.code === null ? 'startFailed' : 'roomOver'
   }
-  return h.page.screen
+  return h.screen
 }
 
 const run = async (state: State, event: Event, outcome: Outcome): Promise<void> => {
@@ -306,9 +312,9 @@ const run = async (state: State, event: Event, outcome: Outcome): Promise<void> 
   setups[state](h, event)
   assert.equal(state === 'loading' ? 'loading' : stateOf(h), state)
   const calls = h.netcode.calls.length
-  const addresses = h.addresses.length
-  const views = h.views.length
-  const before = h.views.at(-1)
+  const addressBefore = h.address
+  const historyBefore = h.historyLength
+  const htmlBefore = state === 'loading' ? '' : h.html
   await events[event](h, state)
   await Promise.resolve()
   assert.equal(stateOf(h), outcome.next)
@@ -322,25 +328,29 @@ const run = async (state: State, event: Event, outcome: Outcome): Promise<void> 
     assert.ok(show, `no check of what the page shows: ${outcome.shows}`)
     show(h)
   } else if (event === 'moveRefused' || event === 'cannotStart' || event === 'cellClickOther' || event === 'moveAnsweredWithProblem') {
-    assert.deepEqual(h.views.at(-1), before)
-    assert.ok(h.views.length >= views)
+    assert.equal(h.html, htmlBefore)
   }
-  const changed = h.addresses.slice(addresses)
+  const personMovedAddress = event === 'addressOtherCode' || event === 'addressSameCode' || event === 'addressNotCode'
+  assert.equal(h.historyLength, historyBefore + (personMovedAddress ? 1 : 0))
   if (outcome.address === "the code in the netcode's form, replacing the history entry") {
-    assert.equal(changed.at(-1), event === 'addressOtherCode' ? 'HJKMN' : code)
+    assert.equal(h.address, `${pageUrl}#${event === 'addressOtherCode' ? 'HJKMN' : code}`)
   } else if (outcome.address === 'no code') {
-    assert.deepEqual(changed, [null])
+    assert.equal(h.address, pageUrl)
   } else {
-    assert.deepEqual(changed, [])
+    assert.equal(h.address, personMovedAddress || event === 'opensWithCode' ? `${pageUrl}#${h.hash}` : addressBefore)
   }
-  if (outcome.clickOnEmptyCellOfOwnTurn !== undefined) {
+  if (outcome.cellsOfOwnTurn !== undefined) {
     if (stateOf(h) === 'entering') {
       h.on.snapshot(ownTurnSnapshot('entering'))
     }
+    const moves = outcome.cellsOfOwnTurn === 'the empty ones are available, and a click on one makes the move'
+    assert.deepEqual(
+      h.view.playable,
+      ownTurnBoard.map(cell => moves && cell === null)
+    )
     const callsBeforeClick = h.netcode.calls.length
-    h.page.cellClicked(4)
-    const expected = outcome.clickOnEmptyCellOfOwnTurn === 'makes the move' ? netcodeCalls.act(h) : []
-    assert.deepEqual(h.netcode.calls.slice(callsBeforeClick), expected)
+    h.person.cellClicked(4)
+    assert.deepEqual(h.netcode.calls.slice(callsBeforeClick), moves ? netcodeCalls.act(h) : [])
   }
 }
 
@@ -358,26 +368,26 @@ const copySetups: {readonly [S in CopyState]: (h: PageHarness) => Promise<void>}
   copyInviteLink: async h => hostRoom(h),
   copied: async h => {
     hostRoom(h)
-    h.page.copyPressed()
+    h.person.copyPressed()
     await h.copyEnds(true)
   },
   copyFailed: async h => {
     hostRoom(h)
-    h.page.copyPressed()
+    h.person.copyPressed()
     await h.copyEnds(false)
   }
 }
 
 const copyEvents: {readonly [E in CopyEvent]: (h: PageHarness) => unknown} = {
-  pressed: h => h.page.copyPressed(),
+  pressed: h => h.person.copyPressed(),
   copySucceeds: async h => {
     h.advance(1000)
-    h.page.copyPressed()
+    h.person.copyPressed()
     await h.copyEnds(true)
   },
   copyRefused: async h => {
     h.advance(1000)
-    h.page.copyPressed()
+    h.person.copyPressed()
     await h.copyEnds(false)
   },
   limitPasses: h => h.advance(2000),
@@ -388,9 +398,9 @@ const copyEvents: {readonly [E in CopyEvent]: (h: PageHarness) => unknown} = {
   snapshotTaken: h => h.on.snapshot(view({number: 5})),
   gameEnds: h => h.on.ended({cause: 'idle'}),
   otherGameOrLobby: h => {
-    h.page.leavePressed()
+    h.person.leavePressed()
     h.hash = 'HJKMN'
-    h.page.addressChanged()
+    h.person.addressChanged()
   }
 }
 
@@ -422,11 +432,11 @@ for (const [state, cells] of Object.entries(copyButton)) {
 
 test('2-1 2-4 the page reads the part of the address after # percent-decoded, or as it is when it does not decode', () => {
   const encoded = pageHarness('bc%20dfg')
-  encoded.page.open()
+  encoded.person.open()
   assert.deepEqual(encoded.netcode.calls, [`enter ${code}`])
   for (const hash of ['%', '%E0']) {
     const h = pageHarness(hash)
-    h.page.open()
+    h.person.open()
     assert.equal(h.view.screen, 'lobby')
   }
 })
@@ -435,57 +445,48 @@ test('2-5 when the address changes to text that does not decode, the page leaves
   const h = pageHarness()
   hostRoom(h)
   h.hash = '%E0'
-  h.page.addressChanged()
+  h.person.addressChanged()
   assert.equal(h.view.screen, 'lobby')
   assert.deepEqual(h.netcode.calls, ['start a game', 'leave'])
 })
 
 test('2-2 the lobby shows no form error from before a game that the page entered and left', () => {
   const h = pageHarness()
-  h.page.open()
-  h.page.submitted('K7MX')
+  h.person.open()
+  h.person.submitted('K7MX')
   h.hash = code
-  h.page.addressChanged()
-  h.page.leavePressed()
+  h.person.addressChanged()
+  h.person.leavePressed()
   assert.equal(h.view.screen, 'lobby')
   assert.equal(h.view.formError, null)
 })
 
 test('2-2 the form tells that empty text is not a room code', () => {
   const h = pageHarness()
-  h.page.open()
-  h.page.submitted('')
+  h.person.open()
+  h.person.submitted('')
   assert.equal(h.view.formError, 'That is not a room code. Codes have 5 characters, like K7MXQ.')
 })
 
-test('2-8 a click makes no move while the page cannot act, its seat is not to move, the match is paused or the cell is taken', () => {
+test('2-8 a click makes no move while the match is paused or on a taken cell, and a move names the board of the last snapshot', () => {
   const h = pageHarness()
   participantRoom(h)
+  const xAt0: Game['board'] = ['X', null, null, null, null, null, null, null, null]
   const oToMove = (number: number, game: Partial<Game>): unknown =>
-    h.on.snapshot(view({participant: 2, isHost: false, number, game: {...newGame(), turn: 'O', ...game}}))
+    h.on.snapshot(view({participant: 2, isHost: false, number, game: {...newGame(), board: xAt0, turn: 'O', ...game}}))
   h.on.canAct(true)
-  h.page.cellClicked(0)
-  oToMove(2, {})
-  h.on.canAct(false)
-  h.page.cellClicked(0)
-  h.on.canAct(true)
-  oToMove(3, {away: {X: {lost: true, hiddenSince: null}, O: {lost: false, hiddenSince: null}}})
-  h.page.cellClicked(0)
-  oToMove(4, {board: ['X', null, null, null, null, null, null, null, null]})
-  h.page.cellClicked(0)
+  oToMove(2, {away: {X: {lost: true, hiddenSince: null}, O: {lost: false, hiddenSince: null}}})
+  h.person.cellClicked(1)
+  oToMove(3, {})
+  h.person.cellClicked(0)
   assert.deepEqual(h.netcode.calls, [`enter ${code}`])
-  h.page.cellClicked(1)
-  assert.deepEqual(h.netcode.calls, [
-    `enter ${code}`,
-    `act ${JSON.stringify({cell: 1, board: ['X', null, null, null, null, null, null, null, null]})}`
-  ])
+  h.person.cellClicked(1)
+  assert.deepEqual(h.netcode.calls, [`enter ${code}`, `act ${JSON.stringify({cell: 1, board: xAt0})}`])
 })
 
-test('2-9 the host page starts no match and shows no next-match button while a seat is free', () => {
+test('2-9 the host page starts no match and shows no next-match button while no match has started and a seat is free', () => {
   const h = pageHarness()
   hostRoom(h)
-  assert.equal(h.view.nextMatch, false)
-  h.on.snapshot(view({running: false, match: 1, seats: [1, null], game: won, number: 2}))
   assert.equal(h.view.nextMatch, false)
   assert.deepEqual(h.netcode.calls, ['start a game'])
 })
@@ -499,21 +500,12 @@ test('2-9 after "cannot start", the host page starts the first match at the next
   assert.deepEqual(h.netcode.calls, ['start a game', 'start a match', 'start a match'])
 })
 
-test('2-9 a page that does not host starts no match and shows no next-match button', () => {
-  const h = pageHarness()
-  participantRoom(h)
-  h.on.snapshot(view({participant: 2, isHost: false, running: false, match: 0, seats: [1, 2], game: null, number: 2}))
-  h.on.snapshot(view({participant: 2, isHost: false, running: false, match: 1, seats: [1, 2], game: won, number: 3}))
-  assert.equal(h.view.nextMatch, false)
-  assert.deepEqual(h.netcode.calls, [`enter ${code}`])
-})
-
 test('2-10 the Refuse button refuses the join request', () => {
   const h = pageHarness()
   hostRoom(h)
   request.answers = []
   h.on.joinRequest(request)
-  h.page.answered(3, false)
+  h.person.answered(3, false)
   assert.deepEqual(request.answers, ['refuse'])
   assert.deepEqual(h.view.requests, [])
 })
@@ -544,14 +536,14 @@ const requestsFor = (event: FocusEvent): readonly number[] =>
 
 const focusSetups: {readonly [S in FocusState]: (h: PageHarness, event: FocusEvent) => void} = {
   lobbyControl: h => {
-    h.page.open()
+    h.person.open()
     h.focused = {on: 'lobby'}
   },
   status: (h, event) => {
     if (event === 'codeAppears') {
-      h.page.open()
+      h.person.open()
       h.focused = {on: 'lobby'}
-      h.page.startPressed()
+      h.person.startPressed()
       assert.deepEqual(h.focused, {on: 'status'})
     } else {
       busyHostRoom(h)
@@ -560,9 +552,9 @@ const focusSetups: {readonly [S in FocusState]: (h: PageHarness, event: FocusEve
   },
   roomControl: (h, event) => {
     if (event === 'codeAppears') {
-      h.page.open()
+      h.person.open()
       h.focused = {on: 'lobby'}
-      h.page.startPressed()
+      h.person.startPressed()
     } else {
       busyHostRoom(h)
     }
@@ -578,10 +570,10 @@ const focusSetups: {readonly [S in FocusState]: (h: PageHarness, event: FocusEve
   },
   none: (h, event) => {
     if (event === 'roomReplacesLobby') {
-      h.page.open()
+      h.person.open()
     } else if (event === 'codeAppears') {
-      h.page.open()
-      h.page.startPressed()
+      h.person.open()
+      h.person.startPressed()
     } else {
       busyHostRoom(h)
     }
@@ -590,15 +582,15 @@ const focusSetups: {readonly [S in FocusState]: (h: PageHarness, event: FocusEve
 }
 
 const focusEvents: {readonly [E in FocusEvent]: (h: PageHarness) => void} = {
-  roomReplacesLobby: h => h.page.startPressed(),
+  roomReplacesLobby: h => h.person.startPressed(),
   codeAppears: h => h.on.code(code),
-  lobbyReplacesRoom: h => h.page.leavePressed(),
-  focusedRequestGoneLaterShown: h => h.page.answered(5, false),
+  lobbyReplacesRoom: h => h.person.leavePressed(),
+  focusedRequestGoneLaterShown: h => h.person.answered(5, false),
   focusedRequestGoneOnlyEarlierShown: h => h.on.requestEnded(5),
-  focusedRequestGoneNoneShown: h => h.page.answered(5, true),
+  focusedRequestGoneNoneShown: h => h.person.answered(5, true),
   otherRequestGone: h => h.on.requestEnded(7),
   nextMatchButtonGone: h => h.on.snapshot(view({running: true, match: 2, number: 3})),
-  otherChange: h => (h.view.screen === 'lobby' ? h.page.submitted('K7MX') : h.on.serverLost())
+  otherChange: h => (h.view.screen === 'lobby' ? h.person.submitted('K7MX') : h.on.serverLost())
 }
 
 const targets: {readonly [F in FocusOutcome['focus']]: Target | null} = {
@@ -630,16 +622,17 @@ test('2-21 the focus goes to the first request that came after the gone one, kee
   const h = pageHarness()
   busyHostRoom(h, [9, 5, 3, 1])
   h.focused = {on: 'request', number: 5, button: 'letIn'}
-  h.page.answered(5, true)
+  h.person.answered(5, true)
   assert.deepEqual(h.focusMoves.at(-1), {to: 'request', number: 3, button: 'letIn'})
 })
 
 test('2-21 a code submitted in the lobby shows the room view with its code and moves the focus once, to the status', () => {
   const h = pageHarness()
-  h.page.open()
+  h.person.open()
   h.focused = {on: 'lobby'}
-  h.page.submitted(code)
-  assert.deepEqual(h.focusMoves, [{to: 'status'}])
+  const moves = h.focusMoves.length
+  h.person.submitted(code)
+  assert.deepEqual(h.focusMoves.slice(moves), [{to: 'status'}])
 })
 
 const announcementSetups: {readonly [S in AnnouncementState]: (h: PageHarness) => void} = {
@@ -648,12 +641,12 @@ const announcementSetups: {readonly [S in AnnouncementState]: (h: PageHarness) =
     hostRoom(h)
     h.on.joinRequest(requestOf(9))
     h.visible = false
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
   },
   hiddenWithUntold: h => {
     hostRoom(h)
     h.visible = false
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
     h.on.joinRequest(requestOf(5))
     h.on.joinRequest(requestOf(3))
   }
@@ -664,16 +657,16 @@ const announcementEvents: {readonly [E in AnnouncementEvent]: (h: PageHarness) =
   untoldRequestEndsOthersLeft: h => h.on.requestEnded(5),
   lastUntoldRequestEnds: h => {
     h.on.requestEnded(5)
-    h.page.answered(3, false)
+    h.person.answered(3, false)
   },
   gameEnds: h => h.on.ended({cause: 'room closed'}),
   becomesHidden: h => {
     h.visible = false
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
   },
   becomesVisible: h => {
     h.visible = true
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
   }
 }
 
@@ -683,18 +676,20 @@ const sayings: {readonly [S in AnnouncementOutcome['says']]: readonly string[]} 
   'how many of the untold requests it shows': ['2 players want to join.']
 }
 
-const announcementStateOf = (h: PageHarness): AnnouncementState => {
+const announcementStateOf = (h: PageHarness): AnnouncementState | 'visibleWithUntold' => {
   const said = h.said.length
-  if (!h.visible) {
-    h.visible = true
-    h.page.visibilityChanged()
-    const untold = h.said.length > said
-    h.said.splice(said)
+  const visible = h.visible
+  if (visible) {
     h.visible = false
-    h.page.visibilityChanged()
+    h.person.visibilityChanged()
+  }
+  h.visible = true
+  h.person.visibilityChanged()
+  const untold = h.said.length > said
+  if (!visible) {
     return untold ? 'hiddenWithUntold' : 'hidden'
   }
-  return 'visible'
+  return untold ? 'visibleWithUntold' : 'visible'
 }
 
 for (const [state, cells] of Object.entries(requestAnnouncement)) {
@@ -717,9 +712,41 @@ test('2-22 one request told while the page was hidden is said as one player who 
   const h = pageHarness()
   hostRoom(h)
   h.visible = false
-  h.page.visibilityChanged()
+  h.person.visibilityChanged()
   h.on.joinRequest(requestOf(5))
   h.visible = true
-  h.page.visibilityChanged()
+  h.person.visibilityChanged()
   assert.deepEqual(h.said, ['A player wants to join.'])
+})
+
+test('2-17 each cell is named by its row and its column, counted from 1 at the top left, and the mark in it or that it is empty', () => {
+  const h = pageHarness()
+  participantRoom(h)
+  h.on.snapshot(
+    view({participant: 2, isHost: false, number: 2, game: {...newGame(), board: [null, null, 'O', null, 'X', null, null, null, null]}})
+  )
+  assert.deepEqual(h.view.names, [
+    'Row 1, column 1, empty',
+    'Row 1, column 2, empty',
+    'Row 1, column 3, O',
+    'Row 2, column 1, empty',
+    'Row 2, column 2, X',
+    'Row 2, column 3, empty',
+    'Row 3, column 1, empty',
+    'Row 3, column 2, empty',
+    'Row 3, column 3, empty'
+  ])
+})
+
+test('2-24 the region of announcements holds only the last of them', async () => {
+  const h = pageHarness()
+  hostRoom(h)
+  h.person.copyPressed()
+  await h.copyEnds(true)
+  h.on.joinRequest(requestOf(5))
+  assert.deepEqual(h.said, ['Invite link copied.', 'A player wants to join.'])
+  assert.deepEqual(
+    [...h.window.document.querySelector('[aria-live]')!.children].map(each => each.textContent),
+    ['A player wants to join.']
+  )
 })

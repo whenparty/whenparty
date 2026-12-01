@@ -1,38 +1,104 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {getByRole} from '@testing-library/dom'
 import {newGame, type Cell, type Game, type Mark, type Result} from '../tictactoe.ts'
 import type {JoinRequestAnswer} from '@whenparty/netcode'
 import {lastMove, rows, rulesErrorNote, serverLostNote} from './3-status.states.ts'
-import {pageHarness, view, type PageHarness, type Played} from './fake-page.ts'
+import {pageHarness, view, type FakePage as PageHarness, type Played} from './fake-netcode.ts'
 
 const code = 'BCDFG'
 
 const statusAfter = (played: Played): string => {
   const h = pageHarness(code)
-  h.page.open()
+  h.person.open()
   h.on.snapshot(view(played))
   return h.view.status
 }
 
-const away = (game: Game, mark: 'X' | 'O'): Game => ({...game, away: {...game.away, [mark]: {lost: true, hiddenSince: null}}})
-
-const won: Game = {...newGame(), result: {kind: 'win', mark: 'X', cells: [0, 1, 2]}}
 const drawn: Game = {...newGame(), result: {kind: 'draw'}}
-const hidden: Game = {...newGame(), result: {kind: 'hidden', seat: 'O'}}
-const hiddenX: Game = {...newGame(), result: {kind: 'hidden', seat: 'X'}}
-const left: Game = {...newGame(), result: {kind: 'left', seat: 'O'}}
 const waitingForPlayer = 'Waiting for a second player. Send them the code.'
 
 const hostPage = (): PageHarness => {
   const h = pageHarness()
-  h.page.open()
-  h.page.startPressed()
+  h.person.open()
+  h.person.startPressed()
   h.on.code(code)
   h.on.snapshot(view({running: false, match: 0, seats: [1, null], game: null}))
   return h
 }
 
-test('3-1 the lost server and a rules error go before the text of the next row', () => {
+const away = (game: Game, mark: Mark, how: 'lost' | 'hidden' = 'lost'): Game => ({
+  ...game,
+  away: {...game.away, [mark]: how === 'lost' ? {lost: true, hiddenSince: null} : {lost: false, hiddenSince: 7}}
+})
+const ended = (result: Result): Game => ({...newGame(), result})
+const spectator = {participant: 3, isHost: false}
+const playerO = {participant: 2, isHost: false}
+
+const snapshotStatuses: readonly (readonly [string, Played, string])[] = [
+  [
+    'O left and its seat is free',
+    {running: false, game: ended({kind: 'left', seat: 'O'}), seats: [1, null]},
+    'O left, so the match is over. Send the code to a new player.'
+  ],
+  [
+    'X left and its seat is free',
+    {...playerO, running: false, game: ended({kind: 'left', seat: 'X'}), seats: [null, 2]},
+    'X left, so the match is over. Send the code to a new player.'
+  ],
+  [
+    'O left and a new player took its seat',
+    {running: false, game: ended({kind: 'left', seat: 'O'}), seats: [1, 3]},
+    'Ready for the next match.'
+  ],
+  ['no match has started and a seat is free', {running: false, match: 0, game: null, seats: [1, null]}, waitingForPlayer],
+  [
+    'X won and a seat is free',
+    {...spectator, running: false, game: ended({kind: 'win', mark: 'X', cells: [0, 1, 2]}), seats: [1, null]},
+    waitingForPlayer
+  ],
+  ['a draw and a seat is free', {running: false, game: ended({kind: 'draw'}), seats: [1, null]}, waitingForPlayer],
+  [
+    'O was away too long and its seat is free',
+    {running: false, game: ended({kind: 'hidden', seat: 'O'}), seats: [1, null]},
+    waitingForPlayer
+  ],
+  [
+    'X was away too long and a seat is free',
+    {running: false, game: ended({kind: 'hidden', seat: 'X'}), seats: [1, null]},
+    waitingForPlayer
+  ],
+  ['O was away too long', {running: false, game: ended({kind: 'hidden', seat: 'O'})}, 'O was away too long, so the match is over.'],
+  [
+    'O was away too long, told to a new player',
+    {...spectator, running: false, game: ended({kind: 'hidden', seat: 'O'}), seats: [1, 3]},
+    'O was away too long, so the match is over.'
+  ],
+  [
+    'X was away too long',
+    {running: false, game: ended({kind: 'hidden', seat: 'X'}), seats: [1, 3]},
+    'X was away too long, so the match is over.'
+  ],
+  ['X won, told to X', {running: false, game: ended({kind: 'win', mark: 'X', cells: [0, 1, 2]})}, 'X wins in the top row.'],
+  ['X won, told to O', {...playerO, running: false, game: ended({kind: 'win', mark: 'X', cells: [0, 1, 2]})}, 'X wins in the top row.'],
+  ['a draw', {running: false, game: ended({kind: 'draw'})}, 'Draw.'],
+  ['no match has started and both seats have players', {running: false, match: 0, game: null}, 'Ready for the next match.'],
+  ['X lost and O hidden', {game: away(away(newGame(), 'X'), 'O', 'hidden')}, 'Paused: both players are away.'],
+  ['O lost', {game: away(newGame(), 'O')}, 'Paused: O is away. The match goes on when they are back.'],
+  ['X hidden', {game: away(newGame(), 'X', 'hidden')}, 'Paused: X is away. The match goes on when they are back.'],
+  ['a spectator, X to move', spectator, 'You are watching. X to move.'],
+  ['a spectator, O to move', {...spectator, game: {...newGame(), turn: 'O'}}, 'You are watching. O to move.'],
+  ['X, X to move', {}, 'Your turn. You are X.'],
+  ['O, O to move', {...playerO, game: {...newGame(), turn: 'O'}}, 'Your turn. You are O.'],
+  ['O, X to move', playerO, 'You are O. X to move.'],
+  ['X, O to move', {game: {...newGame(), turn: 'O'}}, 'You are X. O to move.']
+]
+
+for (const [name, played, text] of snapshotStatuses) {
+  test(`3-1 the status of a snapshot: ${name}`, () => assert.equal(statusAfter(played), text))
+}
+
+test('3-1 3-2 the lost server and a rules error go, in this order, before the text of the next row and before the last move', () => {
   const h = hostPage()
   h.on.snapshot(view({running: false, match: 0, seats: [1, 2], game: null, number: 2}))
   h.on.serverLost()
@@ -42,52 +108,12 @@ test('3-1 the lost server and a rules error go before the text of the next row',
     h.view.status,
     'New players cannot join right now: the game server is out of reach. This game has an error. Ready for the next match.'
   )
-})
-
-test('3-1 the end of the last match', () => {
-  assert.equal(statusAfter({running: false, game: hidden}), 'O was away too long, so the match is over.')
-  assert.equal(statusAfter({running: false, game: won, participant: 1}), 'X wins in the top row.')
-  assert.equal(statusAfter({running: false, game: won, participant: 2, isHost: false}), 'X wins in the top row.')
-  assert.equal(statusAfter({running: false, game: drawn}), 'Draw.')
-})
-
-test('3-1 with a free seat, the status asks for a second player after a win, a draw or a player away too long', () => {
-  assert.equal(statusAfter({running: false, game: won, seats: [1, null], participant: 3, isHost: false}), waitingForPlayer)
-  assert.equal(statusAfter({running: false, game: drawn, seats: [1, null]}), waitingForPlayer)
-  assert.equal(statusAfter({running: false, game: hidden, seats: [1, null]}), waitingForPlayer)
-  assert.equal(statusAfter({running: false, game: hiddenX, seats: [1, null]}), waitingForPlayer)
-})
-
-test('3-1 with both seats taken after a player was away too long, the status keeps the away text, also for a new player', () => {
-  assert.equal(statusAfter({running: false, game: hidden, seats: [1, 2]}), 'O was away too long, so the match is over.')
+  h.on.snapshot(view({game: gameOn('......X..'), number: 3}))
+  h.on.snapshot(view({game: gameOn('..O...X..'), number: 4}))
   assert.equal(
-    statusAfter({running: false, game: hidden, seats: [1, 3], participant: 3, isHost: false}),
-    'O was away too long, so the match is over.'
+    h.view.status,
+    'New players cannot join right now: the game server is out of reach. This game has an error. O in row 1, column 3. Your turn. You are X.'
   )
-  assert.equal(statusAfter({running: false, game: hiddenX, seats: [1, 3]}), 'X was away too long, so the match is over.')
-})
-
-test('3-1 a leave shows while its seat is free in the last snapshot', () => {
-  assert.equal(statusAfter({running: false, game: left, seats: [1, null]}), 'O left, so the match is over. Send the code to a new player.')
-  assert.equal(statusAfter({running: false, game: left, seats: [1, 3]}), 'Ready for the next match.')
-})
-
-test('3-1 the status while no match runs', () => {
-  assert.equal(statusAfter({running: false, match: 0, game: null, seats: [1, null]}), waitingForPlayer)
-  assert.equal(statusAfter({running: false, match: 0, game: null, seats: [1, 2]}), 'Ready for the next match.')
-})
-
-test('3-1 the status of a paused match', () => {
-  assert.equal(statusAfter({game: away(away(newGame(), 'X'), 'O')}), 'Paused: both players are away.')
-  assert.equal(statusAfter({game: away(newGame(), 'O')}), 'Paused: O is away. The match goes on when they are back.')
-  const hiddenX: Game = {...newGame(), away: {X: {lost: false, hiddenSince: 5}, O: {lost: false, hiddenSince: null}}}
-  assert.equal(statusAfter({game: hiddenX}), 'Paused: X is away. The match goes on when they are back.')
-})
-
-test('3-1 the status of a running match', () => {
-  assert.equal(statusAfter({participant: 3, seats: [1, 2], isHost: false}), 'You are watching. X to move.')
-  assert.equal(statusAfter({participant: 1}), 'Your turn. You are X.')
-  assert.equal(statusAfter({participant: 2, isHost: false}), 'You are O. X to move.')
 })
 
 type RowTable = typeof rows
@@ -112,19 +138,19 @@ type Page = {readonly h: PageHarness; last: string; host: boolean}
 
 const lobby = (): Page => {
   const h = pageHarness()
-  h.page.open()
+  h.person.open()
   return {h, last: '', host: false}
 }
 
 const creating = (): Page => {
   const page = lobby()
-  page.h.page.startPressed()
+  page.h.person.startPressed()
   return {...page, host: true}
 }
 
 const entering = (): Page => {
   const h = pageHarness(code)
-  h.page.open()
+  h.person.open()
   h.on.entering()
   return {h, last: '', host: false}
 }
@@ -142,6 +168,15 @@ const hostPlays = (): Page => {
   page.last = waitingForPlayer
   return page
 }
+
+const hostReady = (): Page => {
+  const page = hostPlays()
+  page.h.on.snapshot(view({running: false, match: 1, seats: [1, 2], game: drawn, number: 2}))
+  page.last = 'Draw.'
+  return page
+}
+
+const hostPlaysOrReady = (event: Event): Page => (event === 'startNextPressed' ? hostReady() : hostPlays())
 
 const participantPlays = (): Page => {
   const page = entering()
@@ -180,50 +215,50 @@ const rowSetups: {readonly [S in RowState]: (event: Event) => Page} = {
   waitingDecides: waiting('decides'),
   waitingOffline: waiting('offline'),
   entering,
-  playing: event => (participantOnly.has(event) ? participantPlays() : hostPlays()),
+  playing: event => (participantOnly.has(event) ? participantPlays() : hostPlaysOrReady(event)),
   hostAway,
   over
 }
 
 const fire: {readonly [E in Event]: (page: Page) => unknown} = {
-  startPressed: ({h}) => h.page.startPressed(),
+  startPressed: ({h}) => h.person.startPressed(),
   opensWithCode: ({h}) => {
-    h.page.open()
+    h.person.open()
     h.on.entering()
   },
   formCode: ({h}) => {
-    h.page.submitted(code)
+    h.person.submitted(code)
     h.on.entering()
   },
   addressOtherCode: ({h}) => {
     h.hash = otherCode
-    h.page.addressChanged()
+    h.person.addressChanged()
     h.on.entering()
   },
   addressSameCode: ({h}) => {
     h.hash = code
-    h.page.addressChanged()
+    h.person.addressChanged()
   },
-  leavePressed: ({h}) => h.page.leavePressed(),
+  leavePressed: ({h}) => h.person.leavePressed(),
   addressNotCode: ({h}) => {
     h.hash = ''
-    h.page.addressChanged()
+    h.person.addressChanged()
   },
-  copyPressed: ({h}) => h.page.copyPressed(),
+  copyPressed: ({h}) => h.person.copyPressed(),
   copyEnds: async ({h}) => {
-    h.page.copyPressed()
+    h.person.copyPressed()
     await h.copyEnds(true)
   },
   copyLimitPasses: async ({h}) => {
-    h.page.copyPressed()
+    h.person.copyPressed()
     await h.copyEnds(true)
     h.advance(2000)
   },
-  cellClicked: ({h}) => h.page.cellClicked(4),
-  startNextPressed: ({h}) => h.page.startNextPressed(),
+  cellClicked: ({h}) => h.person.cellClicked(4),
+  startNextPressed: ({h}) => h.person.startNextPressed(),
   requestAnswered: ({h}) => {
     h.on.joinRequest(request)
-    h.page.answered(request.number, true)
+    h.person.answered(request.number, true)
   },
   codeTold: ({h}) => h.on.code(code),
   waitingDecidesTold: ({h}) => h.on.waiting('decides'),
@@ -325,10 +360,10 @@ const noteSetups = (note: 'serverLost' | 'rulesError') => {
       case 'hostBackTold':
         return hostAway()
       default:
-        return hostPlays()
+        return hostPlaysOrReady(event)
     }
   }
-  return {noCause, causeHolds: () => cause(hostPlays())}
+  return {noCause, causeHolds: (event: Event) => cause(hostPlaysOrReady(event))}
 }
 
 const noteTests = (name: string, table: NoteTable, note: 'serverLost' | 'rulesError', text: string): void => {
@@ -339,10 +374,10 @@ const noteTests = (name: string, table: NoteTable, note: 'serverLost' | 'rulesEr
         continue
       }
       test(`${cell.ids.join(' ')} ${name} ${state}, ${event}`, async () => {
-        const page = state === 'noCause' ? setups.noCause(event as Event) : setups.causeHolds()
+        const page = state === 'noCause' ? setups.noCause(event as Event) : setups.causeHolds(event as Event)
         await fire[event as Event](page)
         if (event === 'leavePressed' || event === 'addressNotCode') {
-          page.h.page.startPressed()
+          page.h.person.startPressed()
           page.h.on.code(code)
           page.h.on.snapshot(hostAlone)
         }
@@ -357,7 +392,7 @@ noteTests('rules-error note', rulesErrorNote, 'rulesError', gameError)
 
 test('3-1 a page that entered shows that it looks for the room until its first snapshot, also when the host returns by record and a rules error comes first', () => {
   const h = pageHarness(code)
-  h.page.open()
+  h.person.open()
   assert.equal(h.view.status, `Looking for room ${code}…`)
   h.on.entering()
   h.on.rulesError()
@@ -384,7 +419,7 @@ type Taken = Omit<Played, 'game'> & {readonly cells: string; readonly result?: R
 
 const statusAfterAll = (role: Role, ...taken: readonly Taken[]): string => {
   const h = pageHarness(code)
-  h.page.open()
+  h.person.open()
   for (const [index, {cells, result = null, away: awayMark, ...rest}] of taken.entries()) {
     const game = gameOn(cells, result)
     h.on.snapshot(view({...seatsOf[role], number: index + 1, ...rest, game: awayMark === undefined ? game : away(game, awayMark)}))
@@ -395,9 +430,7 @@ const statusAfterAll = (role: Role, ...taken: readonly Taken[]): string => {
 const xAt6 = {cells: '......X..'}
 const oAt2 = {cells: '..O...X..'}
 
-test('3-1 3-2 the status of a running match tells first the last move, on both players and a spectator', () => {
-  assert.equal(statusAfterAll('X', xAt6, oAt2), 'O in row 1, column 3. Your turn. You are X.')
-  assert.equal(statusAfterAll('O', xAt6, oAt2), 'O in row 1, column 3. You are O. X to move.')
+test('3-1 3-2 the status of a spectator tells first the last move', () => {
   assert.equal(statusAfterAll('spectator', xAt6, oAt2), 'O in row 1, column 3. You are watching. X to move.')
 })
 
@@ -419,21 +452,7 @@ test('3-2 the status tells the row and the column of the cell of the last move, 
   }
 })
 
-test('3-2 the first snapshot that a page takes in a game tells no move, also with one mark on the board', () => {
-  assert.equal(statusAfterAll('spectator', xAt6), 'You are watching. O to move.')
-})
-
-test('3-2 two new marks tell no move', () => {
-  assert.equal(statusAfterAll('X', {cells: '.........'}, oAt2), 'Your turn. You are X.')
-})
-
-test('3-2 a snapshot with the same board, match ID and host term keeps the last move', () => {
-  assert.equal(statusAfterAll('X', xAt6, oAt2, oAt2), 'O in row 1, column 3. Your turn. You are X.')
-  assert.equal(statusAfterAll('X', {cells: '.........'}, oAt2, oAt2), 'Your turn. You are X.')
-})
-
-test('3-2 after a recovery of the host, which changes its term, the status tells no move until the next one', () => {
-  assert.equal(statusAfterAll('X', xAt6, oAt2, {...oAt2, term: 2}), 'Your turn. You are X.')
+test('3-2 after a recovery of the host, which changes its term, the status tells no move for one new mark, and tells the next move', () => {
   assert.equal(statusAfterAll('X', xAt6, {...oAt2, term: 2}), 'Your turn. You are X.')
   assert.equal(statusAfterAll('O', xAt6, oAt2, {...xAt6, term: 2}), 'Your turn. You are O.')
   assert.equal(
@@ -442,30 +461,11 @@ test('3-2 after a recovery of the host, which changes its term, the status tells
   )
 })
 
-test('3-2 a snapshot of another match tells no move, also when its board has one mark more', () => {
-  assert.equal(statusAfterAll('X', xAt6, {...oAt2, match: 2}), 'Your turn. You are X.')
-  assert.equal(
-    statusAfterAll('O', {cells: '.........', running: false, result: {kind: 'left', seat: 'O'}}, {...xAt6, match: 2}),
-    'Your turn. You are O.'
-  )
+test('3-2 the first move of another match is told', () => {
   assert.equal(
     statusAfterAll('O', xAt6, {cells: '.........', match: 2}, {...xAt6, match: 2}),
     'X in row 3, column 1. Your turn. You are O.'
   )
-})
-
-test('3-1 3-2 the lost server and a rules error go before the last move', () => {
-  const h = hostPage()
-  h.on.snapshot(view({game: gameOn(xAt6.cells), number: 2}))
-  h.on.serverLost()
-  h.on.snapshot(view({game: gameOn(oAt2.cells), number: 3}))
-  assert.equal(
-    h.view.status,
-    'New players cannot join right now: the game server is out of reach. O in row 1, column 3. Your turn. You are X.'
-  )
-  h.on.serverBack()
-  h.on.rulesError()
-  assert.equal(h.view.status, 'This game has an error. O in row 1, column 3. Your turn. You are X.')
 })
 
 test('3-1 3-2 a paused match, a draw and the end of a match tell no move, and the move comes back after a pause', () => {
@@ -485,28 +485,26 @@ test('3-1 3-2 a paused match, a draw and the end of a match tell no move, and th
 const winBy = (mark: Mark, cells: readonly number[]): string =>
   statusAfterAll('X', {cells: '.........', running: false, result: {kind: 'win', mark, cells}})
 
-test('3-3 the status tells each winning line with a text of its own', () => {
-  assert.equal(winBy('X', [0, 1, 2]), 'X wins in the top row.')
-  assert.equal(winBy('X', [3, 4, 5]), 'X wins in the middle row.')
-  assert.equal(winBy('X', [6, 7, 8]), 'X wins in the bottom row.')
-  assert.equal(winBy('O', [0, 3, 6]), 'O wins in the left column.')
-  assert.equal(winBy('O', [1, 4, 7]), 'O wins in the middle column.')
-  assert.equal(winBy('O', [2, 5, 8]), 'O wins in the right column.')
-  assert.equal(winBy('X', [0, 4, 8]), 'X wins in the diagonal from top left to bottom right.')
-  assert.equal(winBy('X', [2, 4, 6]), 'X wins in the diagonal from top right to bottom left.')
-})
+const winningLines: readonly (readonly [Mark, readonly number[], string])[] = [
+  ['X', [0, 1, 2], 'X wins in the top row.'],
+  ['X', [3, 4, 5], 'X wins in the middle row.'],
+  ['X', [6, 7, 8], 'X wins in the bottom row.'],
+  ['O', [0, 3, 6], 'O wins in the left column.'],
+  ['O', [1, 4, 7], 'O wins in the middle column.'],
+  ['O', [2, 5, 8], 'O wins in the right column.'],
+  ['X', [0, 4, 8], 'X wins in the diagonal from top left to bottom right.'],
+  ['X', [2, 4, 6], 'X wins in the diagonal from top right to bottom left.'],
+  ['X', [0, 1, 2, 3, 6], 'X wins in the top row and the left column.'],
+  ['X', [0, 1, 2, 4, 8], 'X wins in the top row and the diagonal from top left to bottom right.'],
+  ['X', [0, 3, 4, 6, 8], 'X wins in the left column and the diagonal from top left to bottom right.'],
+  ['X', [0, 2, 4, 6, 8], 'X wins in the diagonal from top left to bottom right and the diagonal from top right to bottom left.'],
+  ['X', [0, 4], 'X wins.'],
+  ['X', [], 'X wins.']
+]
 
-test('3-3 a win of two lines tells both, and a win without a line tells none', () => {
-  assert.equal(winBy('X', [0, 1, 2, 3, 6]), 'X wins in the top row and the left column.')
-  assert.equal(winBy('X', [0, 1, 2, 4, 8]), 'X wins in the top row and the diagonal from top left to bottom right.')
-  assert.equal(winBy('X', [0, 3, 4, 6, 8]), 'X wins in the left column and the diagonal from top left to bottom right.')
-  assert.equal(
-    winBy('X', [0, 2, 4, 6, 8]),
-    'X wins in the diagonal from top left to bottom right and the diagonal from top right to bottom left.'
-  )
-  assert.equal(winBy('X', [0, 4]), 'X wins.')
-  assert.equal(winBy('X', []), 'X wins.')
-})
+for (const [mark, cells, text] of winningLines) {
+  test(`3-3 the winning lines of the cells ${cells.join(', ') || 'none'}`, () => assert.equal(winBy(mark, cells), text))
+}
 
 type MoveTable = typeof lastMove
 type MoveState = keyof MoveTable
@@ -525,13 +523,24 @@ const marked = (cells: string, count: number): string => {
   return next
 }
 
-const take = (page: MovePage, cells: string, change: {readonly match?: number; readonly term?: number} = {}): void => {
+const take = (
+  page: MovePage,
+  cells: string,
+  change: {readonly match?: number; readonly term?: number; readonly running?: boolean} = {}
+): void => {
   page.cells = cells
   page.match = change.match ?? page.match
   page.term = change.term ?? page.term
   page.number += 1
   page.h.on.snapshot(
-    view({game: gameOn(cells), match: page.match, term: page.term, number: page.number, ...(page.host ? seatsOf.X : seatsOf.O)})
+    view({
+      game: gameOn(cells),
+      running: change.running ?? true,
+      match: page.match,
+      term: page.term,
+      number: page.number,
+      ...(page.host ? seatsOf.X : seatsOf.O)
+    })
   )
 }
 
@@ -558,11 +567,17 @@ const moveSetups: {readonly [S in MoveState]: (event: MoveEvent) => MovePage} = 
     }
     const page = asMovePage(playing, 'playing')
     take(page, xAt6.cells)
+    if (event === 'startNextPressed') {
+      take(page, xAt6.cells, {running: false})
+    }
     return page
   },
   moveKnown: event => {
-    const page = moveSetups.noMove(event)
+    const page = moveSetups.noMove(event === 'startNextPressed' ? 'cellClicked' : event)
     take(page, oAt2.cells)
+    if (event === 'startNextPressed') {
+      take(page, oAt2.cells, {running: false})
+    }
     return page
   },
   over: event => {
@@ -584,11 +599,11 @@ const fireMove: {readonly [E in MoveEvent]: (page: MovePage) => unknown} = {
 
 const namesAMove = (page: MovePage, probe: 'sameBoard' | 'oneNewMark'): boolean => {
   const {h} = page
-  if (h.page.screen === 'roomOver') {
-    h.page.leavePressed()
+  if (h.screen === 'roomOver') {
+    h.person.leavePressed()
   }
-  if (h.page.screen === 'lobby') {
-    h.page.startPressed()
+  if (h.screen === 'lobby') {
+    h.person.startPressed()
     h.on.code(code)
     page.host = true
   }
@@ -605,7 +620,7 @@ const stateAfter = async (state: MoveState, event: MoveEvent): Promise<MoveState
     await fireMove[event](page)
     return page
   }
-  if ((await run()).h.page.screen === 'roomOver') {
+  if ((await run()).h.screen === 'roomOver') {
     return 'over'
   }
   if (namesAMove(await run(), 'sameBoard')) {
@@ -624,3 +639,19 @@ for (const [state, cells] of Object.entries(lastMove)) {
     })
   }
 }
+
+test('3-4 the status is a status message, and a render that keeps its text does not write it again', async () => {
+  const h = hostPage()
+  const status = getByRole(h.window.document.body, 'status')
+  let writes = 0
+  new h.window.MutationObserver(records => (writes += records.length)).observe(status, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  })
+  h.person.copyPressed()
+  await h.copyEnds(true)
+  assert.equal(h.view.copyLabel, 'Copied')
+  assert.equal(status.textContent, waitingForPlayer)
+  assert.equal(writes, 0)
+})
