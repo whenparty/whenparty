@@ -164,6 +164,10 @@ jobs:
             done
           fi
 
+      - name: Run the added and changed tests in Node on the code of the base
+        shell: bash
+        run: node .github/scripts/tests-on-base.mjs HEAD^1 | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Make faults in the changed lines
         env:
           PACKAGES: ${{ inputs.packages }}
