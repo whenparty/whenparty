@@ -13,7 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Check the links of the documents and the tests of the requirements
         run: python3 .github/scripts/check-docs.py
+
+      - name: Check the look checks and the fakes of the test code
+        if: success() || failure()
+        run: python3 .github/scripts/check-test-code.py
