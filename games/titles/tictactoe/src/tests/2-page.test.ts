@@ -74,9 +74,25 @@ const ownTurnBefore = (h: PageHarness, state: State, event: Event): void => {
   }
 }
 
+const withRequest = (h: PageHarness): void => {
+  h.on.snapshot(view({number: 2}))
+  h.on.joinRequest(request)
+}
+
 const setups: {readonly [S in State]: (h: PageHarness, event: Event) => void} = {
   loading: () => {},
-  lobby: h => h.person.open(),
+  lobby: (h, event) => {
+    if (event === 'startPressed') {
+      hostRoom(h)
+      withRequest(h)
+      h.person.leavePressed()
+    } else {
+      h.person.open()
+    }
+    if (event === 'addressNotCode') {
+      h.person.submitted('K7MX')
+    }
+  },
   starting: h => {
     h.person.open()
     h.person.startPressed()
@@ -84,6 +100,9 @@ const setups: {readonly [S in State]: (h: PageHarness, event: Event) => void} = 
   entering: enteredRoom,
   hostRoom: (h, event) => {
     hostRoom(h)
+    if (event === 'addressOtherCode') {
+      withRequest(h)
+    }
     if (event === 'cannotStart') {
       h.on.snapshot(view({running: false, match: 1, seats: [1, 2], game: won, number: 2}))
       h.person.startNextPressed()
@@ -229,18 +248,24 @@ const shows: {readonly [S in NonNullable<Outcome['shows']>]: (h: PageHarness) =>
     assert.ok(h.view.board.every(cell => cell === null))
   },
   'the lobby': h => assert.equal(h.view.screen, 'lobby'),
-  'the room view with "you host" and an empty board': h => {
+  'the lobby with the form error that it showed': h => {
+    assert.equal(h.view.screen, 'lobby')
+    assert.equal(h.view.formError, 'That is not a room code. Codes have 5 characters, like K7MXQ.')
+  },
+  'the room view with "you host", an empty board and no request of the game it left': h => {
     assert.equal(h.view.screen, 'room')
     assert.equal(h.view.code, null)
     assert.equal(h.view.hosting, true)
     assert.ok(h.view.board.every(cell => cell === null))
+    assert.deepEqual(h.view.requests, [])
   },
   'That is not a room code. Codes have 5 characters, like K7MXQ.': h =>
     assert.equal(h.view.formError, 'That is not a room code. Codes have 5 characters, like K7MXQ.'),
-  'the room view with the new code and an empty board': h => {
+  'the room view with the new code, an empty board and no request of the game it left': h => {
     assert.equal(h.view.code, 'HJKMN')
     assert.equal(h.view.hosting, false)
     assert.ok(h.view.board.every(cell => cell === null))
+    assert.deepEqual(h.view.requests, [])
   },
   'the winning cells marked as winning, and no button that starts the next match': h => {
     assert.deepEqual(h.view.winning, [0, 1, 2])
@@ -532,7 +557,7 @@ const busyHostRoom = (h: PageHarness, requests: readonly number[] = [7, 5, 3]): 
 }
 
 const requestsFor = (event: FocusEvent): readonly number[] =>
-  event === 'focusedRequestGoneOnlyEarlierShown' ? [7, 3, 5] : event === 'focusedRequestGoneNoneShown' ? [5] : [7, 5, 3]
+  event === 'focusedRequestGoneOnlyEarlierShown' ? [9, 7, 3, 5] : event === 'focusedRequestGoneNoneShown' ? [5] : [7, 5, 3]
 
 const focusSetups: {readonly [S in FocusState]: (h: PageHarness, event: FocusEvent) => void} = {
   lobbyControl: h => {

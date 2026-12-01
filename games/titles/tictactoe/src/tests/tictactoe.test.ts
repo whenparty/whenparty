@@ -17,6 +17,7 @@ const states: readonly (readonly [string, unknown, boolean])[] = [
   ['a draw', {...game, result: {kind: 'draw'}}, true],
   ['a match over because O was hidden too long', {...game, result: {kind: 'hidden', seat: 'O'}}, true],
   ['a match over because X left', {...game, result: {kind: 'left', seat: 'X'}}, true],
+  ['nothing', null, false],
   ['a list', [game], false],
   ['a board of 8 cells', {...game, board: game.board.slice(1)}, false],
   ['a board with a cell that holds neither mark', {...game, board: ['Z', ...game.board.slice(1)]}, false],

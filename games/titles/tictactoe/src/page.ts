@@ -49,7 +49,7 @@ export interface PageDeps {
   announce(text: string): void
 }
 
-export type Screen = 'loading' | 'lobby' | 'room' | 'roomOver'
+type Screen = 'lobby' | 'room' | 'roomOver'
 
 const empty: Shown = {
   code: null,
@@ -65,12 +65,10 @@ const empty: Shown = {
   waitedForHost: false
 }
 
-const emptyBoard: readonly Cell[] = Array<Cell>(9).fill(null)
-
 export class TicTacToePage {
   readonly #deps: PageDeps
   readonly #netcode: Netcode
-  #screen: Screen = 'loading'
+  #screen: Screen = 'lobby'
   #shown: Shown = empty
   #requests = new Map<number, JoinRequestAnswer>()
   #canAct = false
@@ -85,10 +83,6 @@ export class TicTacToePage {
     this.#netcode = deps.createNetcode(this.#handlers())
   }
 
-  get screen(): Screen {
-    return this.#screen
-  }
-
   #update(change: Partial<Shown>): void {
     this.#shown = {...this.#shown, ...change}
     this.#render()
@@ -101,7 +95,7 @@ export class TicTacToePage {
         this.#deps.replaceAddress(code)
       },
       entering: () => this.#update({entering: true, waiting: null}),
-      waiting: host => this.#update({waiting: host, entering: false, waitedForHost: true}),
+      waiting: host => this.#update({waiting: host, waitedForHost: true}),
       failed: failure => this.#finish({finish: {kind: 'failed', failure}}),
       ended: end => this.#finish({finish: {kind: 'ended', end}}),
       serverLost: () => this.#update({serverLost: true}),
@@ -116,7 +110,6 @@ export class TicTacToePage {
       joinRequest: request => {
         this.#requests.set(request.number, request)
         if (this.#deps.visible()) {
-          this.#untoldRequests.delete(request.number)
           this.#deps.announce(oneWantsToJoin)
         } else {
           this.#untoldRequests.add(request.number)
@@ -135,7 +128,7 @@ export class TicTacToePage {
     this.#screen = 'roomOver'
     this.#requests.clear()
     this.#canAct = false
-    this.#update({...change, isHost: false, starting: false, entering: false, waiting: null})
+    this.#update({...change, isHost: false, waiting: null})
   }
 
   #snapshot(view: SnapshotView): void {
@@ -195,9 +188,6 @@ export class TicTacToePage {
   }
 
   startPressed(): void {
-    if (this.#screen !== 'lobby') {
-      return
-    }
     this.#screen = 'room'
     this.#shown = {...empty, isHost: true, starting: true}
     this.#render()
@@ -205,9 +195,6 @@ export class TicTacToePage {
   }
 
   submitted(text: string): void {
-    if (this.#screen !== 'lobby') {
-      return
-    }
     const code = this.#codeOf(text)
     if (code === null) {
       this.#formError = notACode
@@ -218,9 +205,6 @@ export class TicTacToePage {
   }
 
   addressChanged(): void {
-    if (this.#screen === 'loading') {
-      return
-    }
     const code = this.#addressCode()
     if (code === null) {
       this.#leaveGame()
@@ -229,7 +213,7 @@ export class TicTacToePage {
       }
       return
     }
-    if (this.#screen !== 'lobby' && code === this.#shown.code) {
+    if (code === this.#shown.code) {
       this.#deps.replaceAddress(code)
       return
     }
@@ -238,18 +222,12 @@ export class TicTacToePage {
   }
 
   leavePressed(): void {
-    if (this.#screen !== 'room' && this.#screen !== 'roomOver') {
-      return
-    }
     this.#leaveGame()
     this.#lobby()
     this.#deps.replaceAddress(null)
   }
 
   copyPressed(): void {
-    if (this.#screen !== 'room' && this.#screen !== 'roomOver') {
-      return
-    }
     this.#deps.copy(this.#deps.inviteLink()).then(
       () => this.#copyEnded('Copied'),
       () => this.#copyEnded('Copy failed')
@@ -270,8 +248,8 @@ export class TicTacToePage {
   #playable(): boolean[] {
     const game = gameOf(this.#shown.played)
     const seat = this.#shown.played?.seat ?? null
-    const ready = this.#screen === 'room' && this.#canAct && game !== null && !isOver(game) && !isPaused(game) && seat === game.turn
-    return (game?.board ?? emptyBoard).map(cell => ready && cell === null)
+    const ready = this.#canAct && game !== null && !isOver(game) && !isPaused(game) && seat === game.turn
+    return (game?.board ?? []).map(cell => ready && cell === null)
   }
 
   cellClicked(index: number): void {
@@ -283,14 +261,12 @@ export class TicTacToePage {
   }
 
   startNextPressed(): void {
-    if (this.#nextMatch()) {
-      this.#netcode.startMatch()
-    }
+    this.#netcode.startMatch()
   }
 
   answered(number: number, letIn: boolean): void {
     const request = this.#requests.get(number)
-    if (request === undefined || this.#screen !== 'room') {
+    if (request === undefined) {
       return
     }
     this.#requests.delete(number)
@@ -303,10 +279,7 @@ export class TicTacToePage {
   }
 
   visibilityChanged(): void {
-    if (!this.#deps.visible()) {
-      return
-    }
-    const untold = [...this.#untoldRequests].filter(number => this.#screen === 'room' && this.#requests.has(number)).length
+    const untold = [...this.#untoldRequests].filter(number => this.#requests.has(number)).length
     this.#untoldRequests.clear()
     if (untold > 0) {
       this.#deps.announce(untold === 1 ? oneWantsToJoin : manyWantToJoin(untold))
@@ -316,7 +289,6 @@ export class TicTacToePage {
   #nextMatch(): boolean {
     const snapshot = this.#shown.played?.snapshot
     return (
-      this.#screen === 'room' &&
       this.#shown.isHost &&
       snapshot !== undefined &&
       !snapshot.running &&
@@ -326,23 +298,20 @@ export class TicTacToePage {
   }
 
   #render(): void {
-    if (this.#screen === 'loading') {
-      return
-    }
     const focused = this.#deps.focused()
     const game = gameOf(this.#shown.played)
     const result = game?.result
     const view: View = {
       screen: this.#screen === 'lobby' ? 'lobby' : 'room',
-      formError: this.#screen === 'lobby' ? this.#formError : null,
+      formError: this.#formError,
       code: this.#shown.code,
       hosting: this.#shown.isHost,
       status: statusOf(this.#shown),
-      board: game?.board ?? emptyBoard,
+      board: game?.board ?? [],
       winning: result?.kind === 'win' ? result.cells : [],
       playable: this.#playable(),
       nextMatch: this.#nextMatch(),
-      requests: this.#screen === 'room' ? [...this.#requests.keys()] : [],
+      requests: [...this.#requests.keys()],
       copyLabel: this.#copyLabel
     }
     this.#deps.render(view)

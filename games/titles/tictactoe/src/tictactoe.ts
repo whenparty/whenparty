@@ -158,10 +158,7 @@ const asGame = (state: Json): Game => state as unknown as Game
 export const rules: Rules = {
   seats: () => marks,
   initialState: () => asJson(newGame()),
-  step: (state, seat, action) => {
-    const next = play(asGame(state), seat, action)
-    return next === null ? null : asJson(next)
-  },
+  step: (state, seat, action) => play(asGame(state), seat, action) as unknown as Json | null,
   over: state => isOver(asGame(state)),
   isAction: isMove,
   isState: isGame,
