@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import type {End, Failure, Waiting} from '@whenparty/netcode'
-import {pageHarness, view} from './fake-page.ts'
+import {pageHarness, view} from './fake-netcode.ts'
 
 const code = 'BCDFG'
 
 const ended = (end: End): string => {
   const h = pageHarness(code)
-  h.page.open()
+  h.person.open()
   h.on.snapshot(view({participant: 2, isHost: false}))
   h.on.ended(end)
   return h.view.status
@@ -15,7 +15,7 @@ const ended = (end: End): string => {
 
 const failed = (failure: Failure, waitedFor: Waiting | null = null): string => {
   const h = pageHarness(code)
-  h.page.open()
+  h.person.open()
   h.on.entering()
   if (waitedFor !== null) {
     h.on.waiting(waitedFor)
@@ -26,8 +26,8 @@ const failed = (failure: Failure, waitedFor: Waiting | null = null): string => {
 
 const startFailed = (failure: Failure): string => {
   const h = pageHarness()
-  h.page.open()
-  h.page.startPressed()
+  h.person.open()
+  h.person.startPressed()
   h.on.failed(failure)
   return h.view.status
 }
@@ -79,8 +79,8 @@ test('4-1 the status after starting or entering failed', () => {
 
 test('4-1 "no room" after the page waited for the host gives its text also when entering went on after the wait', () => {
   const h = pageHarness()
-  h.page.open()
-  h.page.submitted(code)
+  h.person.open()
+  h.person.submitted(code)
   h.on.entering()
   h.on.waiting('decides')
   h.on.entering()

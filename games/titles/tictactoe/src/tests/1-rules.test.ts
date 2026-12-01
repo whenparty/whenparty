@@ -208,15 +208,30 @@ test('1-3 a move is refused when its cell is off the board or its board is malfo
   assert.equal(refused({cell: 0, board: [...game.board]}), false)
 })
 
-test('1-4 a column or a diagonal wins, and the winning cells are those of every line of the mark', () => {
-  assert.deepEqual(move(xToMove(board(X, O, _, X, O, _, _, _, _)), 6)?.result, {kind: 'win', mark: X, cells: [0, 3, 6]})
-  assert.deepEqual(move(xToMove(board(X, O, O, _, X, _, _, _, _)), 8)?.result, {kind: 'win', mark: X, cells: [0, 4, 8]})
-  assert.deepEqual(move(xToMove(board(X, X, _, O, X, O, X, O, O)), 2)?.result, {kind: 'win', mark: X, cells: [0, 1, 2, 4, 6]})
-})
+const lines: readonly (readonly [string, string, Mark, number, Game['result']])[] = [
+  ['X completes the top row', 'XX.OO....', X, 2, {kind: 'win', mark: X, cells: [0, 1, 2]}],
+  ['X completes the middle row', 'OO.XX....', X, 5, {kind: 'win', mark: X, cells: [3, 4, 5]}],
+  ['X completes the bottom row', 'OO....XX.', X, 8, {kind: 'win', mark: X, cells: [6, 7, 8]}],
+  ['X completes the left column', 'XO.XO....', X, 6, {kind: 'win', mark: X, cells: [0, 3, 6]}],
+  ['X completes the middle column', 'OX..X.O..', X, 7, {kind: 'win', mark: X, cells: [1, 4, 7]}],
+  ['X completes the right column', 'O.X..XO..', X, 8, {kind: 'win', mark: X, cells: [2, 5, 8]}],
+  ['X completes the diagonal from the top left', 'XO..XO...', X, 8, {kind: 'win', mark: X, cells: [0, 4, 8]}],
+  ['X completes the diagonal from the top right', 'OOX.X....', X, 6, {kind: 'win', mark: X, cells: [2, 4, 6]}],
+  ['O completes the middle column', 'XOX.O.X..', O, 7, {kind: 'win', mark: O, cells: [1, 4, 7]}],
+  ['X completes two lines', 'XX.OXOXOO', X, 2, {kind: 'win', mark: X, cells: [0, 1, 2, 4, 6]}],
+  ['X completes a line and fills the board', 'XOXOXOOX.', X, 8, {kind: 'win', mark: X, cells: [0, 4, 8]}],
+  ['X fills the board without a line', 'XOXXOOOX.', X, 8, {kind: 'draw'}],
+  ['O makes the eighth mark without a line', 'XOXXOO.X.', O, 6, null],
+  ['X marks a line that holds a mark of O', 'XXO.O....', X, 3, null]
+]
 
-test('1-4 1-5 a move that fills the board and makes a line wins, not a draw', () => {
-  assert.deepEqual(move(xToMove(board(X, O, X, O, X, O, O, X, _)), 8)?.result, {kind: 'win', mark: X, cells: [0, 4, 8]})
-})
+for (const [name, cells, turn, cell, result] of lines) {
+  test(`1-4 1-5 ${name}`, () => {
+    const game: Game = {...newGame(), board: [...cells].map(each => (each === '.' ? null : (each as Mark))), turn}
+    const next = rules.step(game as unknown as Json, turn, {cell, board: [...game.board]}, 0, context(0)) as unknown as Game | null
+    assert.deepEqual(next?.result, result)
+  })
+}
 
 test('1-7 the hidden count runs 600 seconds of room time', () => {
   const game = notePresence(newGame(), O, 'hidden', 1000)

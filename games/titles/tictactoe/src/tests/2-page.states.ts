@@ -50,7 +50,8 @@ type Outcome = {
     | 'answer the request'
   readonly shows?: string
   readonly address?: "the code in the netcode's form, replacing the history entry" | 'no code'
-  readonly clickOnEmptyCellOfOwnTurn?: 'makes the move' | 'does nothing'
+  readonly cellsOfOwnTurn?:
+    'the empty ones are available, and a click on one makes the move' | 'every one is unavailable, and a click does nothing'
 }
 
 type Cell<O> = {readonly ids: readonly string[]; readonly outcome: O} | {readonly impossible: string}
@@ -156,11 +157,11 @@ const playing = (state: 'hostRoom' | 'participantRoom') =>
     leavePressed: {ids: ['2-6'], outcome: {next: 'lobby', netcode: 'leave', shows: 'the lobby', address: 'no code'}},
     startingOrEnteringFails: completed,
     gameEnds: {
-      ids: ['2-11', '2-9', '2-10', '2-13', '2-8'],
+      ids: ['2-11', '2-9', '2-10', '2-13', '2-8', '2-18'],
       outcome: {
         next: 'roomOver',
         shows: 'the room view without "you host", the next-match button and requests',
-        clickOnEmptyCellOfOwnTurn: 'does nothing'
+        cellsOfOwnTurn: 'every one is unavailable, and a click does nothing'
       }
     },
     copyPressed: {ids: ['2-3'], outcome: {next: state, shows: 'the invite link is being copied'}},
@@ -177,8 +178,11 @@ const playing = (state: 'hostRoom' | 'participantRoom') =>
     cellClickMoves: {ids: ['2-8'], outcome: {next: state, netcode: 'act'}},
     cellClickOther: {ids: ['2-8'], outcome: {next: state}},
     moveRefused: {ids: ['2-8'], outcome: {next: state}},
-    canActTold: {ids: ['2-8'], outcome: {next: state, clickOnEmptyCellOfOwnTurn: 'makes the move'}},
-    cannotActTold: {ids: ['2-8'], outcome: {next: state, clickOnEmptyCellOfOwnTurn: 'does nothing'}},
+    canActTold: {
+      ids: ['2-8', '2-18'],
+      outcome: {next: state, cellsOfOwnTurn: 'the empty ones are available, and a click on one makes the move'}
+    },
+    cannotActTold: {ids: ['2-8', '2-18'], outcome: {next: state, cellsOfOwnTurn: 'every one is unavailable, and a click does nothing'}},
     moveAnsweredWithProblem: {ids: ['2-3', '2-8'], outcome: {next: state, netcode: 'act'}},
     matchWon: {ids: ['2-7'], outcome: {next: state, shows: 'the winning cells marked as winning'}},
     visibilityChanges: keepsState(state)
@@ -334,7 +338,10 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     cellClickMoves: noMoveYet,
     cellClickOther: {ids: ['2-8'], outcome: {next: 'entering'}},
     moveRefused: noMoveYet,
-    canActTold: {ids: ['2-8'], outcome: {next: 'entering', clickOnEmptyCellOfOwnTurn: 'makes the move'}},
+    canActTold: {
+      ids: ['2-8', '2-18'],
+      outcome: {next: 'entering', cellsOfOwnTurn: 'the empty ones are available, and a click on one makes the move'}
+    },
     cannotActTold: canActComesWithSnapshot,
     moveAnsweredWithProblem: noMoveYet,
     firstMatchReady: {ids: ['2-9'], outcome: {next: 'participantRoom', shows: 'no button that starts the next match'}},
