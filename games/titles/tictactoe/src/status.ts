@@ -158,7 +158,7 @@ const endingOf = (finish: Finish, code: string, waitedForHost: boolean): string 
     case 'full':
       return `Room ${code} is full.`
     case 'refused':
-      return `The host of ${code} did not let you in.`
+      return `The host of ${code} did not let you in or did not answer within a minute.`
     case 'unreachable':
       return `Found room ${code}, but could not connect to its host. A network on the way may block the connection. Try again in a moment, or switch between Wi-Fi and mobile data.`
     case 'offline':

@@ -226,7 +226,7 @@ test('the page with the real netcode: two players play a match to a win and the 
   assert.equal(third.view.status, `Waiting for the host of ${code} to let you in…`)
   assert.deepEqual(host.said, ['A player wants to join.'])
   act(server, () => host.person.answered(host.view.requests[0] ?? -1, false))
-  assert.equal(third.view.status, `The host of ${code} did not let you in.`)
+  assert.equal(third.view.status, `The host of ${code} did not let you in or did not answer within a minute.`)
 
   act(server, () => host.person.leavePressed())
   assert.equal(host.view.screen, 'lobby')

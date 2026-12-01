@@ -32,6 +32,9 @@ test(
     await expect(refuse).toBeFocused()
     await host.keyboard.press('Enter')
     await expect(refuse).toHaveCount(0)
-    await expect(first.getByRole('status')).toHaveText(`The host of ${players.code} did not let you in.`, {timeout: networkWaitMs})
+    await expect(first.getByRole('status')).toHaveText(
+      `The host of ${players.code} did not let you in or did not answer within a minute.`,
+      {timeout: networkWaitMs}
+    )
   }
 )

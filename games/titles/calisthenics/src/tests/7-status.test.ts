@@ -144,7 +144,7 @@ describe('7-status', () => {
     assert.equal(failed({cause: 'no room'}), 'Nobody hosts K7MXQ. Check the code with the room creator.')
     assert.equal(failed({cause: 'owner away'}), 'The host of K7MXQ is offline. Try again in a moment.')
     assert.equal(failed({cause: 'full'}), 'Room K7MXQ is full.')
-    assert.equal(failed({cause: 'refused'}), 'The host of K7MXQ did not let you in.')
+    assert.equal(failed({cause: 'refused'}), 'The host of K7MXQ did not let you in or did not answer within a minute.')
     assert.equal(
       failed({cause: 'unreachable'}),
       'Found room K7MXQ, but could not connect to its host. A network on the way may block the connection. Try again in a moment, or switch between Wi-Fi and mobile data.'
