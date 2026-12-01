@@ -7,6 +7,8 @@
   "mutate": ["src/**/*.{ts,mjs}", "!src/**/tests/**", "!src/**/*.test.{ts,mjs}"],
   "reporters": ["clear-text", "progress", "html", "json"],
   "concurrency": 4,
+  "incremental": true,
+  "incrementalFile": "stryker-report/stryker-incremental.json",
   "tsconfigFile": "stryker-skips-tsconfig.json",
   "plugins": ["@stryker-mutator/tap-runner"],
   "htmlReporter": {
