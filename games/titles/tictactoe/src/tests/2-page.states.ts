@@ -129,11 +129,11 @@ const loadingRow = {
 
 const toEntering = (ids: readonly string[], netcode: 'enter the game of the code' | 'leave, then enter the game of the new code') =>
   ({
-    ids: [...ids, '2-13', '2-14'],
+    ids: [...ids, '2-10', '2-13', '2-14'],
     outcome: {
       next: 'entering',
       netcode,
-      shows: 'the room view with the new code and an empty board',
+      shows: 'the room view with the new code, an empty board and no request of the game it left',
       address: "the code in the netcode's form, replacing the history entry"
     }
   }) as const
@@ -206,8 +206,12 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     opensWithCode: alreadyOpen,
     opensWithoutCode: alreadyOpen,
     startPressed: {
-      ids: ['2-3', '2-13'],
-      outcome: {next: 'starting', netcode: 'start a game', shows: 'the room view with "you host" and an empty board'}
+      ids: ['2-3', '2-10', '2-13'],
+      outcome: {
+        next: 'starting',
+        netcode: 'start a game',
+        shows: 'the room view with "you host", an empty board and no request of the game it left'
+      }
     },
     formCode: {
       ids: ['2-2', '2-3', '2-14'],
@@ -221,7 +225,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell<Outcome
     formNotCode: {ids: ['2-2'], outcome: {next: 'lobby', shows: 'That is not a room code. Codes have 5 characters, like K7MXQ.'}},
     addressOtherCode: toEntering(['2-5', '2-3'], 'enter the game of the code'),
     addressSameCode: {impossible: 'the lobby has no game whose code the address could name'},
-    addressNotCode: {ids: ['2-5'], outcome: {next: 'lobby', shows: 'the lobby'}},
+    addressNotCode: {ids: ['2-5', '2-2'], outcome: {next: 'lobby', shows: 'the lobby with the form error that it showed'}},
     leavePressed: noRoomView,
     startingOrEnteringFails: noGame,
     gameEnds: noGame,

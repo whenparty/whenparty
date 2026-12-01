@@ -66,11 +66,7 @@ const lineNames: readonly (readonly [readonly number[], string])[] = [
 
 const winText = (mark: Mark, cells: readonly number[]): string => {
   const names = lineNames.filter(([line]) => line.every(cell => cells.includes(cell))).map(([, name]) => name)
-  const last = names.pop()
-  if (last === undefined) {
-    return `${mark} wins.`
-  }
-  return `${mark} wins in ${names.length === 0 ? last : `${names.join(', ')} and ${last}`}.`
+  return names.length === 0 ? `${mark} wins.` : `${mark} wins in ${names.join(' and ')}.`
 }
 
 const other = (mark: Mark): Mark => (mark === 'X' ? 'O' : 'X')
@@ -194,5 +190,5 @@ export const statusOf = (shown: Shown): string => {
     ...(shown.rulesError ? ['This game has an error.'] : [])
   ]
   const rest = shown.entering ? `Looking for room ${code}…` : shown.played === null ? '' : playText(shown.played)
-  return [...prefixes, rest].filter(text => text !== '').join(' ')
+  return [...prefixes, rest].join(' ')
 }
