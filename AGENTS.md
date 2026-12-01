@@ -31,7 +31,7 @@ This repository holds everything that runs on the WhenParty VPS. Its top-level f
 - [folder-docs.md](/docs/conventions/folder-docs.md): every `AGENTS.md` and `README.md`, the documents on how to work in a folder, and where what code cannot express goes.
 - [specs.md](/docs/conventions/specs.md): specifications, `docs/PLANNED.md` and the part of a project's `AGENTS.md` that says which parts of the project need a specification.
 - [decisions.md](/docs/conventions/decisions.md): decision records.
-- [tests.md](/docs/conventions/tests.md): test files.
+- [tests.md](/docs/conventions/tests.md): test files, the fakes in tests, and what the document on checks of a project or module lists: its risks, fakes, checks by hand and WCAG criteria.
 - [code.md](/docs/conventions/code.md): source code and test code, the files code loads, such as styles and assets, and configs and scripts, including `.github/workflows`.
 - [serving.md](/docs/conventions/serving.md): how the files that the repository serves reach browsers and which browsers they work in, for those files and the builds and configs that produce and serve them.
 - [workflow.md](/docs/conventions/workflow.md): how to use the three workflow files and which rules hold in every case, how to start a task, cut it into pieces and lead them, what the user decides, how to ask the user and what messages to the user and the lead say, how to learn from the user's corrections, when to write a decision record, how a change of a rule of work waits in a queue, and when to commit and merge.

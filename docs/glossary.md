@@ -18,7 +18,7 @@ A folder that a [deploy workflow](/.github/docs/deploys.md) deploys on its own w
 
 ## Integration test
 
-A unit test checks one function, class, file or component on its own. An integration test checks how several of them work together, such as a game's rules with the platform's room functions. Either kind runs in Node or in a real browser, as the [testing rules](/docs/conventions/tests.md) say.
+Unit, integration and end-to-end test are words for how much real code a test runs. A unit test runs the code it checks with fakes for the rest, such as a title's page with a fake netcode. An integration test runs code with the real side of a fake, such as a title with the netcode, or a page in a browser with real servers. An end-to-end test runs the built images behind the proxy. No rule depends on these words: the [testing rules](/docs/conventions/tests.md) say what a test checks and where it runs.
 
 ## Document
 

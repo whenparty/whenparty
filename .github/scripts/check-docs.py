@@ -22,6 +22,7 @@ LEADING_IDS = re.compile(r'\d+-\d+(?![\w-])(?:[\s,]+\d+-\d+(?![\w-]))*')
 CELL_IDS_NAME = re.compile(r'\$\{[^}]*\bids\b')
 SHELL_COMMAND = re.compile(r'''^[ \t]*([\w-]+)[ \t]+['"]?(.*)$''', re.M)
 TEST_FILE = re.compile(r'^(\d+-[^.]+)\.(?:.*\.)?(?:ts|js|sh)$')
+PATH_FILE = re.compile(r'\.browser\.test\.(?:ts|js)$')
 CELL_IDS = re.compile(r'''\[\s*((?:['"]\d+-\d+['"]\s*,?\s*)+)\]''')
 
 errors = []
@@ -179,7 +180,7 @@ def owning_root(path, roots):
         folder = os.path.dirname(folder)
 
 
-def referenced_ids(path):
+def referenced_ids(path, names_need_ids=True):
     with open(path, encoding='utf-8') as text:
         source = text.read()
     ids = {}
@@ -216,11 +217,21 @@ def referenced_ids(path):
             leading = LEADING_IDS.match(name)
             if leading:
                 add(leading.group(0), call.start(), runs=not modifiers & SKIPPING_MODIFIERS)
-            else:
+            elif names_need_ids:
                 error(path, line_of(call.start()), 'the name of this test starts with no requirement ID')
     for cell in CELL_IDS.finditer(source):
         add(cell.group(1), cell.start())
     return ids
+
+
+def check_path_file(path, spec_files, tested):
+    by_number = {SPEC_FILE.search(spec).group(1): spec for spec in spec_files}
+    for requirement, (line, runs) in referenced_ids(path, names_need_ids=False).items():
+        spec = by_number.get(requirement.split('-')[0])
+        if spec is None or requirement not in requirements_of(spec):
+            error(path, line, f'{requirement} is not a requirement of a specification file of its project or module')
+        elif runs:
+            tested.setdefault(spec, set()).add(requirement)
 
 
 def check_tests(files):
@@ -230,10 +241,12 @@ def check_tests(files):
         if '/tests/' not in f'/{path}':
             continue
         name = TEST_FILE.match(os.path.basename(path))
+        root = owning_root(path, roots)
         if not name:
+            if PATH_FILE.search(path) and root is not None:
+                check_path_file(path, roots[root], tested)
             continue
         base = name.group(1)
-        root = owning_root(path, roots)
         spec = None if root is None else os.path.join(root, 'docs/specs', f'{base}.md')
         if spec not in files:
             error(path, 1, f'this test file is named after {base}.md, which is no specification file of its project or module')
@@ -251,7 +264,7 @@ def check_tests(files):
         for spec in spec_files:
             for requirement, line in requirements_of(spec).items():
                 if requirement not in tested.get(spec, set()):
-                    error(spec, line, f'{requirement} has no test: no test file named after {os.path.basename(spec)} holds it at the start of the name of a test that runs, at the start of the first argument of a shell command or in an array of IDs')
+                    error(spec, line, f'{requirement} has no test: no test file named after {os.path.basename(spec)}, and no browser test file of its project or module named after no specification file, holds it at the start of the name of a test that runs, at the start of the first argument of a shell command or in an array of IDs')
 
 
 def main():
