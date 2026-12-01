@@ -68,7 +68,7 @@ test('4-1 the status after starting or entering failed', () => {
   assert.equal(failed({cause: 'no room'}), `Nobody hosts ${code}. Check the code with the room creator.`)
   assert.equal(failed({cause: 'owner away'}), `The host of ${code} is offline. Try again in a moment.`)
   assert.equal(failed({cause: 'full'}), `Room ${code} is full.`)
-  assert.equal(failed({cause: 'refused'}), `The host of ${code} did not let you in.`)
+  assert.equal(failed({cause: 'refused'}), `The host of ${code} did not let you in or did not answer within a minute.`)
   assert.equal(
     failed({cause: 'unreachable'}),
     `Found room ${code}, but could not connect to its host. A network on the way may block the connection. Try again in a moment, or switch between Wi-Fi and mobile data.`
