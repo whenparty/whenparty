@@ -45,8 +45,6 @@ for compose in */compose.yml */*/compose.yml; do
     fi
   fi
 done
-started="$started platform/turn"
-docker compose -f platform/turn/compose.yml up -d --wait --wait-timeout 60
 
 cp -R ../infra/nginx/conf.d "$work/conf.d"
 sed 's/^ssl_verify_client on;$/ssl_verify_client off;/' "$work/conf.d/default.conf" > "$work/default.conf"

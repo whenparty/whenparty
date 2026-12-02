@@ -1,6 +1,6 @@
 # GitHub Actions
 
-`.github/` holds the GitHub Actions workflows of this repository in `workflows/`: `ci.yml`, which checks every pull request, every merge group of the merge queue and every push to `main`, the checks it calls, the deploy workflows and the weekly image scan. `scripts/` holds the scripts that the checks and `games.yml` run. It is not a [project](/docs/glossary.md#project) and has no [specification](/docs/conventions/specs.md).
+`.github/` holds the GitHub Actions workflows of this repository in `workflows/`: `ci.yml`, which checks every pull request, every merge group of the merge queue and every push to `main`, the checks it calls, the deploy workflows, the weekly image scan and `turn-traffic-check.yml`, which a person runs to check the traffic limit of TURN on the VPS. `scripts/` holds the scripts that the checks, `games.yml` and `turn-traffic-check.yml` run. It is not a [project](/docs/glossary.md#project) and has no [specification](/docs/conventions/specs.md).
 
 - [workflows.md](/.github/docs/workflows.md): rules for every workflow file: action pinning, the permissions and secrets of reusable workflows, job time limits, and how a change to a workflow can be tried. Read it before changing any workflow.
 - [checks.md](/.github/docs/checks.md): `ci.yml`, the `check-*.yml` workflows and the scripts in `scripts/` that they run, and how to add a check. Read it before changing them.
