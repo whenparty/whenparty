@@ -1,0 +1,33 @@
+name: Health
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_REPORT_KEY: ${{ secrets.VPS_REPORT_KEY }}
+          VPS_REPORT_USERS: ${{ secrets.VPS_REPORT_USERS }}
+        run: |
+          set -eu
+          umask 077
+          work=$(mktemp -d)
+          printf '%s\n' "$VPS_REPORT_KEY" > "$work/key"
+          { curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6; echo; } > "$work/ranges" 2>/dev/null
+          ssh -i "$work/key" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile="$work/known_hosts" "whenparty-report@$VPS_HOST" > "$work/report" 2>/dev/null
+          sh infra/scripts/check-vps-report.sh . "$VPS_REPORT_USERS" "$work/ranges" < "$work/report" > /dev/null 2>&1

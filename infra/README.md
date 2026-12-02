@@ -15,4 +15,6 @@ flowchart LR
 
 The proxy reaches the containers over the Docker networks it [shares with the sites](docs/sites.md). For every site the proxy sets the same [security headers](docs/specs/2-headers.md), rate limits each client address and passes WebSocket connections through. Each site adds its own Content-Security-Policy. Cloudflare sends the visitor's address in a header, and the proxy trusts that header only from Cloudflare's addresses. A [job on the VPS](docs/cloudflare-ip-list.md) refreshes the list of those addresses every hour.
 
+A [report](docs/vps-report.md) lets agents read the state of the VPS, such as its updates, firewall, ports, containers and disk, through a user whose key can run nothing else. It prints only the [list](docs/specs/5-report.md) that its test checks, never secrets, logs or banned addresses.
+
 A change to the configs [goes live](/.github/docs/deploys.md) when it reaches `main`, after the configs pass `nginx -t` and [tests](docs/verification.md) that run the proxy in Docker against stand-ins for the sites.

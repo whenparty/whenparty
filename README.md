@@ -27,7 +27,7 @@ A change reaches `main` through a [pull request](/.github/docs/github-setup.md#m
 
 | Folder                 | Workflow         | What it deploys                                                                                                                           |
 | ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `infra/`               | `infra.yml`      | the nginx proxy and its configs                                                                                                           |
+| `infra/`               | `infra.yml`      | the nginx proxy, its configs and the scripts that run on the VPS                                                                          |
 | `www/`                 | `www.yml`        | the When Party site                                                                                                                       |
 | `blog/`                | `blog.yml`       | the blog                                                                                                                                  |
 | `nii-au/`              | `nii-au.yml`     | the `www.nii.au` site                                                                                                                     |

@@ -30,7 +30,7 @@ jobs:
             -v "$certs:/etc/nginx/certs:ro" \
             "$image" nginx -t
 
-      - name: Run the smoke tests of the proxy
+      - name: Run the smoke tests of infra
         run: |
           failed=0
           for test in infra/tests/*.smoke.sh; do
