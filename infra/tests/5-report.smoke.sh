@@ -3,6 +3,7 @@ set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 spec=$repo/infra/docs/specs/5-report.md
+questions=$repo/infra/docs/vps-report.md
 label=whenparty.report-test
 image=whenparty-report-test
 host=report-test-host
@@ -71,7 +72,7 @@ docker cp -q "$repo/infra/scripts/vps-report.sh" "$host:/opt/report/vps-report.s
 
 on_host '
   set -e
-  ufw allow 22/tcp comment ssh >/dev/null
+  ufw allow 22/tcp comment comment-canary-ufw >/dev/null
   ufw allow from 173.245.48.0/20 to any port 443 proto tcp >/dev/null
   ufw deny 23/tcp >/dev/null
   ufw deny from 192.0.2.66 >/dev/null
@@ -84,7 +85,7 @@ on_host '
   iptables -A DOCKER-USER -s 192.0.2.120 -j LOG --log-prefix ban
   iptables -A DOCKER-USER -s 173.245.48.0/20 -p tcp --dport 80 -j RETURN
   iptables -A DOCKER-USER -p tcp --dport 443 ! -s 173.245.48.0/20 -j DROP
-  iptables -A DOCKER-USER -m comment --comment "from -s 10.0.0.1" -j LOG --log-prefix keep
+  iptables -A DOCKER-USER -m comment --comment "comment-canary-iptables from -s 10.0.0.1" -j LOG --log-prefix keep
   iptables -A DOCKER-USER -j RETURN
   install -d -m 755 /run/sshd
   ssh-keygen -A >/dev/null
@@ -153,8 +154,9 @@ memory total_mb=[0-9]+ available_mb=[0-9]+
 swap total_mb=[0-9]+ free_mb=[0-9]+
 disk total_mb=[0-9]+ used_mb=[0-9]+ available_mb=[0-9]+
 docker_disk (images|containers|local_volumes|build_cache) total=[0-9]+ active=[0-9]+ size=[^ ]+ reclaimable=[^ ]+
-image [^ ]+:[^ ]+ id=[0-9a-f]+ created=[0-9]{4}-[0-9]{2}-[0-9]{2} size=[^ ]+
+image [^ ]+:[^ ]+ created=[0-9]{4}-[0-9]{2}-[0-9]{2} size=[^ ]+
 container [^ ]+ image=[^ ]+ state=[a-z]+ health=[a-z]+ started=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z restarts=[0-9]+
+container_usage [^ ]+ cpu=[0-9.]+% memory=[0-9.]+[A-Za-z]+
 container_log [^ ]+ bytes=([0-9]+|none)
 port (tcp|udp) [^ ]+:[0-9*]+ [^ ]+
 ufw (active|inactive)
@@ -183,7 +185,12 @@ check '5-1 load gives the number of CPUs' "$(has_line full "load .* cpus=$(on_ho
 check '5-1 memory gives the total' "$(has_line full "memory total_mb=$(on_host "free -m | awk '/^Mem:/ { print \$2 }'") .*")" 1
 check '5-1 disk gives the total of /' "$(has_line full "disk total_mb=$(on_host "df -Pm / | awk 'NR == 2 { print \$2 }'") .*")" 1
 check '5-1 the timers of the updates are enabled' "$(has_line full 'auto_updates .* update_timer=enabled upgrade_timer=enabled')" 1
-check '5-1 an image is listed' "$(has_line full "image $image:latest id=.*")" 1
+check '5-1 an image is listed without its id' "$(has_line full "image $image:latest created=.*")" 1
+check '5-1 a running container gives its CPU and memory' "$(has_line full "container_usage $canary cpu=.*% memory=.*")" 1
+check '5-1 a container that exited gives no CPU and memory' "$(has_line full "container_usage $exited .*")" 0
+sed -n '/^## Questions and goals/,/^## Weekly check/p' "$questions" | awk -F '|' 'NF > 4 { print $4 }' | grep -o '`[a-z0-9_]*`' | tr -d '`' | sort -u >"$work/question-keys"
+check '5-1 each key of the table answers a question of vps-report.md' "$(comm -23 "$work/spec-keys" "$work/question-keys" | tr '\n' ' ')" ''
+check '5-1 the questions of vps-report.md name no key outside the table' "$(comm -13 "$work/spec-keys" "$work/question-keys" | tr '\n' ' ')" ''
 check '5-1 a running container is listed' \
   "$(has_line full "container $canary image=$image state=running health=none started=.* restarts=0")" 1
 check '5-1 a container that exited is listed' "$(has_line full "container $exited image=$image state=exited .*")" 1
@@ -196,7 +203,7 @@ check '5-1 a port of a program with arguments names the program' "$(has_line ful
 check '5-1 a UDP port names its program' "$(has_line full 'port udp 0\.0\.0\.0:5555 python3')" 1
 check '5-1 ufw is active' "$(has_line full 'ufw active')" 1
 check '5-1 ufw gives its defaults' "$(has_line full 'ufw_default incoming=deny outgoing=allow routed=(deny|disabled)')" 1
-check '5-1 a rule of ufw keeps its comment' "$(has_line full 'ufw_rule 22/tcp \| ALLOW IN \| Anywhere \| ssh')" 1
+check '5-1 a rule of ufw is printed without its comment' "$(has_line full 'ufw_rule 22/tcp \| ALLOW IN \| Anywhere')" 1
 check '5-1 a rule of ufw from a source that it allows is printed' \
   "$(has_line full 'ufw_rule 443/tcp \| ALLOW IN \| 173\.245\.48\.0/20')" 1
 check '5-1 a rule of ufw that denies a port from anywhere is printed' "$(has_line full 'ufw_rule 23/tcp \| DENY IN \| Anywhere')" 1
@@ -205,8 +212,8 @@ check '5-1 a rule of DOCKER-USER that lets a source through is printed' \
   "$(has_line full 'docker_user ipv4 -s 173\.245\.48\.0/20 -p tcp -m tcp --dport 80 -j RETURN')" 1
 check '5-1 a rule of DOCKER-USER for all but a source is printed' \
   "$(has_line full 'docker_user ipv4 ! -s 173\.245\.48\.0/20 -p tcp -m tcp --dport 443 -j DROP')" 1
-check '5-1 a rule of DOCKER-USER whose comment names a source is printed' \
-  "$(has_line full 'docker_user ipv4 -m comment --comment "from -s 10\.0\.0\.1" -j LOG --log-prefix keep')" 1
+check '5-1 a rule of DOCKER-USER whose comment names a source is printed without the comment' \
+  "$(has_line full 'docker_user ipv4 -j LOG --log-prefix keep')" 1
 check '5-1 each port of sshd' "$(has_line full 'ssh port 222[23]')" 2
 check '5-1 root login over SSH' "$(has_line full 'ssh permitrootlogin no')" 1
 check '5-1 password login over SSH' "$(has_line full 'ssh passwordauthentication no')" 1
@@ -222,7 +229,7 @@ check '5-1 a user whose shell is false cannot log in' "$(has_line full 'user loc
 check '5-1 a user without a password or keys cannot log in' "$(has_line full 'user root .*')" 0
 
 for canary_text in env-canary-container env-canary-process env-canary-dotenv log-canary arg-canary-container \
-  arg-canary-process password-canary 198.51.100.23 192.0.2.66 192.0.2.77 192.0.2.88 192.0.2.99 192.0.2.11 192.0.2.120; do
+  arg-canary-process password-canary comment-canary-ufw comment-canary-iptables 198.51.100.23 192.0.2.66 192.0.2.77 192.0.2.88 192.0.2.99 192.0.2.11 192.0.2.120; do
   check "5-2 the report leaves out $canary_text" "$(lacks full "$canary_text")" none
 done
 check '5-2 the rules of ufw that block a source are counted' "$(has_line full 'ufw_blocked_sources 2')" 1
@@ -292,6 +299,132 @@ check '5-1 a package counts as security only by its suite, and the lists give th
 report other nobody
 check '5-5 another user gets exit code 1' "$(cat "$work/other.exit")" 1
 check '5-5 another user gets only the line that root is needed' "$(cat "$work/other")" 'vps-report.sh needs root'
+
+checker=$repo/infra/scripts/check-vps-report.sh
+mkdir -p "$work/goals/repo/one" "$work/goals/repo/two/deep" "$work/goals/repo/node_modules/x"
+printf 'services:\n  app:\n    container_name: alpha\n' >"$work/goals/repo/one/compose.yml"
+printf 'services:\n  web:\n    container_name: beta\n' >"$work/goals/repo/two/deep/docker-compose.yml"
+printf 'services:\n  dep:\n    container_name: gamma\n' >"$work/goals/repo/node_modules/x/compose.yml"
+printf '%s\n' 173.245.48.0/20 103.21.244.0/22 2400:cb00::/32 >"$work/goals/cloudflare"
+cat >"$work/goals/report" <<'EOF'
+os Ubuntu 24.04.1 LTS
+uptime_days 10
+reboot_required no
+packages upgradable=3 security=0 lists_age_days=2
+auto_updates unattended_upgrades=installed enable=unset update_package_lists=1 unattended_upgrade=1 update_timer=enabled upgrade_timer=enabled
+load 0.10 0.20 1.00 cpus=1
+memory total_mb=1000 available_mb=200
+swap total_mb=0 free_mb=0
+disk total_mb=20480 used_mb=17408 available_mb=3072
+docker_disk images total=5 active=3 size=1.5GB reclaimable=2GB
+docker_disk containers total=2 active=2 size=10MB reclaimable=0B
+docker_disk local_volumes total=0 active=0 size=0B reclaimable=0B
+docker_disk build_cache total=0 active=0 size=0B reclaimable=0B
+image nginx:1.31.8-alpine created=2026-11-06 size=52MB
+container alpha image=nginx state=running health=healthy started=2026-12-01T10:00:00Z restarts=0
+container_usage alpha cpu=0.10% memory=10MiB
+container_log alpha bytes=104857600
+container beta image=www state=running health=none started=2026-12-01T10:00:00Z restarts=0
+container_usage beta cpu=0.00% memory=5MiB
+container_log beta bytes=none
+port tcp 0.0.0.0:22 sshd
+port tcp 0.0.0.0:443 docker-proxy
+port tcp [::]:80 docker-proxy
+port udp 0.0.0.0:3478 turnserver
+port udp 0.0.0.0:49407 turnserver
+port tcp 127.0.0.1:8080 node
+port udp [::1]:9000 node
+ufw active
+ufw_default incoming=deny outgoing=allow routed=disabled
+ufw_rule 22/tcp | ALLOW IN | Anywhere
+ufw_blocked_sources 0
+docker_user ipv4 -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+docker_user ipv4 -s 173.245.48.0/20 -p tcp -m multiport --dports 80,443 -j RETURN
+docker_user ipv4 -s 103.21.244.0/22 -p tcp -m tcp --dport 443 -j RETURN
+docker_user ipv4 -p tcp -m multiport --dports 80,443 -j DROP
+docker_user ipv4 -j RETURN
+docker_user_blocked_sources ipv4 0
+docker_user ipv6 -s 2400:cb00::/32 -p tcp -m multiport --dports 80,443 -j RETURN
+docker_user ipv6 -p tcp -m multiport --dports 80,443 -j DROP
+docker_user_blocked_sources ipv6 0
+ssh port 22
+ssh permitrootlogin no
+ssh passwordauthentication no
+ssh kbdinteractiveauthentication no
+fail2ban running
+fail2ban_jail sshd banned=2
+user deployer password=no keys=1
+user whenparty-report password=no keys=2
+EOF
+
+goals() {
+  status=0
+  sh "$checker" "$work/goals/repo" 'deployer blogaudio whenparty-report' "$work/goals/cloudflare" <"$1" 2>&1 || status=$?
+  echo "exit $status"
+}
+
+goal() {
+  sed "$2" "$work/goals/report" >"$work/goals/variant"
+  goals "$work/goals/variant" | grep -E " $1\$" || echo "no line for $1"
+}
+
+goals "$work/goals/report" >"$work/goals/all"
+check '5-6 a report that meets every goal gives ok for each goal, in the order of the table, and exit 0' "$(cat "$work/goals/all")" \
+  "$(printf 'ok %s\n' security-updates package-lists auto-updates no-reboot memory load disk logs old-images services restarts \
+    only-ours open-ports cloudflare ufw users ssh fail2ban; echo 'exit 0')"
+check '5-6 a goal that fails gives exit 1' \
+  "$(sed 's/security=0/security=1/' "$work/goals/report" >"$work/goals/variant"; goals "$work/goals/variant" | tail -n 1)" 'exit 1'
+check '5-6 a security update fails security-updates' "$(goal security-updates 's/security=0/security=1/')" 'failed security-updates'
+check '5-6 lists of 3 days fail package-lists' "$(goal package-lists 's/lists_age_days=2/lists_age_days=3/')" 'failed package-lists'
+check '5-6 lists of unknown age fail package-lists' "$(goal package-lists 's/lists_age_days=2/lists_age_days=none/')" 'failed package-lists'
+check '5-6 a disabled timer fails auto-updates' "$(goal auto-updates 's/upgrade_timer=enabled/upgrade_timer=disabled/')" 'failed auto-updates'
+check '5-6 unattended-upgrades missing fails auto-updates' "$(goal auto-updates 's/=installed/=missing/')" 'failed auto-updates'
+check '5-6 Unattended-Upgrade 0 fails auto-updates' "$(goal auto-updates 's/unattended_upgrade=1/unattended_upgrade=0/')" 'failed auto-updates'
+check '5-6 Update-Package-Lists unset fails auto-updates' "$(goal auto-updates 's/update_package_lists=1/update_package_lists=unset/')" 'failed auto-updates'
+check '5-6 Enable 0 fails auto-updates' "$(goal auto-updates 's/enable=unset/enable=0/')" 'failed auto-updates'
+check '5-6 a pending reboot fails no-reboot' "$(goal no-reboot 's/reboot_required no/reboot_required yes/')" 'failed no-reboot'
+check '5-6 memory below a fifth fails memory' "$(goal memory 's/available_mb=200/available_mb=199/')" 'failed memory'
+check '5-6 a load over 15 minutes above the CPUs fails load' "$(goal load 's/0.20 1.00 cpus/0.20 1.01 cpus/')" 'failed load'
+check '5-6 less than 3072 MB free fails disk' "$(goal disk 's/available_mb=3072/available_mb=3071/')" 'failed disk'
+check '5-6 a log over 100 MiB fails logs' "$(goal logs 's/bytes=104857600/bytes=104857601/')" 'failed logs'
+check '5-6 more than 2 GB of images to reclaim fails old-images' "$(goal old-images 's/reclaimable=2GB/reclaimable=2.01GB/')" 'failed old-images'
+check '5-6 2000 MB of images to reclaim meets old-images' "$(goal old-images 's/reclaimable=2GB/reclaimable=2000MB/')" 'ok old-images'
+check '5-6 an exited container fails services' "$(goal services '/^container beta/s/state=running/state=exited/')" 'failed services'
+check '5-6 an unhealthy container fails services' "$(goal services 's/health=healthy/health=unhealthy/')" 'failed services'
+check '5-6 a container of the repository that does not run fails services' "$(goal services '/ beta /d')" 'failed services'
+check '5-6 a restart fails restarts' "$(goal restarts '/^container alpha/s/restarts=0/restarts=1/')" 'failed restarts'
+check '5-6 a container from no compose file fails only-ours' \
+  "$(goal only-ours '$a\
+container stranger image=x state=running health=none started=2026-12-01T10:00:00Z restarts=0')" 'failed only-ours'
+check '5-6 a container from a compose file under node_modules fails only-ours' \
+  "$(goal only-ours '$a\
+container gamma image=x state=running health=none started=2026-12-01T10:00:00Z restarts=0')" 'failed only-ours'
+check '5-6 a port above the range of TURN fails open-ports' "$(goal open-ports 's/0.0.0.0:49407/0.0.0.0:49408/')" 'failed open-ports'
+check '5-6 another port open to the internet fails open-ports' "$(goal open-ports 's/127.0.0.1:8080/0.0.0.0:8080/')" 'failed open-ports'
+check '5-6 a port of the SSH server meets open-ports' "$(goal open-ports 's/ssh port 22/ssh port 2222/; s/0.0.0.0:22 /0.0.0.0:2222 /')" 'ok open-ports'
+check '5-6 a rule that lets 443 through from another source fails cloudflare' \
+  "$(goal cloudflare 's/-s 103.21.244.0\/22/-s 198.51.100.0\/24/')" 'failed cloudflare'
+check '5-6 a rule that lets everything through before the drop fails cloudflare' \
+  "$(goal cloudflare '/--ctstate/s/.*/docker_user ipv4 -j RETURN/')" 'failed cloudflare'
+check '5-6 no rule that drops 80 and 443 fails cloudflare' "$(goal cloudflare '/ipv4 -p tcp -m multiport --dports 80,443 -j DROP/d')" 'failed cloudflare'
+check '5-6 IPv6 without the drop fails cloudflare' "$(goal cloudflare '/ipv6 -p tcp -m multiport --dports 80,443 -j DROP/d')" 'failed cloudflare'
+check '5-6 IPv6 without the chain meets cloudflare' "$(goal cloudflare '/docker_user.* ipv6 /d; $a\
+docker_user ipv6 none')" 'ok cloudflare'
+check '5-6 an inactive ufw fails ufw' "$(goal ufw 's/ufw active/ufw inactive/; /ufw_default/d')" 'failed ufw'
+check '5-6 incoming allowed by default fails ufw' "$(goal ufw 's/incoming=deny/incoming=allow/')" 'failed ufw'
+check '5-6 a user outside the list fails users' "$(goal users 's/user deployer/user intruder/')" 'failed users'
+check '5-6 a user with a password fails users' "$(goal users 's/user deployer password=no/user deployer password=yes/')" 'failed users'
+check '5-6 root login allowed fails ssh' "$(goal ssh 's/permitrootlogin no/permitrootlogin prohibit-password/')" 'failed ssh'
+check '5-6 password login allowed fails ssh' "$(goal ssh 's/passwordauthentication no/passwordauthentication yes/')" 'failed ssh'
+check '5-6 a missing setting of SSH fails ssh' "$(goal ssh '/kbdinteractiveauthentication/d')" 'failed ssh'
+check '5-6 a stopped fail2ban fails fail2ban' "$(goal fail2ban 's/fail2ban running/fail2ban stopped/; /fail2ban_jail/d')" 'failed fail2ban'
+check '5-6 fail2ban without a jail for sshd fails fail2ban' "$(goal fail2ban 's/fail2ban_jail sshd/fail2ban_jail recidive/')" 'failed fail2ban'
+check '5-6 Docker unavailable fails the goals of Docker' \
+  "$(sed -E '/^(docker_disk|image |container)/d; $a\
+docker_disk unavailable' "$work/goals/report" >"$work/goals/variant"; goals "$work/goals/variant" | grep -E 'logs|old-images|services|restarts|only-ours' | tr '\n' ' ')" \
+  'failed logs failed old-images failed services failed restarts failed only-ours '
+check '5-6 an unavailable group fails its goal' "$(goal ssh '/^ssh /d; $a\
+ssh unavailable')" 'failed ssh'
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed"

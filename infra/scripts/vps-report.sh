@@ -71,7 +71,8 @@ print_resources() {
 
 docker_lines() {
   usage=$(run docker system df --format '{{.Type}}\t{{.TotalCount}}\t{{.Active}}\t{{.Size}}\t{{.Reclaimable}}') || return 1
-  images=$(run docker image ls --format '{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}\t{{.Size}}') || return 1
+  images=$(run docker image ls --format '{{.Repository}}:{{.Tag}}\t{{.CreatedAt}}\t{{.Size}}') || return 1
+  usages=$(run docker stats --no-stream --format '{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}') || return 1
   containers=$(run docker ps -aq) || return 1
   details=''
   if [ -n "$containers" ]; then
@@ -82,8 +83,12 @@ docker_lines() {
     printf "docker_disk %s total=%s active=%s size=%s reclaimable=%s\n", type, $2, $3, $4, reclaimable[1]
   }'
   printf '%s\n' "$images" | awk -F '\t' 'NF > 0 {
-    split($3, created, " ")
-    printf "image %s id=%s created=%s size=%s\n", $1, $2, created[1], $4
+    split($2, created, " ")
+    printf "image %s created=%s size=%s\n", $1, created[1], $3
+  }'
+  printf '%s\n' "$usages" | awk -F '\t' 'NF > 0 {
+    split($3, memory, " ")
+    printf "container_usage %s cpu=%s memory=%s\n", $1, $2, memory[1]
   }'
   printf '%s\n' "$details" | while IFS="$tab" read -r name image state health started restarts log; do
     [ -n "$name" ] || continue
@@ -141,10 +146,9 @@ print_ufw() {
       while (match(rest, / (ALLOW|DENY|REJECT|LIMIT)( IN| OUT| FWD)? /)) { at += RSTART; size = RLENGTH; rest = substr($0, at + 1) }
       if (!at) next
       to = trim(substr($0, 1, at - 1)); action = trim(substr($0, at, size)); from = trim(substr($0, at + size))
-      comment = ""
-      if (match(from, / +# /)) { comment = substr(from, RSTART + RLENGTH); from = substr(from, 1, RSTART - 1) }
+      if (match(from, / +# /)) from = substr(from, 1, RSTART - 1)
       if (action ~ /^(DENY|REJECT)/ && from !~ /^Anywhere/) { blocked++; next }
-      print "ufw_rule " to " | " action " | " from (comment == "" ? "" : " | " comment)
+      print "ufw_rule " to " | " action " | " from
     }
     END { if (active) print "ufw_blocked_sources", blocked + 0 }'
 }
@@ -160,8 +164,8 @@ print_docker_user() {
     $1 == "-N" && $2 == "DOCKER-USER" { chain = 1 }
     $1 == "-A" && $2 == "DOCKER-USER" {
       rule = $0; sub(/^-A DOCKER-USER /, "", rule)
-      plain = rule; gsub(/--comment ("[^"]*"|[^ ]+)/, "", plain)
-      n = split(plain, word, " "); source = 0; target = ""
+      gsub(/(-m comment )?--comment ("[^"]*"|[^ ]+) ?/, "", rule)
+      n = split(rule, word, " "); source = 0; target = ""
       for (i = 1; i <= n; i++) {
         if ((word[i] == "-s" || word[i] == "--src-range" || word[i] == "--ctorigsrc") && (i == 1 || word[i - 1] != "!")) source = 1
         if (word[i] == "-j" || word[i] == "-g") target = word[i + 1]

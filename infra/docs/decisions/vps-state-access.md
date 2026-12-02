@@ -27,4 +27,4 @@ A user whose key runs only the script. It is the only option in which what leave
 ## Consequences
 
 - [5-report.md](../specs/5-report.md) and [vps-report.sh](../../scripts/vps-report.sh).
-- [vps-report.md](../vps-report.md#setup-on-the-vps).
+- [vps-report.md](../vps-report.md#the-user-on-the-vps).
