@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-image=$(awk '$1 == "image:" {print $2}' compose.yml)
+image=$(awk '$1 == "image:" && $2 ~ /^coturn\// {print $2}' compose.yml)
 name=turn-smoke-$$
 server_ip=11.11.11.10
 client_seconds=60

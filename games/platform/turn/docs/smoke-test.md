@@ -1,6 +1,6 @@
 # Smoke test
 
-[smoke.sh](../tests/smoke.sh) runs coturn and coturn's test client `turnutils_uclient` in the image that [compose.yml](../compose.yml) names.
+[smoke.sh](../tests/smoke.sh) runs coturn and coturn's test client `turnutils_uclient` in the image of coturn that [compose.yml](../compose.yml) names.
 
 - coturn runs on an internal Docker network of its own, so nothing leaves the host and `start.sh` finds no public address. The network's addresses, `11.11.11.0/24`, lie outside every range that `turnserver.conf` denies, so two relayed clients may reach each other.
 - `start.sh` looks up the public address before coturn starts, and on this network the lookup fails only after its timeouts, about 15 seconds. So the test tries STUN up to 30 times, with a pause of one second after each failed try, before its checks.

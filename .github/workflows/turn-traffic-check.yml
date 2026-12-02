@@ -1,0 +1,21 @@
+name: TURN traffic check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Relay traffic through turn.when.party for 25 minutes
+        env:
+          TURN_SECRET: ${{ secrets.TURN_SECRET }}
+        run: sh .github/scripts/turn-traffic-check.sh

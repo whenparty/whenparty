@@ -8,7 +8,11 @@ for folder in "$@"; do
   echo "::group::$folder"
   image="whenparty-games/$(basename "$folder")"
   docker build -t "$image" -f "$folder/Dockerfile" games
-  container=$(docker run -d --health-interval 1s "$image")
+  capabilities=
+  if grep -q NET_ADMIN "$folder/compose.yml"; then
+    capabilities='--cap-add NET_ADMIN'
+  fi
+  container=$(docker run -d --health-interval 1s $capabilities "$image")
   state=
   for _ in $(seq 30); do
     state=$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}without a health check{{end}}' "$container")

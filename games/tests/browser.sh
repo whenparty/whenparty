@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 turn=platform/turn
-image=$(awk '$1 == "image:" {print $2}' "$turn/compose.yml")
+image=$(awk '$1 == "image:" && $2 ~ /^coturn\// {print $2}' "$turn/compose.yml")
 playwright=$(sed -n 's/.*"@playwright\/test": "\(.*\)".*/\1/p' package.json)
 pnpm=$(sed -n 's/.*"packageManager": "pnpm@\([^+"]*\).*/\1/p' package.json)
 name=games-browser-tests-$$
