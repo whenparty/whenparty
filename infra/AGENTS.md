@@ -16,6 +16,7 @@
 - [firewall.md](docs/firewall.md): the properties of the firewall of the VPS, ufw and the timer that runs `scripts/cloudflare-firewall.sh`. Read it before changing that script, opening a port on the VPS, or setting up a VPS.
 - [setup.md](docs/setup.md): what the proxy needs on the VPS and in Cloudflare: folders, Docker networks, the first Cloudflare address list, certificates and zone settings. Read it before setting up a VPS or a new domain, adding a Docker network, or replacing a certificate.
 - [troubleshooting.md](docs/troubleshooting.md): what to check on the VPS when a site fails.
+- [container-memory-limits.md](/docs/decisions/container-memory-limits.md): why the proxy's container has its memory limit and how it is chosen. Read it before changing the limit.
 - [decisions/default-server.md](docs/decisions/default-server.md): why the default server of port 443 refuses the handshake, and why it lives in `default.conf`.
 - [decisions/proxy-tests.md](docs/decisions/proxy-tests.md): why `check-nginx.yml` runs the smoke tests of the proxy and of the report, so that a deploy of `infra/` waits for them.
 - [decisions/vps-state-access.md](docs/decisions/vps-state-access.md): why agents read the VPS's state through a user whose key runs only the report under root, and why nothing on the VPS keeps its history.

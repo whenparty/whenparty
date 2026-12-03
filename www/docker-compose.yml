@@ -3,6 +3,8 @@ services:
     image: ghcr.io/whenparty/www:latest
     container_name: www
     restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
     networks:
       - wp_www
 

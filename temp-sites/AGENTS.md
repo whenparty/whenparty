@@ -8,3 +8,4 @@
 - [docs/traefik.md](docs/traefik.md): the router in `traefik/`: what other code relies on, its deploy, the dashboard and its credentials, troubleshooting and security. Read it before changing `traefik/` or when a host does not reach its container.
 - [/infra/docs/sites.md](/infra/docs/sites.md): how the nginx proxy reaches the Traefik router by its container name and the `wp_tempsites` network, what must change on both sides when either changes, and what a 502 means.
 - [docs/decisions/routing.md](docs/decisions/routing.md): why Traefik, not nginx, routes the temporary sites, and why each keeps a host of its own.
+- [container-memory-limits.md](/docs/decisions/container-memory-limits.md): why every container here has a memory limit and how it is chosen. Read it before changing a limit or adding a site.

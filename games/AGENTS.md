@@ -14,5 +14,6 @@
 - [pnpm-deps-check.md](/docs/decisions/pnpm-deps-check.md): why `pnpm-workspace.yaml` sets `verifyDepsBeforeRun` to `warn`. Read it before changing that setting.
 - [games-routing.md](/docs/decisions/games-routing.md): how nginx reaches the containers of `games/`. Read it before changing the name or network of a container here.
 - [game-names-check.md](/docs/decisions/game-names-check.md): which names the containers of `games/` keep. Read it before changing the name or network of a container here.
+- [container-memory-limits.md](/docs/decisions/container-memory-limits.md): why every container of `games/` has a memory limit and how it is chosen. Read it before changing a limit or adding a deployment.
 
 Each title and the index page need a [specification](/docs/conventions/specs.md). [platform/AGENTS.md](platform/AGENTS.md) says whether the platform needs one and which of its parts do.

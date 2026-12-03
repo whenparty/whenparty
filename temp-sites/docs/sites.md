@@ -24,6 +24,7 @@ Every later change to a site deploys when it reaches `main`, and removing its fo
 - With a `Dockerfile`, the service image is `${IMAGE:-ghcr.io/whenparty/<name>:latest}`. The deploy sets `IMAGE` to the image of the commit it deploys, as [deploys.md](/.github/docs/deploys.md#deploy-projectyml) says.
 - Without a `Dockerfile`, the service runs the image that `compose.yml` names. The deploy does not pull it again when the VPS already has that tag, so name an exact version, not `latest`.
 - The service sets `restart: unless-stopped`, so that it comes back after the VPS or Docker restarts.
+- The service sets `mem_limit` and an equal `memswap_limit`, chosen as [container-memory-limits.md](/docs/decisions/container-memory-limits.md) says.
 - The service joins the external network `wp_tempsites` and publishes no ports.
 - Labels set `traefik.enable=true`, a router with a `Host` rule and the `web` entrypoint, and the service port the container listens on. Traefik ignores a container without `traefik.enable=true`. More routing, such as middlewares or extra routers, goes in more labels in the same file. [traefik.md](traefik.md) describes the router.
 - The text `TURN_SECRET` appears nowhere in the file, not even in a comment. Where it appears, every deploy overwrites the site's `.env` on the VPS with the games' TURN secret, as [deploys.md](/.github/docs/deploys.md#deploy-projectyml) says. That deletes the secrets put there by hand and hands the games' secret to the site.

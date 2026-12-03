@@ -5,6 +5,8 @@ services:
     image: ${IMAGE:-ghcr.io/whenparty/dtm-cleaning:latest}
     container_name: dtm-cleaning
     restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
     labels:
       - 'traefik.enable=true'
       - 'traefik.http.routers.dtm-cleaning.rule=Host(`dtm-cleaning.when.party`)'

@@ -18,3 +18,4 @@
 - [pnpm-in-images.md](/docs/decisions/pnpm-in-images.md): why the `Dockerfile` takes pnpm from `ghcr.io/pnpm/pnpm` instead of Corepack or npm. Read it before changing how it gets pnpm or Node.
 - [pnpm-deps-check.md](/docs/decisions/pnpm-deps-check.md): why `pnpm-workspace.yaml` sets `verifyDepsBeforeRun` to `warn`. Read it before changing that setting.
 - [/infra/docs/sites.md](/infra/docs/sites.md): how the nginx proxy reaches the site by its container name and the `wp_www` network. Read it before renaming the service, the container or the network in `docker-compose.yml`.
+- [container-memory-limits.md](/docs/decisions/container-memory-limits.md): why the container has its memory limit and how it is chosen. Read it before changing the limit.
