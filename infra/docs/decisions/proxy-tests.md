@@ -14,7 +14,7 @@ The [specification](../specs/) of `infra/` describes what the proxy does for vis
 
 ## Decision
 
-A step of `check-nginx.yml`, for the tests of the proxy and of the report alike. A broken proxy takes every site down, and a report that prints a secret hands it to whoever reads the report; `infra/` deploys rarely, so a minute or two before each deploy costs less than either, deployed by a direct push that `ci.yml` does not stop. A test that fails by chance, or a mirror that does not answer, is retried by running the workflow again.
+A step of `check-nginx.yml`, for the tests of the proxy, of the report and of the firewall alike. A broken proxy or firewall takes every site down, and a report that prints a secret hands it to whoever reads the report; `infra/` deploys rarely, so a minute or two before each deploy costs less than either, deployed by a direct push that `ci.yml` does not stop. A test that fails by chance, or a mirror that does not answer, is retried by running the workflow again.
 
 ## Consequences
 

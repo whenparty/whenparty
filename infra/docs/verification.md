@@ -34,3 +34,7 @@ Run one test at a time: each test of the proxy removes the containers that the o
 | `FakeDocker`, a script in place of `docker`                  | `docker system df` through the real CLI, and a hang of every other command                        | the first run, with the real `docker`                        |
 | `FakeSshd`, a script in place of `sshd`                      | a failure with a message on standard error                                                        | the first run, with the real `sshd`                          |
 | `FakeFail2banClient`, a script in place of `fail2ban-client` | a failure other than a server that does not answer                                                | the first run and the third, with the real client and server |
+
+## The firewall
+
+`6-firewall.smoke.sh` checks [6-firewall.md](specs/6-firewall.md): it runs `scripts/cloudflare-firewall.sh` in a container of `ubuntu:24.04` with `NET_ADMIN` and with the chains `DOCKER-USER` that Docker makes, against files of ranges that the test writes. It compares the rules with those that `6-1` lists, and runs `check-vps-report.sh` on them, so that the rules meet the goal `cloudflare` of [5-report.md](specs/5-report.md). It installs iptables from Ubuntu's archive, so it needs the network and takes about half a minute. It checks the rules, not packets: whether the VPS drops a connection from outside Cloudflare shows when a request to its address times out.
