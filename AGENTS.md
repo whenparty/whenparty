@@ -38,6 +38,16 @@ This repository holds everything that runs on the WhenParty VPS. Its top-level f
 - [workflow-specs.md](/docs/conventions/workflow-specs.md): how specifications and code change, and when to stop and ask about them.
 - [workflow-checks.md](/docs/conventions/workflow-checks.md): what to check in documents and code while working on a change, how the findings of a review are classed, how a review ends, when to ask Codex, and how a change and its report are read once more before the user sees them.
 
-A rule lives in the file that covers what the rule constrains. Rules about how to work anywhere in the repository, such as the order of steps or when to stop and ask, live in the workflow files, or in a skill or subagent that a workflow file names for that task.
+A rule lives in the file that covers what the rule constrains. Rules about how to work anywhere in the repository, such as the order of steps or when to ask, live in the workflow files, or in a skill or subagent that a workflow file names for that task, apart from the conditions under [Stopping](#stopping).
 
 Before any change, read the three workflow files and the writing rules. The workflow files are a working hypothesis of how to work, not rules for every case: [How to use these files](/docs/conventions/workflow.md#how-to-use-these-files) says how to use them and which rules hold in every case.
+
+## Stopping
+
+During any work, including work that edits no file, stop and ask the user before a choice that would:
+
+- change, weaken or put off an [agreed point](/docs/conventions/workflow.md#decisions) of the task, such as a metric of its [task table](/docs/conventions/workflow.md#decisions) that the user approved, or its threshold, other than an acceptance case marked as yours, or break what already works;
+- go beyond what the task may touch, such as functionality that its request does not ask for, a rule of work beyond its agreed points, or a live server or a check, such as a limit in a config, that the request does not ask to change;
+- not be undone, such as deleting data on the VPS or pushing a secret or personal data to this public repository.
+
+[Decisions](/docs/conventions/workflow.md#decisions) says how to ask and which other cases stop the work.
