@@ -5,6 +5,8 @@ services:
     image: ${IMAGE:-ghcr.io/whenparty/calisthenics:latest}
     container_name: games-calisthenics
     restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
     networks:
       - wp_games
 

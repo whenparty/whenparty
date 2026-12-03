@@ -19,6 +19,7 @@ jobs:
       nginx: ${{ steps.changes.outputs.nginx }}
       project-names: ${{ steps.changes.outputs.project-names }}
       game-names: ${{ steps.changes.outputs.game-names }}
+      memory-limits: ${{ steps.changes.outputs.memory-limits }}
       www: ${{ steps.changes.outputs.www }}
       blog: ${{ steps.changes.outputs.blog }}
     steps:
@@ -78,6 +79,11 @@ jobs:
             game_names=true
           fi
 
+          memory_limits=false
+          if touched '(^|/)(docker-)?compose\.ya?ml$|^\.github/scripts/check-memory-limits\.sh$' || workflow_touched 'check-memory-limits'; then
+            memory_limits=true
+          fi
+
           www=false
           if touched '^www/' || workflow_touched 'check-www'; then
             www=true
@@ -94,6 +100,7 @@ jobs:
             echo "nginx=$nginx"
             echo "project-names=$project_names"
             echo "game-names=$game_names"
+            echo "memory-limits=$memory_limits"
             echo "www=$www"
             echo "blog=$blog"
           } | tee -a "$GITHUB_OUTPUT"
@@ -129,6 +136,11 @@ jobs:
     if: needs.changes.outputs.game-names == 'true'
     uses: ./.github/workflows/check-game-names.yml
 
+  memory-limits:
+    needs: changes
+    if: needs.changes.outputs.memory-limits == 'true'
+    uses: ./.github/workflows/check-memory-limits.yml
+
   www:
     needs: changes
     if: needs.changes.outputs.www == 'true'
@@ -146,7 +158,7 @@ jobs:
     uses: ./.github/workflows/check-format.yml
 
   result:
-    needs: [changes, games-changes, games, turn, nginx, project-names, game-names, www, blog, docs, format]
+    needs: [changes, games-changes, games, turn, nginx, project-names, game-names, memory-limits, www, blog, docs, format]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15

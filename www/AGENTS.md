@@ -13,3 +13,4 @@
 - [pnpm-in-images.md](/docs/decisions/pnpm-in-images.md): why `tests/run.sh` takes pnpm from `ghcr.io/pnpm/pnpm` instead of Corepack or npm. Read it before changing how it gets pnpm.
 - [pnpm-deps-check.md](/docs/decisions/pnpm-deps-check.md): why `pnpm-workspace.yaml` sets `verifyDepsBeforeRun` to `warn`. Read it before changing that setting.
 - [/infra/docs/sites.md](/infra/docs/sites.md): how the nginx proxy reaches the site by its container name and the `wp_www` network, what must change on both sides when either changes, and what a 502 means.
+- [container-memory-limits.md](/docs/decisions/container-memory-limits.md): why the container has its memory limit and how it is chosen. Read it before changing the limit.

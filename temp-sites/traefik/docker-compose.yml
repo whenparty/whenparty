@@ -5,6 +5,8 @@ services:
     image: traefik:v3.7.15
     container_name: traefik-tempsites
     restart: unless-stopped
+    mem_limit: 64m
+    memswap_limit: 64m
 
     ports:
       - '127.0.0.1:18080:8080'

@@ -5,6 +5,8 @@ services:
     image: ${IMAGE:-ghcr.io/whenparty/turn:latest}
     container_name: turn-traffic-limit
     restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
     network_mode: host
     init: true
     read_only: true
@@ -19,6 +21,8 @@ services:
     image: coturn/coturn:4.19.0-alpine
     container_name: turn
     restart: unless-stopped
+    mem_limit: 32m
+    memswap_limit: 32m
     network_mode: host
     depends_on:
       traffic-limit:

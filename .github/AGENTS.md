@@ -20,6 +20,7 @@
 - [mutation-job-holds-merge.md](/docs/decisions/mutation-job-holds-merge.md): why the `result` check of `ci.yml` waits for the mutation tests of the `changed-code` job. Read it before making that job run apart from the checks that `result` waits for.
 - [games-routing.md](/docs/decisions/games-routing.md): why nginx reaches the containers of the games itself, which is why the games deploy onto their own network `wp_games`.
 - [game-names-check.md](/docs/decisions/game-names-check.md): why a check of its own keeps other containers off the names that nginx reaches for the games, and why no deploy calls it.
+- [container-memory-limits.md](/docs/decisions/container-memory-limits.md): why every service of a compose file has a memory limit, which `check-memory-limits.yml` checks, and how each limit is chosen.
 - [deploy-checks.md](/docs/decisions/deploy-checks.md): why every deploy of `deploy-project.yml`, temporary sites included, waits for its containers' health, why `games.yml` then checks the live site over public HTTPS, why that check opens no room and why a failed deploy rolls nothing back.
 - [scans-in-deploys.md](/docs/decisions/scans-in-deploys.md): why only the weekly `image-scan.yml` scans the images, and no deploy.
 - [main-branch-protection.md](/docs/decisions/main-branch-protection.md): why two rulesets on `main`, with no bypass, block force pushes and deletion and require a pull request, the `result` check of `ci.yml` and a merge queue that squash-merges, in place of branches that must be up to date.

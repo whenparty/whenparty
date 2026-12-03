@@ -3,6 +3,8 @@ services:
     image: ghcr.io/whenparty/nii-au:latest
     container_name: nii-au
     restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
     networks:
       - wp_www
 

@@ -5,6 +5,8 @@ services:
     image: ${IMAGE:-ghcr.io/whenparty/signaling:latest}
     container_name: signaling
     restart: unless-stopped
+    mem_limit: 72m
+    memswap_limit: 72m
     read_only: true
     cap_drop:
       - ALL

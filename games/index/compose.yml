@@ -5,6 +5,8 @@ services:
     image: ${IMAGE:-ghcr.io/whenparty/index:latest}
     container_name: index
     restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
     networks:
       - wp_games
 
