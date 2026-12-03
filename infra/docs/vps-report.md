@@ -28,7 +28,7 @@ Each key of `5-1` of [5-report.md](specs/5-report.md) serves a question about th
 | Do requests to the sites reach the VPS around Cloudflare?                    | let only Cloudflare's ranges reach 80 and 443          | `docker_user`, `docker_user_blocked_sources`                       | `cloudflare`                                                     |
 | What does the firewall let in on the other ports, such as SSH and TURN?      | close or narrow a rule                                 | `ufw`, `ufw_default`, `ufw_rule`, `ufw_blocked_sources`            | `ufw`                                                            |
 | Who can log in to the VPS?                                                   | remove a user or a key                                 | `user`                                                             | `users`                                                          |
-| Can root, or anyone with a password, log in over SSH?                        | forbid it in the settings of SSH                       | `ssh`                                                              | `ssh`                                                            |
+| Can anyone log in over SSH with a password, or root other than by key?       | forbid it in the settings of SSH                       | `ssh`                                                              | `ssh`                                                            |
 | Are guesses of passwords blocked?                                            | turn on or set up fail2ban                             | `fail2ban`, `fail2ban_jail`                                        | `fail2ban`                                                       |
 
 ## Weekly check

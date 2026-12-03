@@ -117,7 +117,7 @@ awk -v expected="$expected" -v allowed="$allowed_users" '
     for (i = 1; i <= count; i++) if (!(names[i] in healthy)) ok["services"] = 0
     ok["cloudflare"] = cloudflare_only("ipv4") && cloudflare_only("ipv6")
     ok["ufw"] = ufw == "active" && incoming == "deny"
-    ok["ssh"] = !ssh_broken && ssh["permitrootlogin"] == "no" && ssh["passwordauthentication"] == "no" &&
+    ok["ssh"] = !ssh_broken && ssh["permitrootlogin"] ~ /^(no|prohibit-password|without-password)$/ && ssh["passwordauthentication"] == "no" &&
       ssh["kbdinteractiveauthentication"] == "no"
     ok["fail2ban"] = fail2ban == "running" && sshd_jail
     count = split("security-updates package-lists auto-updates no-reboot memory load disk logs old-images services restarts only-ours open-ports cloudflare ufw users ssh fail2ban", goals, " ")
