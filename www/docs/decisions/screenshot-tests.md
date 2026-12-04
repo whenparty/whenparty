@@ -8,7 +8,7 @@ A browser test can measure each part at a set time of an animation, or take a sc
 
 As [ci-checks.md](/docs/decisions/ci-checks.md) decides, `ci.yml` checks every pull request, merge group of the merge queue and push to `main`, and only `games.yml` and `infra.yml` wait for their checks. A ruleset on `main` requires a pull request, the `result` check of `ci.yml` and a merge queue, which checks each pull request together with `main` before it merges, as [main-branch-protection.md](/docs/decisions/main-branch-protection.md) decides. The site deploys in about 1.5 minutes, and the browser tests take about half a minute in CI.
 
-The owner looks at the site in Safari, whose engine is WebKit. The Playwright image holds WebKit too, and a test in it counts for Safari apart from how styles and animations look and move, as the [serving rules](/docs/conventions/serving.md) say.
+The owner looks at the site in Safari, whose engine is WebKit. The Playwright image holds WebKit too, and a test in it counts for Safari on computers apart from how styles and animations look and move, as the [serving rules](/docs/conventions/serving.md) say.
 
 ## Options
 
