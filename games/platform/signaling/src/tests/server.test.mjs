@@ -37,6 +37,12 @@ describe('signaling server', () => {
     assert.equal(response.status, 404)
   })
 
+  it('answers a POST to /health with 404', async () => {
+    const response = await fetch(`http://127.0.0.1:${server.port}/health`, {method: 'POST'})
+
+    assert.equal(response.status, 404)
+  })
+
   it('refuses a WebSocket connection at another path than /platform with 404', async () => {
     const socket = new WebSocket(`ws://127.0.0.1:${server.port}/`, {origin: gameOrigin})
     const [error] = await once(socket, 'error')
@@ -151,6 +157,16 @@ describe('signaling server platform', () => {
     await until(() => failure !== null)
     assert.deepEqual(failure, {reason: 'refused', joinData: {why: 'full table'}})
     owner.leave()
+  })
+
+  it('closes the open platform connections when it closes', async () => {
+    const server = await startSignalingServer({port: 0, parts: {echo: echo([])}})
+    const {connection} = openPage(server.port)
+    await until(() => connection.state === 'open')
+
+    await server.close()
+
+    await until(() => connection.state === 'closed')
   })
 
   it('refuses a platform connection from another site', async t => {
