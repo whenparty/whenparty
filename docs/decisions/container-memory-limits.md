@@ -18,7 +18,7 @@ The load that the limits must carry:
 
 ## Decision
 
-Limits from the measured memory under the load above, rounded up to a multiple of 8 MiB, with `memswap_limit` equal to `mem_limit`. The containers ran on Docker on a Mac, each on one CPU, as on the VPS, with the configs of production. A limit counts the code of the programs in the file cache, which `docker stats` leaves out, so each limit was checked by a run at it: under the load, the kernel took no memory back from the container and killed nothing in it.
+Limits from the measured memory under the load above, rounded up to a multiple of 8 MiB, with `memswap_limit` equal to `mem_limit`. The containers ran on Docker on a Mac, each on one CPU, as on the VPS, with the configs of production. A limit counts the code of the programs in the file cache, which `docker stats` leaves out, so each limit was checked by a run at it: under the load, the kernel took no memory back from the container and killed nothing in it. The Dockerfiles of the seven static nginx containers set `worker_processes 1`, so that they start one worker on any host, as on the VPS: on a CI runner with 4 CPUs, 4 workers left no room in 8 MiB for the health check, which the kernel killed.
 
 | Container                                                                                 | Run at the limit                                                                                                                                                     | Limit, MiB |
 | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
