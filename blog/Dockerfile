@@ -8,6 +8,9 @@ COPY src/ src/
 RUN node_modules/.bin/eleventy
 
 FROM nginx:1.31.8-alpine
+
+RUN sed -i 's/^worker_processes .*/worker_processes 1;/' /etc/nginx/nginx.conf \
+  && grep -qx 'worker_processes 1;' /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /blog/_site/ /usr/share/nginx/html/
 
