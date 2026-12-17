@@ -547,6 +547,18 @@ test('2-9 2-10 after the end the requests and the next-match button are gone', (
 
 const requestOf = (number: number): JoinRequestAnswer => ({number, letIn() {}, refuse() {}})
 
+test('2-10 a join request in a new game shows when a request of the game before had its number', () => {
+  const h = pageHarness()
+  hostRoom(h)
+  h.on.joinRequest(requestOf(2))
+  h.person.leavePressed()
+  h.person.startPressed()
+  h.on.code(code)
+  h.on.snapshot(view({running: false, match: 0, seats: [1, null], game: null}))
+  h.on.joinRequest(requestOf(2))
+  assert.deepEqual(h.view.requests, [2])
+})
+
 const busyHostRoom = (h: PageHarness, requests: readonly number[] = [7, 5, 3]): void => {
   hostRoom(h)
   h.on.snapshot(view({running: false, match: 1, seats: [1, 2], game: won, number: 2}))
