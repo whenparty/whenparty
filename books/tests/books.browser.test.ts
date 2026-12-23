@@ -195,6 +195,61 @@ test('a narrow screen hides a part of the page: the open book with its text', as
     expect(overlap(boxes.get('Звук')!, boxes.get(beside)!), `«Звук» lies on «${beside}»`).toBe(false)
 })
 
+test('the open book jumps: its buttons keep their places on a phone when the tale pauses, and the icon of the button shows what a press does', async ({
+  page
+}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.setViewportSize({width: 320, height: 640})
+  await page.goto('/andrew/')
+  await book(page).click()
+  await onPage(page, 1)
+  const places = () =>
+    page.locator('#bar').evaluate(bar => [...bar.children].map(part => (({x, y, width}) => ({x, y, width}))(part.getBoundingClientRect())))
+  const icon = page.locator('#pause path:visible')
+  await page.getByRole('button', {name: 'Текст'}).click()
+  for (const [width, height, beside] of [
+    [320, 640, 0],
+    [390, 640, 0],
+    [568, 320, 1],
+    [667, 331, 1]
+  ] as const) {
+    await page.setViewportSize({width, height})
+    await expect(page.locator('.beside')).toHaveCount(beside)
+    const playing = await places()
+    expect.soft(new Set([0, 2, 3].map(button => playing[button]!.y)).size, `rows of buttons at ${width} px`).toBe(1)
+    await expect.soft(icon).toHaveClass('stops', {timeout: 1000})
+    await page.getByRole('button', {name: 'Пауза'}).click()
+    await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
+    expect.soft(await places(), `«Слушать» at ${width} px`).toEqual(playing)
+    await expect.soft(icon).toHaveClass('goes-on', {timeout: 1000})
+    await page.getByRole('button', {name: 'Звук'}).click()
+    await expect(page.getByRole('button', {name: 'Продолжить'})).toBeVisible()
+    expect.soft(await places(), `«Продолжить» at ${width} px`).toEqual(playing)
+    await page.getByRole('button', {name: 'Звук'}).click()
+    await page.getByRole('button', {name: 'Слушать'}).click()
+    await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
+  }
+})
+
+test('the text covers the open book: on a phone on its side it stands on the right, clear of every button', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.setViewportSize({width: 750, height: 327})
+  await page.goto('/andrew/')
+  await book(page).click()
+  await onPage(page, 1)
+  await page.getByRole('button', {name: 'Текст'}).click()
+  await expect(page.locator('#sentence')).toBeVisible()
+  await page.getByRole('button', {name: 'Звук'}).click()
+  await page.getByRole('button', {name: 'Пауза'}).click()
+  const text = (await page.locator('#sentence').boundingBox())!
+  expect.soft(text.x, 'the text begins right of the book').toBeGreaterThanOrEqual(510)
+  for (const name of ['Звук', 'Текст', 'Назад', 'Дальше', 'Продолжить']) {
+    const button = page.getByRole('button', {name})
+    await expect.soft(button).toBeInViewport({ratio: 1})
+    expect.soft(overlap((await button.boundingBox())!, text), `«${name}» lies on the text`).toBe(false)
+  }
+})
+
 test('the text on the screen differs from the voice: the panel does not go blank while a page turns', async ({page}) => {
   await page.goto('/andrew/')
   await book(page).click()

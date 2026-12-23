@@ -2,7 +2,7 @@
 import {AmbientLight, DirectionalLight, PCFSoftShadowMap, Scene, WebGLRenderer} from 'three'
 import {Burst} from './burst.ts'
 import {paintCover} from './cover.ts'
-import {Eye, type Frame} from './eye.ts'
+import {Eye, type Frame, roomForText} from './eye.ts'
 import {PaperBook} from './paper-book.ts'
 import {PaperScene} from './paper-scene.ts'
 import {Pictures} from './pictures.ts'
@@ -90,6 +90,10 @@ export class Theatre {
     this.canvas.remove()
   }
 
+  read(reading: boolean): void {
+    this.#eye.reading = reading
+  }
+
   point(share: number): void {
     this.#eye.pointer = share
   }
@@ -158,6 +162,7 @@ export class Theatre {
     const width = this.#host.clientWidth
     const height = this.#host.clientHeight
     if (width === 0 || height === 0) return
+    this.#host.classList.toggle('beside', this.#eye.reading && roomForText({width, height}).beside > 0)
     this.#eye.look(show, this.#scene, this.#placeOnShelf(), {width, height}, seconds)
     this.#ambient.intensity = ambient * this.#eye.light
     this.#sun.intensity = sunlight * this.#eye.light
