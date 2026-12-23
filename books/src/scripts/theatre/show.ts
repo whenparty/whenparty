@@ -46,7 +46,7 @@ export type RaisedSpread = {
 
 type Tween = {elapsed: number; seconds: number; apply: (share: number) => void; finish: () => void}
 
-const resting = new Set<ShowState>(['shut', 'telling', 'ended'])
+const interruptible = new Set<ShowState>(['opening', 'telling', 'ended'])
 
 export class Show {
   state: ShowState = 'shut'
@@ -103,7 +103,7 @@ export class Show {
 
   close(): void {
     if (this.state === 'shut' || this.state === 'closing') return
-    if (resting.has(this.state)) return void this.#shut()
+    if (interruptible.has(this.state)) return void this.#shut()
     this.#closeAsked = true
     this.#stopVoice()
   }
@@ -327,17 +327,23 @@ export class Show {
 
   async #shut(): Promise<void> {
     this.#closeAsked = false
+    this.#tweens = []
     this.paused = false
     this.#stopVoice()
     this.#enter('closing')
-    if (this.spread) await this.#foldAway(this.spread)
-    if (this.opened > 0) {
-      void this.#tween(1.1, share => (this.opened = 1 - smooth(share)))
+    const {flight, opened, glow, afterword} = this
+    void this.#tween(0.55, share => (this.glow = glow * (1 - share)))
+    if (this.spread) {
+      const figuresStand = this.spread.age > 0
+      const folded = this.#foldAway(this.spread)
+      if (figuresStand) await folded
+    }
+    if (opened > 0) {
+      void this.#tween(1.1, share => (this.opened = opened * (1 - smooth(share))))
       await this.#tween(0.55)
     }
-    const afterword = this.afterword
     await this.#tween(1.05, share => {
-      this.flight = 1 - smooth(share)
+      this.flight = flight * (1 - smooth(share))
       this.afterword = afterword * (1 - share)
     })
     await this.#tween(0.05)

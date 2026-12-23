@@ -11,6 +11,7 @@
 - [docs/decisions/site-generator.md](docs/decisions/site-generator.md): why Eleventy builds the pages and Vite what they load.
 - [docs/decisions/endless-motion.md](docs/decisions/endless-motion.md): why the shelf moves without end and has no control that stops it, though WCAG 2.2.2 asks for one. Read it before changing what moves on the shelf by itself or adding such a control.
 - [docs/decisions/sound-button.md](docs/decisions/sound-button.md): why «Звук» turns the voice off while the recording plays on, and the open book has no mode in which the reader sets the pace. Read it before changing what «Звук» does or adding such a mode.
+- [docs/decisions/tab-in-the-book.md](docs/decisions/tab-in-the-book.md): why Tab from the last button of the open book goes to the browser’s own bar and not round to the first button. Read it before changing where Tab goes in the open book.
 - [docs/decisions/one-way-to-a-tale.md](docs/decisions/one-way-to-a-tale.md): why only the shelf leads to a tale, though WCAG 2.4.5 asks for a second way. Read it before adding a second tale or another link to a tale.
 - [/blog/docs/audio.md](/blog/docs/audio.md): the user `blogaudio` and the host `blog-audio`, through which the recordings reach the VPS.
 - [pnpm-for-packages.md](/docs/decisions/pnpm-for-packages.md): why the packages here install with pnpm and not npm. Read it before changing the package manager.

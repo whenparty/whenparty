@@ -1,6 +1,13 @@
 import type {Page, Route} from '@playwright/test'
 import {book, expect, expectAccessible, holdTheatre, onPage, playsWithoutSound, sounds, tabTo, test} from './visitor.ts'
 
+declare global {
+  interface Window {
+    tellings?: number
+    flakes: number
+  }
+}
+
 type Box = {x: number; y: number; width: number; height: number}
 
 const openShare = (page: Page) => () =>
@@ -60,6 +67,7 @@ test('a reader without a mouse gets stuck: Tab goes through the buttons of the o
   expect(forwards).toEqual(['sound', 'words', 'previous', 'next', 'pause'])
   await page.keyboard.press('Tab')
   expect(await behindTheBook()).toBe(false)
+  expect(await focused(), 'Tab leaves the last button for the bar of the browser').toBe('')
   await tabTo(page, '#next')
   await page.keyboard.press('Space')
   await onPage(page, 2)
@@ -308,6 +316,42 @@ test('a book stays open on the shelf after the reader closed it, or the voice so
   await expect.poll(openShare(page)).toBeLessThan(0.02)
 })
 
+test('a book snows like an open one after the reader closed it: with the keyboard on the shut book, no more snow flies from it than at rest', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    const {arc, clearRect} = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.clearRect = function (...area) {
+      window.flakes = 0
+      clearRect.apply(this, area)
+    }
+    CanvasRenderingContext2D.prototype.arc = function (...circle) {
+      window.flakes++
+      arc.apply(this, circle)
+    }
+  })
+  await page.goto('/andrew/')
+  await tabTo(page, '#mouse-and-bird')
+  await page.evaluate(
+    seconds =>
+      new Promise<void>(resolve => {
+        let snowed = 0
+        let last = performance.now()
+        const step = (now: number): void => {
+          snowed += Math.min(0.05, (now - last) / 1000)
+          last = now
+          if (snowed < seconds) requestAnimationFrame(step)
+          else resolve()
+        }
+        requestAnimationFrame(step)
+      }),
+    3
+  )
+  const flakes = await page.evaluate(() => window.flakes)
+  expect(flakes, 'the snow falls').toBeGreaterThan(0)
+  expect(flakes, 'about 7 flakes in 3 s at rest, about 100 from an open cover').toBeLessThan(40)
+})
+
 test.describe('on a phone', () => {
   test.use({hasTouch: true, isMobile: true})
 
@@ -339,9 +383,38 @@ test('the address and the book part: Back while the book gets ready leaves the r
   await page.goBack({waitUntil: 'commit'})
   await expect(page).toHaveURL('/andrew/')
   letTheatreLoad()
+  await expect(page.locator('#stage canvas')).toHaveCount(1)
+  await expect.poll(() => page.evaluate(() => window.voice!.paused)).toBe(true)
   await expect(book(page)).not.toHaveClass(/lit|flat/)
   await expect(page.locator('#stage')).toBeHidden()
-  expect(await page.evaluate(() => window.voice!.paused)).toBe(true)
+})
+
+test('a press is lost: Escape gives the shelf back before the book leaves it and while the book opens', async ({page}) => {
+  const letTheatreLoad = await holdTheatre(page)
+  await page.goto('/andrew/', {waitUntil: 'domcontentloaded'})
+  await page.evaluate(() => {
+    const bar = document.querySelector('#bar')!
+    new MutationObserver(() => bar.classList.contains('on') && (window.tellings = 1)).observe(bar, {attributes: true})
+  })
+  await book(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(book(page)).toHaveClass(/lit/)
+  await page.keyboard.press('Escape')
+  await expect.soft(page).toHaveURL('/andrew/')
+  await expect.soft(book(page), 'the cover shuts at once').not.toHaveClass(/lit/)
+  letTheatreLoad()
+  await expect(page.locator('#stage canvas')).toHaveCount(1)
+  await expect.poll(() => page.evaluate(() => window.voice!.paused)).toBe(true)
+  await expect(book(page)).not.toHaveClass(/lit|flat/)
+  await expect(page.locator('#stage')).toBeHidden()
+  await expect(book(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#stage')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(book(page)).toBeFocused()
+  await expect(page).toHaveURL('/andrew/')
+  await expect(page.locator('body')).not.toHaveClass(/away/)
+  expect(await page.evaluate(() => window.tellings), 'the book turned back before it told its first page').toBe(undefined)
 })
 
 test('a book opened by its own link has no way to the shelf, or sounds twice', async ({page}) => {
