@@ -29,7 +29,7 @@ wait "$building"
 
 mkdir "$work/voice" "$work/certs"
 for card in src/andrew/*/book.json; do
-  docker run --rm -v "$PWD:/books:ro" -v "$work/voice:/voice" "$runner" node /books/tests/silence.ts "/books/$card" /voice
+  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/books:ro" -v "$work/voice:/voice" "$runner" node /books/tests/silence.ts "/books/$card" /voice
 done
 
 cat > "$work/compose.yml" <<END
