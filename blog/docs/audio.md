@@ -1,6 +1,6 @@
 # Audio files on the VPS
 
-The audio files lie in `/opt/services/whenparty/blog/audio/` on the VPS, which the container reads, as [site.md](site.md) says. Neither the repository nor the image holds a copy of them, so keep the originals elsewhere.
+The audio files lie in `/opt/services/whenparty/blog/audio/` on the VPS, which the container reads, as [site.md](site.md) says. Neither the repository nor the image holds a copy of them, so keep the originals elsewhere. Its subfolder `books/` holds the recordings of the [fairy tales](/books/AGENTS.md), as [voice-storage.md](/books/docs/decisions/voice-storage.md) decides. The container of `books/` reads them, and the blog answers 404 for them.
 
 ## The upload user
 
@@ -40,7 +40,7 @@ sshd -t && systemctl reload ssh
 - `/etc/ssh/sshd_config` must include `/etc/ssh/sshd_config.d/*.conf`, as it does by default on Debian 12 and Ubuntu 22.04 and later. On some systems the service is `sshd`, not `ssh`. When the config lists users in `AllowUsers` or groups in `AllowGroups`, add `blogaudio` there.
 - `Match all` ends the block for `blogaudio`, so that the lines that follow the include in `/etc/ssh/sshd_config` still apply to every user.
 - A reload of SSH keeps the open sessions. Keep the current one open until both a new SSH login of your own and `sftp blog-audio` work, and fix the config from it if they fail.
-- On a new VPS, copy the files back as `blogaudio`, for example with `sftp blog-audio` and `put *.mp3`, so that it owns them and can remove them.
+- On a new VPS, copy the files back as `blogaudio`, for example with `sftp blog-audio` and `put *.mp3`, so that it owns them and can remove them. The recordings of `books/` go back into that subfolder, which [tales.md](/books/docs/tales.md) says how to make.
 
 ## Uploading
 

@@ -6,7 +6,7 @@ import subprocess
 import sys
 from urllib.parse import unquote
 
-PROJECTS = ('games/', 'www/')
+PROJECTS = ('games/', 'www/', 'books/')
 CODE = re.compile(r'\.(?:ts|tsx|js|mjs)$')
 SPEC_FILE = re.compile(r'(?:^|/)docs/specs/(\d+)-[^/]+\.md$')
 REQUIREMENT = re.compile(r'^(?:[-*+]|\d+[.)])\s+`?(\d+-\d+)(?![\w-])')

@@ -24,4 +24,5 @@
 - [games-routing.md](/docs/decisions/games-routing.md): why nginx passes each title to its container by the first segment of the path, without Traefik.
 - [former-game-hosts.md](/docs/decisions/former-game-hosts.md): why `games.conf` names no former host of a title and redirects none.
 - [/blog/docs/decisions/separate-host.md](/blog/docs/decisions/separate-host.md): why the blog has a host of its own and `blog.conf`.
+- [/books/docs/decisions/separate-host.md](/books/docs/decisions/separate-host.md): why the books have a host of their own and `books.conf`.
 - [/temp-sites/docs/decisions/routing.md](/temp-sites/docs/decisions/routing.md): why `temp-sites.conf` passes the temporary sites to Traefik, not to their containers.

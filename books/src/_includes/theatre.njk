@@ -1,0 +1,25 @@
+<div class="sky" aria-hidden="true">{{ parts.clouds(6) }}</div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<section id="stage" lang="ru" role="dialog" aria-modal="true" tabindex="-1" hidden>
+  <p id="news" class="visually-hidden" role="status"></p>
+  <button type="button" id="back">На полку</button>
+  <div id="toggles">
+    <button type="button" id="sound" aria-pressed="true">Звук</button>
+    <button type="button" id="words" aria-pressed="false">Текст</button>
+  </div>
+  <div id="foot">
+    <p id="sentence" hidden></p>
+    <div id="bar" role="group" aria-label="Листать и слушать">
+      <button type="button" id="previous">Назад</button>
+      <span id="where"></span>
+      <button type="button" id="next">Дальше</button>
+      <button type="button" id="pause">Пауза</button>
+    </div>
+  </div>
+  <div id="end" hidden>
+    <h2>Конец</h2>
+    <p class="author"></p>
+    <p class="credits"></p>
+    <button type="button" id="again">Ещё раз</button>
+  </div>
+</section>

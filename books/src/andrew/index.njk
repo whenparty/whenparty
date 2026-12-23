@@ -1,0 +1,24 @@
+---
+layout: base.njk
+look: shelf
+title: Andrew’s Books
+description: Fairy tales made up by Andrew, told aloud in Russian. Choose a book, and it opens into a paper theatre.
+---
+{% import "shelf-parts.njk" as parts %}
+{% include "theatre.njk" %}
+{% include "header.njk" %}
+<main id="page">
+  <h1>Andrew’s <em>Books</em></h1>
+  <p class="tagline">Fairy tales in Russian</p>
+  <div class="board">
+    <ul class="row" aria-label="Books">
+      {%- for book in books %}
+      <li>{{ parts.bookLink(book) }}</li>
+      {%- endfor %}
+      {%- if books.length < 4 %}
+      <li class="mouse" aria-hidden="true">{{ parts.sleepingMouse() }}</li>
+      {%- endif %}
+    </ul>
+    {{ parts.plank() }}
+  </div>
+</main>

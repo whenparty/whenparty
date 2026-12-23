@@ -1,0 +1,40 @@
+---
+layout: base.njk
+look: shelf single
+lang: ru
+pagination:
+  data: books
+  size: 1
+  alias: book
+permalink: "/andrew/{{ book.slug }}/"
+eleventyComputed:
+  title: "{{ book.fullTitle }}"
+  description: "{{ book.description }}"
+---
+{% import "shelf-parts.njk" as parts %}
+{% include "theatre.njk" %}
+{% include "header.njk" %}
+<main id="page">
+  <p class="to-shelf"><a href="/andrew/#{{ book.slug }}">На полку</a></p>
+  <h1>{{ book.fullTitle }}</h1>
+  <div class="board">
+    <div class="row">
+      {{ parts.bookLink(book) }}
+      <span class="mouse" aria-hidden="true">{{ parts.sleepingMouse() }}</span>
+    </div>
+    {{ parts.plank() }}
+  </div>
+  <section class="listen" aria-label="Послушать без картинок">
+    <audio controls preload="none" src="/voice/{{ book.voice.file }}"></audio>
+    <details id="text">
+      <summary>Текст сказки</summary>
+      {%- for spread in book.tale.pages %}
+      {%- for paragraph in spread %}
+      <p>{{ paragraph }}</p>
+      {%- endfor %}
+      {%- endfor %}
+      <p class="author">{{ book.author }}</p>
+      <p class="credits">{{ book.credits }}</p>
+    </details>
+  </section>
+</main>
