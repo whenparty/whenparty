@@ -6,6 +6,7 @@ export type Room<Book extends Shelved> = {
   goBack(): void
   reload(): void
   getReady(book: Book): Promise<boolean>
+  setLit(book: Book, lit: boolean): void
   open(book: Book): void
   close(): void
   putBack(book: Book): void
@@ -17,7 +18,7 @@ export class Reading<Book extends Shelved> {
   readonly #books: readonly Book[]
   readonly #room: Room<Book>
   readonly #hasShelf: boolean
-  #state: 'resting' | 'pressed' | 'open' | 'leaving' = 'resting'
+  #state: 'resting' | 'pressed' | 'givenUp' | 'open' | 'leaving' = 'resting'
   #book: Book | undefined
 
   constructor(books: readonly Book[], hasShelf: boolean, room: Room<Book>) {
@@ -27,13 +28,20 @@ export class Reading<Book extends Shelved> {
   }
 
   async press(book: Book): Promise<void> {
-    if (this.#state === 'pressed' && this.#room.pathname !== this.#book!.pathname) this.#room.enter(book)
+    if (this.#state === 'givenUp' && !this.#hasShelf) this.#state = 'pressed'
+    if (this.#state === 'pressed') {
+      if (![this.#book!.pathname, book.pathname].includes(this.#room.pathname)) this.#room.enter(book)
+      this.#lightPressed()
+    }
     if (this.#state !== 'resting') return
     this.#state = 'pressed'
     this.#book = book
     if (this.#room.pathname !== book.pathname) this.#room.enter(book)
     const ready = await this.#room.getReady(book)
-    if (this.#room.pathname !== book.pathname) {
+    if (this.#isGivenUp) {
+      this.#room.putBack(book)
+      this.#state = 'resting'
+    } else if (this.#room.pathname !== book.pathname) {
       this.#room.putBack(book)
       this.#rest()
     } else if (ready) {
@@ -46,13 +54,16 @@ export class Reading<Book extends Shelved> {
   }
 
   followAddress(): void {
-    const wanted = this.#books.find(({pathname}) => pathname === this.#room.pathname)
+    const wanted = this.#wanted
     if (!wanted && !this.#hasShelf) this.#room.reload()
+    else if (this.#isGivenUp && this.#hasShelf) this.#state = 'pressed'
     else if (this.#state === 'resting' && wanted && this.#hasShelf) void this.press(wanted)
     else if (this.#isOpen && this.#book !== wanted) this.#close()
+    if (this.#state === 'pressed') this.#lightPressed()
   }
 
   leave(): void {
+    if (this.#state === 'pressed' && this.#wanted) return this.#giveUp()
     if (this.#state !== 'open') return
     this.#state = 'leaving'
     if (this.#hasShelf) this.#room.goBack()
@@ -64,8 +75,26 @@ export class Reading<Book extends Shelved> {
     this.#rest()
   }
 
+  get #wanted(): Book | undefined {
+    return this.#books.find(({pathname}) => pathname === this.#room.pathname)
+  }
+
   get #isOpen(): boolean {
     return this.#state === 'open' || this.#state === 'leaving'
+  }
+
+  get #isGivenUp(): boolean {
+    return this.#state === 'givenUp'
+  }
+
+  #giveUp(): void {
+    this.#state = 'givenUp'
+    this.#room.setLit(this.#book!, false)
+    if (this.#hasShelf) this.#room.goBack()
+  }
+
+  #lightPressed(): void {
+    this.#room.setLit(this.#book!, this.#book === this.#wanted)
   }
 
   #close(): void {

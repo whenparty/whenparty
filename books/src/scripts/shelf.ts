@@ -75,8 +75,10 @@ const getReady = async (book: BookLink): Promise<boolean> => {
   wakeRustle()
   book.classList.add('lit')
   theatre = await prepare(book).catch(() => undefined)
+  const wanted = book.classList.contains('lit')
   book.classList.remove('lit')
   if (!theatre) return false
+  if (!wanted) return true
   waited = (performance.now() - pressedAt) / 1000
   book.classList.add('flat')
   await new Promise(resolve => setTimeout(resolve, isCalm() ? 0 : flatteningMilliseconds))
@@ -91,13 +93,13 @@ const openBook = (book: BookLink): void => {
   void theatre!.open(() => placeOnShelf(book), isCalm(), waited)
   requestAnimationFrame(() => {
     book.classList.add('gone')
-    document.body.classList.add('away')
+    document.body.classList.toggle('away', theatre!.show.state !== 'closing')
   })
 }
 
 const putBack = (book: BookLink): void => {
   voice.stop()
-  book.classList.remove('gone', 'flat')
+  book.classList.remove('gone', 'flat', 'lit')
 }
 
 const openText = (): void => {
@@ -132,6 +134,7 @@ const reading = new Reading(books, !isBookPage, {
   reload: () => location.reload(),
   close: () => theatre!.show.close(),
   getReady,
+  setLit: (book, lit) => void book.classList.toggle('lit', lit && !book.classList.contains('flat')),
   open: openBook,
   putBack,
   showText,
@@ -159,6 +162,7 @@ for (const book of books)
     event.preventDefault()
     void reading.press(book)
   })
+addEventListener('keydown', ({key}) => key === 'Escape' && stage.hidden && reading.leave())
 addEventListener('popstate', () => reading.followAddress())
 addEventListener('keydown', () => (usesKeys = true), true)
 addEventListener('pointerdown', () => (usesKeys = false), true)

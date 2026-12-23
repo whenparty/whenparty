@@ -15,6 +15,7 @@ const bar = element('bar')
 const previous = element<HTMLButtonElement>('previous')
 const next = element<HTMLButtonElement>('next')
 const pause = element<HTMLButtonElement>('pause')
+const pauseName = element('pause-name')
 const again = element<HTMLButtonElement>('again')
 const where = element('where')
 const news = element('news')
@@ -49,6 +50,7 @@ export class Player {
   raise(theatre: Theatre, {title, author, credits}: Book): void {
     this.#setSilent(false)
     this.#theatre = theatre
+    theatre.read(this.#reading)
     this.#toldOfSilence = this.#turnedByReader = this.#voiceLost = false
     stage.setAttribute('aria-label', title)
     news.textContent = ''
@@ -69,10 +71,12 @@ export class Player {
     const {show} = this.#theatre
     const {state, spread, paused} = show
     if (show.isSilent && !this.#toldOfSilence) this.#readWithoutVoice()
+    if (spread?.voice === 'sounding') this.#toldOfSilence = false
     this.#voiceLost = show.isSilent || (this.#voiceLost && spread?.voice !== 'sounding')
     const page = spread?.index ?? 0
     const live = state === 'telling'
-    pause.textContent = !paused ? 'Пауза' : show.isSilent || this.#voice.silent ? 'Продолжить' : 'Слушать'
+    pause.classList.toggle('paused', paused)
+    pauseName.textContent = !paused ? 'Пауза' : show.isSilent || this.#voice.silent ? 'Продолжить' : 'Слушать'
     where.textContent = `${page + 1} из ${show.spreadCount}`
     pause.ariaDisabled = String(!live)
     next.ariaDisabled = String(!live)
@@ -118,6 +122,7 @@ export class Player {
 
   #setReading(reading: boolean): void {
     this.#reading = reading
+    this.#theatre?.read(reading)
     words.ariaPressed = String(reading)
   }
 

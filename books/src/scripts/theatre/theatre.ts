@@ -2,7 +2,7 @@
 import {AmbientLight, DirectionalLight, PCFSoftShadowMap, Scene, WebGLRenderer} from 'three'
 import {Burst} from './burst.ts'
 import {paintCover} from './cover.ts'
-import {Eye, type Frame} from './eye.ts'
+import {Eye, type Frame, roomForText} from './eye.ts'
 import {PaperBook} from './paper-book.ts'
 import {PaperScene} from './paper-scene.ts'
 import {Pictures} from './pictures.ts'
@@ -90,6 +90,10 @@ export class Theatre {
     this.canvas.remove()
   }
 
+  read(reading: boolean): void {
+    this.#eye.reading = reading
+  }
+
   point(share: number): void {
     this.#eye.pointer = share
   }
@@ -140,7 +144,7 @@ export class Theatre {
   #warmUp(): void {
     const keepsShaders = this.#build(0, false)
     keepsShaders.place({second: 3, age: 3, fold: 0, wingsShut: 0})
-    this.#burst.tick(0, 1, 1)
+    this.#burst.tick(0, {state: 'opening', opened: 1, glow: 1, flight: 1})
     this.#book.pose(1, 1, null)
     this.#eye.look(this.show, undefined, new DOMRect(0, 0, 200, 200), {width: 300, height: 150}, 0)
     this.#renderer.render(this.#world, this.#eye.camera)
@@ -154,10 +158,11 @@ export class Theatre {
     if (show.spread) this.#scene?.place(show.spread)
     else this.#dropScene()
     this.#book.pose(show.opened, show.flight, show.turningSheet)
-    this.#burst.tick(seconds, show.opened, show.glow)
+    this.#burst.tick(seconds, show)
     const width = this.#host.clientWidth
     const height = this.#host.clientHeight
     if (width === 0 || height === 0) return
+    this.#host.classList.toggle('beside', this.#eye.reading && roomForText({width, height}).beside > 0)
     this.#eye.look(show, this.#scene, this.#placeOnShelf(), {width, height}, seconds)
     this.#ambient.intensity = ambient * this.#eye.light
     this.#sun.intensity = sunlight * this.#eye.light

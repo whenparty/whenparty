@@ -1,6 +1,13 @@
 import type {Page, Route} from '@playwright/test'
 import {book, expect, expectAccessible, holdTheatre, onPage, playsWithoutSound, sounds, tabTo, test} from './visitor.ts'
 
+declare global {
+  interface Window {
+    tellings?: number
+    flakes: number
+  }
+}
+
 type Box = {x: number; y: number; width: number; height: number}
 
 const openShare = (page: Page) => () =>
@@ -24,6 +31,8 @@ test('a reader without a mouse gets stuck: the way from the front page to the en
     await onPage(page, number)
   }
   await sounds(page)
+  await page.evaluate(() => (window.voice!.currentTime = 10))
+  await expect.poll(() => page.evaluate(() => window.voice!.currentTime), 'a voice moved back returns to its page').toBeGreaterThan(500)
   await page.evaluate(() => (window.voice!.currentTime = window.voice!.duration - 0.5))
   await expect(page.getByRole('button', {name: 'Ещё раз'})).toBeFocused()
   await expect(page.getByText('Текст дописал Claude Opus 5.6')).toBeVisible()
@@ -58,6 +67,7 @@ test('a reader without a mouse gets stuck: Tab goes through the buttons of the o
   expect(forwards).toEqual(['sound', 'words', 'previous', 'next', 'pause'])
   await page.keyboard.press('Tab')
   expect(await behindTheBook()).toBe(false)
+  expect(await focused(), 'Tab leaves the last button for the bar of the browser').toBe('')
   await tabTo(page, '#next')
   await page.keyboard.press('Space')
   await onPage(page, 2)
@@ -185,6 +195,61 @@ test('a narrow screen hides a part of the page: the open book with its text', as
     expect(overlap(boxes.get('Звук')!, boxes.get(beside)!), `«Звук» lies on «${beside}»`).toBe(false)
 })
 
+test('the open book jumps: its buttons keep their places on a phone when the tale pauses, and the icon of the button shows what a press does', async ({
+  page
+}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.setViewportSize({width: 320, height: 640})
+  await page.goto('/andrew/')
+  await book(page).click()
+  await onPage(page, 1)
+  const places = () =>
+    page.locator('#bar').evaluate(bar => [...bar.children].map(part => (({x, y, width}) => ({x, y, width}))(part.getBoundingClientRect())))
+  const icon = page.locator('#pause path:visible')
+  await page.getByRole('button', {name: 'Текст'}).click()
+  for (const [width, height, beside] of [
+    [320, 640, 0],
+    [390, 640, 0],
+    [568, 320, 1],
+    [667, 331, 1]
+  ] as const) {
+    await page.setViewportSize({width, height})
+    await expect(page.locator('.beside')).toHaveCount(beside)
+    const playing = await places()
+    expect.soft(new Set([0, 2, 3].map(button => playing[button]!.y)).size, `rows of buttons at ${width} px`).toBe(1)
+    await expect.soft(icon).toHaveClass('stops', {timeout: 1000})
+    await page.getByRole('button', {name: 'Пауза'}).click()
+    await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
+    expect.soft(await places(), `«Слушать» at ${width} px`).toEqual(playing)
+    await expect.soft(icon).toHaveClass('goes-on', {timeout: 1000})
+    await page.getByRole('button', {name: 'Звук'}).click()
+    await expect(page.getByRole('button', {name: 'Продолжить'})).toBeVisible()
+    expect.soft(await places(), `«Продолжить» at ${width} px`).toEqual(playing)
+    await page.getByRole('button', {name: 'Звук'}).click()
+    await page.getByRole('button', {name: 'Слушать'}).click()
+    await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
+  }
+})
+
+test('the text covers the open book: on a phone on its side it stands on the right, clear of every button', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.setViewportSize({width: 750, height: 327})
+  await page.goto('/andrew/')
+  await book(page).click()
+  await onPage(page, 1)
+  await page.getByRole('button', {name: 'Текст'}).click()
+  await expect(page.locator('#sentence')).toBeVisible()
+  await page.getByRole('button', {name: 'Звук'}).click()
+  await page.getByRole('button', {name: 'Пауза'}).click()
+  const text = (await page.locator('#sentence').boundingBox())!
+  expect.soft(text.x, 'the text begins right of the book').toBeGreaterThanOrEqual(510)
+  for (const name of ['Звук', 'Текст', 'Назад', 'Дальше', 'Продолжить']) {
+    const button = page.getByRole('button', {name})
+    await expect.soft(button).toBeInViewport({ratio: 1})
+    expect.soft(overlap((await button.boundingBox())!, text), `«${name}» lies on the text`).toBe(false)
+  }
+})
+
 test('the text on the screen differs from the voice: the panel does not go blank while a page turns', async ({page}) => {
   await page.goto('/andrew/')
   await book(page).click()
@@ -223,7 +288,7 @@ test('the open book keeps moving after «Пауза»: only the shelf moves on, 
   await page.evaluate(() => window.voice!.pause())
   await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
   await expect.poll(movements).toBe(0)
-  await page.evaluate(() => window.voice!.play())
+  await page.evaluate(() => void window.voice!.play().catch(() => {}))
   await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
   await expect.poll(movements).toBeGreaterThan(0)
   await page.getByRole('button', {name: 'На полку'}).click()
@@ -282,7 +347,8 @@ test('a page is heavy or sounds before a press: the shelf waits for it with the 
   await book(page).click()
   await onPage(page, 1)
   expect(ofTheTale()).toBe(3)
-  expect(await page.evaluate(() => window.firstPlay), 'the play that the press starts without sound').toBe('began')
+  await sounds(page)
+  expect(await page.evaluate(() => window.firstHeardOn), 'the page on which the voice is first heard').toBe('1 из 11')
 })
 
 test('a book stays open on the shelf after the reader closed it, or the voice sounds when the tale did not ask for it', async ({page}) => {
@@ -303,6 +369,42 @@ test('a book stays open on the shelf after the reader closed it, or the voice so
   await expect(book(page)).toBeFocused()
   expect(await showsFocus()).toBe(true)
   await expect.poll(openShare(page)).toBeLessThan(0.02)
+})
+
+test('a book snows like an open one after the reader closed it: with the keyboard on the shut book, no more snow flies from it than at rest', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    const {arc, clearRect} = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.clearRect = function (...area) {
+      window.flakes = 0
+      clearRect.apply(this, area)
+    }
+    CanvasRenderingContext2D.prototype.arc = function (...circle) {
+      window.flakes++
+      arc.apply(this, circle)
+    }
+  })
+  await page.goto('/andrew/')
+  await tabTo(page, '#mouse-and-bird')
+  await page.evaluate(
+    seconds =>
+      new Promise<void>(resolve => {
+        let snowed = 0
+        let last = performance.now()
+        const step = (now: number): void => {
+          snowed += Math.min(0.05, (now - last) / 1000)
+          last = now
+          if (snowed < seconds) requestAnimationFrame(step)
+          else resolve()
+        }
+        requestAnimationFrame(step)
+      }),
+    3
+  )
+  const flakes = await page.evaluate(() => window.flakes)
+  expect(flakes, 'the snow falls').toBeGreaterThan(0)
+  expect(flakes, 'about 7 flakes in 3 s at rest, about 100 from an open cover').toBeLessThan(40)
 })
 
 test.describe('on a phone', () => {
@@ -336,9 +438,38 @@ test('the address and the book part: Back while the book gets ready leaves the r
   await page.goBack({waitUntil: 'commit'})
   await expect(page).toHaveURL('/andrew/')
   letTheatreLoad()
+  await expect(page.locator('#stage canvas')).toHaveCount(1)
+  await expect.poll(() => page.evaluate(() => window.voice!.paused)).toBe(true)
   await expect(book(page)).not.toHaveClass(/lit|flat/)
   await expect(page.locator('#stage')).toBeHidden()
-  expect(await page.evaluate(() => window.voice!.paused)).toBe(true)
+})
+
+test('a press is lost: Escape gives the shelf back before the book leaves it and while the book opens', async ({page}) => {
+  const letTheatreLoad = await holdTheatre(page)
+  await page.goto('/andrew/', {waitUntil: 'domcontentloaded'})
+  await page.evaluate(() => {
+    const bar = document.querySelector('#bar')!
+    new MutationObserver(() => bar.classList.contains('on') && (window.tellings = 1)).observe(bar, {attributes: true})
+  })
+  await book(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(book(page)).toHaveClass(/lit/)
+  await page.keyboard.press('Escape')
+  await expect.soft(page).toHaveURL('/andrew/')
+  await expect.soft(book(page), 'the cover shuts at once').not.toHaveClass(/lit/)
+  letTheatreLoad()
+  await expect(page.locator('#stage canvas')).toHaveCount(1)
+  await expect.poll(() => page.evaluate(() => window.voice!.paused)).toBe(true)
+  await expect(book(page)).not.toHaveClass(/lit|flat/)
+  await expect(page.locator('#stage')).toBeHidden()
+  await expect(book(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#stage')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(book(page)).toBeFocused()
+  await expect(page).toHaveURL('/andrew/')
+  await expect(page.locator('body')).not.toHaveClass(/away/)
+  expect(await page.evaluate(() => window.tellings), 'the book turned back before it told its first page').toBe(undefined)
 })
 
 test('a book opened by its own link has no way to the shelf, or sounds twice', async ({page}) => {

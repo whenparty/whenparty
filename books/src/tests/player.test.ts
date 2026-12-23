@@ -4,7 +4,9 @@ import {afterEach, test} from 'node:test'
 import {fireEvent, getByRole, queryByRole} from '@testing-library/dom'
 import {JSDOM} from 'jsdom'
 import type {Theatre} from '../scripts/theatre/theatre.ts'
-import {FakeVoice, last, middle, newStage, pageSeconds, readAt, type Stage, stateOf} from './stage.ts'
+import {type Event, type State, table} from './player.states.ts'
+import {frame, last, middle, pageSeconds} from './plan.ts'
+import {FakeVoice, newStage, readAt, type Stage, stateOf} from './stage.ts'
 
 const markup = readFileSync('src/_includes/theatre.njk', 'utf8').replace(/\{\{.*?\}\}/g, '')
 const {window} = new JSDOM(`<!doctype html><html lang="en"><body>${markup}</body></html>`, {pretendToBeVisual: true})
@@ -30,6 +32,11 @@ class FakeTheatre {
   }
 
   pointer = 0
+  reading = false
+
+  read(reading: boolean): void {
+    this.reading = reading
+  }
 
   point(share: number): void {
     this.pointer = share
@@ -59,8 +66,134 @@ const raise = (): Stage & {theatre: FakeTheatre} => {
 afterEach(() => {
   player.lower()
   for (const pressed of screen.querySelectorAll('#sound[aria-pressed="false"], #words[aria-pressed="true"]')) fireEvent.click(pressed)
+  ;(document.activeElement as HTMLElement).blur()
   left = 0
 })
+
+const reach: {readonly [S in State]: (stage: Stage) => Promise<void> | void} = {
+  withoutText: () => {},
+  withText: () => void fireEvent.click(button('Текст')),
+  silenced: () => void fireEvent.click(button('Звук')),
+  silencedWithoutText: stage => {
+    void reach.silenced(stage)
+    fireEvent.click(button('Текст'))
+  },
+  voiceless: async stage => {
+    stage.voice.neverLoads = true
+    stage.voice.fail()
+    await stage.until('silent')
+  },
+  voicelessWithoutText: async stage => {
+    await reach.voiceless(stage)
+    fireEvent.click(button('Текст'))
+  },
+  voicelessAndSilenced: async stage => {
+    void reach.silenced(stage)
+    await reach.voiceless(stage)
+  },
+  voiceCameBack: async stage => {
+    await reach.voicelessWithoutText(stage)
+    stage.voice.neverLoads = false
+    fireEvent.click(button('Дальше'))
+    await comesTo(stage, middle)
+  },
+  paused: stage => stage.show.togglePause(),
+  pausedAndSilenced: stage => {
+    void reach.silenced(stage)
+    stage.show.togglePause()
+  },
+  turnedByReader: () => void fireEvent.click(button('Дальше')),
+  over: async stage => {
+    await readAt(stage, last)
+    stage.show.turn(1)
+    await stage.until('ended')
+  },
+  overAndSilenced: async stage => {
+    void reach.silenced(stage)
+    await reach.over(stage)
+  }
+}
+
+const comesTo = async (stage: Stage, page: number): Promise<void> => {
+  while (stage.show.spread!.index !== page || stage.show.state !== 'telling') await stage.pass(frame)
+  await stage.pass(1.5)
+}
+
+const happen: {readonly [E in Event]: (stage: Stage) => Promise<ReturnType<typeof raise> | void> | void} = {
+  pressSound: () => void fireEvent.click(button('Звук')),
+  pressText: () => void fireEvent.click(button('Текст')),
+  pressPause: () => void fireEvent.click(document.getElementById('pause')!),
+  readerTurnsPage: async stage => {
+    fireEvent.keyDown(getByRole(screen, 'dialog'), {key: 'ArrowRight'})
+    await comesTo(stage, middle + 1)
+  },
+  taleTurnsPage: async stage => {
+    stage.voice.second = (middle + 1) * pageSeconds
+    await comesTo(stage, middle + 1)
+  },
+  voiceFails: ({voice}) => voice.fail(),
+  voiceComesBack: async stage => {
+    stage.voice.neverLoads = false
+    await happen.readerTurnsPage(stage)
+  },
+  taleEnds: async stage => {
+    while (stage.show.state !== 'ended') {
+      stage.show.turn(1)
+      await stage.pass(frame)
+    }
+  },
+  pressAgain: async stage => {
+    fireEvent.click(button('Ещё раз'))
+    await stage.until('playing')
+  },
+  anotherReading: async () => {
+    player.lower()
+    const stage = raise()
+    await readAt(stage, middle)
+    return stage
+  }
+}
+
+const toggled = (name: string): 'on' | 'off' | 'gone' => {
+  if (!queryByRole(screen, 'button', {name})) return 'gone'
+  return isPressed(name) ? 'on' : 'off'
+}
+
+for (const [state, row] of Object.entries(table) as [State, (typeof table)[State]][])
+  for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
+    if ('impossible' in cell) continue
+    test(`${cell.risk}: ${event} when the book is ${state}`, async () => {
+      const stage = raise()
+      await readAt(stage, state === 'voiceCameBack' ? middle - 1 : middle)
+      await reach[state](stage)
+      const now = (await happen[event](stage)) ?? stage
+      if (state === 'turnedByReader' && event !== 'anotherReading') await comesTo(now, middle + 1)
+      await now.pass(frame)
+      await nextFrame()
+      const {sound, text, pause, news: told} = cell.outcome
+      const page = now.show.spread?.index ?? last
+      const announcements = {
+        nothing: '',
+        'the page': `Страница ${page + 1} из 4`,
+        'the page before': `Страница ${middle + 1} из 4`,
+        'the voice did not load': 'Голос не загрузился. Сказка идёт с текстом на экране.'
+      }
+      assert.deepEqual(
+        {
+          sound: toggled('Звук'),
+          text: toggled('Текст'),
+          sentence: sentenceShown(),
+          pause: document.getElementById('pause')!.textContent.trim(),
+          icon: document.getElementById('pause')!.classList.contains('paused') ? 'goes on' : 'stops',
+          news: news()
+        },
+        {sound, text, sentence: text === 'on', pause, icon: pause === 'Пауза' ? 'stops' : 'goes on', news: announcements[told]}
+      )
+      assert.equal(document.getElementById('where')!.textContent, `${now.show.spread ? page + 1 : 1} из 4`)
+      if (sound !== 'gone') assert.equal(voice.silent, sound === 'off')
+      if (text !== 'gone') assert.equal(now.theatre.reading, text === 'on')
+    })
+  }
 
 test('the focus gets lost: it follows the tale from the cover to the end and back to the first page', async () => {
   const stage = raise()
@@ -106,19 +239,6 @@ for (const name of ['Звук', 'Текст'])
     assert.equal(queryByRole(screen, 'button', {name}), null)
   })
 
-test('the reader cannot turn the voice off: «Звук» turns the sound off and the text on while the tale goes on, and a second press brings the sound back', async () => {
-  const stage = raise()
-  await readAt(stage, middle)
-  fireEvent.click(button('Звук'))
-  await nextFrame()
-  assert.deepEqual(
-    {silent: voice.silent, sound: isPressed('Звук'), text: isPressed('Текст'), sentence: sentenceShown(), tale: stateOf(stage.show)},
-    {silent: true, sound: false, text: true, sentence: true, tale: 'playing'}
-  )
-  fireEvent.click(button('Звук'))
-  assert.deepEqual({silent: voice.silent, sound: isPressed('Звук'), text: isPressed('Текст')}, {silent: false, sound: true, text: true})
-})
-
 test('the text on the screen differs from the voice: the last sentence stays while a page turns, until the next page speaks, and goes with the end', async () => {
   const shown = async (): Promise<string | null> => {
     await nextFrame()
@@ -143,29 +263,6 @@ test('the text on the screen differs from the voice: the last sentence stays whi
   assert.equal(await shown(), null)
 })
 
-test('the reader cannot turn the voice off: a book that is opened again starts with the sound on', async () => {
-  const stage = raise()
-  await readAt(stage, middle)
-  fireEvent.click(button('Звук'))
-  player.lower()
-  const again = raise()
-  await readAt(again, 0)
-  await nextFrame()
-  assert.deepEqual(
-    {silent: voice.silent, sound: isPressed('Звук'), sentence: sentenceShown()},
-    {silent: false, sound: true, sentence: true}
-  )
-})
-
-test('a button does something else: «Звук» that brings the sound back leaves the text as the reader set it', async () => {
-  const stage = raise()
-  await readAt(stage, middle)
-  fireEvent.click(button('Звук'))
-  fireEvent.click(button('Текст'))
-  fireEvent.click(button('Звук'))
-  assert.deepEqual({sound: isPressed('Звук'), text: isPressed('Текст')}, {sound: true, text: false})
-})
-
 test('a tale without a voice stops: a tale that lost its voice on the last page comes to its end', async () => {
   const stage = raise()
   await readAt(stage, last)
@@ -185,52 +282,12 @@ test('a screen reader does not know where it is: the dialog has the name of the 
   assert.equal(document.getElementById('where')!.textContent, '2 из 4')
 })
 
-test('a screen reader does not know where it is: a page that the reader turns is announced, a page that the tale turns is not', async () => {
-  const stage = raise()
-  void stage.show.open(false)
-  await stage.until('playing')
-  assert.equal(news(), '')
-  fireEvent.click(button('Дальше'))
-  await stage.until('playing')
-  assert.equal(news(), 'Страница 2 из 4')
-  stage.voice.second = 40
-  await stage.until('turning')
-  await stage.until('playing')
-  assert.equal(document.getElementById('where')!.textContent, '3 из 4')
-  assert.equal(news(), 'Страница 2 из 4')
-})
-
 test('a screen reader does not know where it is: a turn back on the first page announces nothing', async () => {
   const stage = raise()
   void stage.show.open(false)
   await stage.until('playing')
   fireEvent.keyDown(getByRole(screen, 'dialog'), {key: 'ArrowLeft'})
   fireEvent.click(button('Пауза'))
-  assert.equal(news(), '')
-})
-
-test('a screen reader does not know where it is: a second press while a page turns leaves its announcement, and a book closed while it turns announces no page when it opens again', async () => {
-  const stage = raise()
-  await readAt(stage, middle)
-  fireEvent.click(button('Дальше'))
-  fireEvent.keyDown(getByRole(screen, 'dialog'), {key: 'ArrowRight'})
-  await stage.until('playing')
-  assert.equal(news(), `Страница ${middle + 2} из ${last + 1}`)
-  fireEvent.click(button('Дальше'))
-  player.lower()
-  const again = raise()
-  void again.show.open(false)
-  await again.until('playing')
-  assert.equal(news(), '')
-})
-
-test('a screen reader does not know where it is: a tale that is told again announces no page', async () => {
-  const stage = raise()
-  await readAt(stage, last)
-  fireEvent.click(button('Дальше'))
-  await stage.until('ended')
-  fireEvent.click(button('Ещё раз'))
-  await stage.until('playing')
   assert.equal(news(), '')
 })
 
@@ -271,7 +328,7 @@ test('a button promises what it does not do: the pause says what the next press 
   await stage.until('playing')
   assert.equal(stage.voice.sounding, true)
   stage.voice.pauseFromOutside()
-  await stage.until('paused')
+  await stage.until('pausedInVoice')
   assert.ok(button('Слушать'))
   stage.voice.playFromOutside()
   await stage.until('playing')
@@ -280,16 +337,6 @@ test('a button promises what it does not do: the pause says what the next press 
   await stage.until('silent')
   fireEvent.click(button('Пауза'))
   assert.ok(button('Продолжить'))
-})
-
-test('a button promises what it does not do: a paused tale without sound says «Продолжить», and «Слушать» when the sound comes back', async () => {
-  const stage = raise()
-  await readAt(stage, middle)
-  fireEvent.click(button('Звук'))
-  fireEvent.click(button('Пауза'))
-  assert.ok(button('Продолжить'))
-  fireEvent.click(button('Звук'))
-  assert.ok(button('Слушать'))
 })
 
 test('a button promises what it does not do: a tale whose recording did not load has no «Звук» until a page plays the recording, also with the sound off', async () => {
@@ -306,24 +353,6 @@ test('a button promises what it does not do: a tale whose recording did not load
   assert.equal(queryByRole(screen, 'button', {name: 'Звук'}), null)
   await stage.until('playing')
   assert.equal(isPressed('Звук'), false)
-})
-
-test('a tale without a voice says nothing: its text comes on by itself, once', async () => {
-  const stage = raise()
-  await readAt(stage, middle)
-  await nextFrame()
-  assert.equal(document.getElementById('sentence')!.hidden, true)
-  stage.voice.fail()
-  await stage.until('silent')
-  await nextFrame()
-  assert.equal(news(), 'Голос не загрузился. Сказка идёт с текстом на экране.')
-  assert.equal(document.getElementById('sentence')!.textContent, 'Мышь вышла.')
-  assert.equal(document.getElementById('sentence')!.hidden, false)
-  fireEvent.click(button('Текст'))
-  stage.show.togglePause()
-  await nextFrame()
-  assert.equal(button('Текст').getAttribute('aria-pressed'), 'false')
-  assert.equal(document.getElementById('sentence')!.hidden, true)
 })
 
 test('the credits are wrong: the end names who made the tale', async () => {

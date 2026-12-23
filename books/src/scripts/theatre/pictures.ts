@@ -76,6 +76,7 @@ export class Pictures {
     if (!response.ok || !response.body) throw new Error(`The pictures of the tale did not load: ${response.status}`)
     for await (const {entry, bytes} of readPack(partsOf(response.body))) {
       const bitmap = await createImageBitmap(new Blob([bytes], {type: 'image/webp'}), {imageOrientation: 'flipY', premultiplyAlpha: 'none'})
+      this.#loading.signal.throwIfAborted()
       const texture = new Texture(bitmap)
       texture.colorSpace = SRGBColorSpace
       texture.anisotropy = 4

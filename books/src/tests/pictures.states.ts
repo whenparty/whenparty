@@ -1,4 +1,4 @@
-export type State = 'missing' | 'coming' | 'here'
+export type State = 'missing' | 'coming' | 'here' | 'stopped'
 export type Event = 'ask' | 'packArrives' | 'packBreaks' | 'stop'
 
 type Outcome = {readonly requests: number; readonly errors: number; readonly here: boolean; readonly cutOff: boolean}
@@ -26,5 +26,11 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     packArrives: nothingAsked,
     packBreaks: nothingAsked,
     stop: leads({requests: 0, errors: 0, here: true, cutOff: false})
+  },
+  stopped: {
+    ask: leads({requests: 0, errors: 0, here: false, cutOff: false}),
+    packArrives: nothingAsked,
+    packBreaks: nothingAsked,
+    stop: leads({requests: 0, errors: 0, here: false, cutOff: false})
   }
 }

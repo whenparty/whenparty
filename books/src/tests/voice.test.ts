@@ -1,135 +1,158 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {RecordedVoice} from '../scripts/theatre/voice.ts'
+import type {RecordedVoice} from '../scripts/theatre/voice.ts'
+import {answered, type FakeAudio, newVoice} from './recording.ts'
+import {type Event, length, pageStart, reached, type State, table} from './voice.states.ts'
 
-class FakeAudio {
-  src = ''
-  currentTime = 0
-  paused = true
-  heard = false
-  began = 0
-  readyState = 4
-  ended = false
-  error: object | null = null
-  #muted = false
-  readonly #listeners = new Map<string, () => void>()
+type Recording = {audio: FakeAudio; voice: RecordedVoice}
 
-  get muted(): boolean {
-    return this.#muted
-  }
+const url = '/voice/tale.mp3'
+const start = ({voice}: Recording, second: number): void => void voice.play(second).catch(() => {})
 
-  set muted(muted: boolean) {
-    this.#muted = muted
-    this.heard ||= !muted && !this.paused
-  }
-
-  addEventListener(event: string, listener: () => void): void {
-    this.#listeners.set(event, listener)
-  }
-
-  getAttribute(name: string): string | null {
-    return name === 'src' && this.src ? this.src : null
-  }
-
-  load(): void {
-    this.error = null
-    this.currentTime = 0
-  }
-
-  async play(): Promise<void> {
-    if (this.error) throw new Error('the file did not load')
-    this.paused = false
-    this.#listeners.get('play')?.()
-    if (this.paused) throw Object.assign(new Error('a pause broke the play off'), {name: 'AbortError'})
-    this.began++
-    this.heard ||= !this.muted
-  }
-
-  pause(): void {
-    this.paused = true
+const reach: {readonly [S in State]: (recording: Recording) => Promise<void> | void} = {
+  empty: ({audio}) => void (audio.readyState = 0),
+  prepared: ({audio, voice}) => {
+    audio.readyState = 0
+    voice.prepare(url)
+  },
+  stopped: async recording => {
+    await reach.sounding(recording)
+    recording.voice.stop()
+  },
+  starting: async recording => {
+    await reach.stopped(recording)
+    recording.audio.readyState = 1
+    start(recording, pageStart)
+  },
+  sounding: async recording => {
+    const {audio, voice} = recording
+    voice.prepare(url)
+    await answered()
+    start(recording, pageStart)
+    await answered()
+    audio.sound(reached - pageStart)
+  },
+  paused: async recording => {
+    await reach.sounding(recording)
+    recording.voice.pause()
+  },
+  playedInPause: async recording => {
+    await reach.paused(recording)
+    happen.playedOutside(recording)
+  },
+  held: async recording => {
+    await reach.sounding(recording)
+    recording.voice.hold()
+  },
+  ended: async recording => {
+    await reach.sounding(recording)
+    recording.audio.sound(length)
+  },
+  broken: async recording => {
+    await reach.sounding(recording)
+    recording.audio.breakDown()
+    recording.voice.stop()
   }
 }
 
-const newVoice = (): {audio: FakeAudio; voice: RecordedVoice} => {
-  const audio = new FakeAudio()
-  return {audio, voice: new RecordedVoice(audio as unknown as HTMLAudioElement)}
+const happen: {readonly [E in Event]: (recording: Recording) => void} = {
+  prepare: ({voice}) => voice.prepare(url),
+  play: recording => start(recording, pageStart),
+  resume: ({voice}) => void voice.resume(),
+  pause: ({voice}) => voice.pause(),
+  hold: ({voice}) => voice.hold(),
+  stop: ({voice}) => voice.stop(),
+  toggleSound: ({voice}) => void (voice.silent = !voice.silent),
+  recordingArrives: ({audio}) => audio.arrive(),
+  browserRefuses: ({audio}) => audio.refuse(),
+  recordingFails: ({audio}) => audio.breakDown(),
+  recordingEnds: ({audio}) => audio.sound(length),
+  playedOutside: ({audio}) => void audio.play().catch(() => {}),
+  pausedOutside: ({audio}) => audio.pause()
 }
-const answered = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
 
-test('the voice sounds before the first page: the press only gets the leave to play, without a sound', async () => {
-  const {audio, voice} = newVoice()
-  voice.prepare('/voice/tale.mp3')
-  assert.equal(audio.src, '/voice/tale.mp3')
-  await answered()
-  assert.deepEqual({paused: audio.paused, heard: audio.heard, began: audio.began}, {paused: true, heard: false, began: 1})
-})
+for (const [state, row] of Object.entries(table) as [State, (typeof table)[State]][])
+  for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
+    if ('impossible' in cell) continue
+    for (const silent of [false, true])
+      test(`${cell.risk}: ${event} when the voice is ${state} and «Звук» is ${silent ? 'off' : 'on'}`, async () => {
+        const recording = newVoice()
+        const {audio, voice} = recording
+        voice.silent = silent
+        await reach[state](recording)
+        await answered()
+        audio.heard = false
+        happen[event](recording)
+        await answered()
+        const {heardWithSound, ...outcome} = cell.outcome
+        const {second, calledOn, ended, failed} = voice
+        assert.equal(voice.silent, silent !== (event === 'toggleSound'))
+        assert.deepEqual(
+          {plays: !audio.paused, heard: audio.heard || audio.isHeard, second, calledOn, ended, failed},
+          {...outcome, heard: heardWithSound && !voice.silent}
+        )
+      })
+  }
 
-test('the voice sounds before the first page: a tale opened again only gets the leave to play too', async () => {
+test('the voice sounds before the first page: the press asks for the recording of its tale once', async () => {
   const {audio, voice} = newVoice()
-  await voice.play(0)
-  voice.pause()
-  voice.prepare('/voice/tale.mp3')
+  voice.prepare(url)
+  assert.deepEqual({src: audio.src, muted: audio.muted}, {src: url, muted: true})
   await answered()
-  assert.equal(audio.paused, true)
-})
-
-test('the voice sounds before the first page: the sound that the reader turns on while the book opens is not heard until the page starts', async () => {
-  const {audio, voice} = newVoice()
-  voice.silent = true
-  voice.prepare('/voice/tale.mp3')
-  voice.silent = false
-  await answered()
-  assert.deepEqual({paused: audio.paused, heard: audio.heard}, {paused: true, heard: false})
+  assert.equal(audio.asked, 1)
   await voice.play(0)
   assert.equal(audio.heard, true)
 })
 
-test('the reader cannot turn the voice off: the recording plays on without sound, and the sound comes back at once', async () => {
-  const {audio, voice} = newVoice()
-  await voice.play(0)
+test('the voice sounds before the first page: the sound that the reader turns on while the book opens is not heard until the page starts', async () => {
+  const recording = newVoice()
+  const {audio, voice} = recording
   voice.silent = true
-  assert.deepEqual(
-    {silent: voice.silent, muted: audio.muted, paused: audio.paused, sounding: voice.sounding},
-    {silent: true, muted: true, paused: false, sounding: true}
-  )
+  reach.prepared(recording)
   voice.silent = false
-  assert.deepEqual({silent: voice.silent, muted: audio.muted, paused: audio.paused}, {silent: false, muted: false, paused: false})
-})
-
-test('the reader cannot turn the voice off: the next page starts without sound', async () => {
-  const {audio, voice} = newVoice()
+  audio.arrive()
+  await answered()
+  void audio.play().catch(() => {})
+  await answered()
+  assert.equal(audio.heard, false)
   await voice.play(0)
-  voice.silent = true
-  voice.stop()
-  await voice.play(20)
-  assert.deepEqual({muted: audio.muted, paused: audio.paused}, {muted: true, paused: false})
+  assert.equal(audio.heard, true)
 })
 
 test('the reader cannot turn the voice off: a paused tale that the reader silences goes on without sound when it is played from outside the page', async () => {
-  const {audio, voice} = newVoice()
-  await voice.play(0)
-  voice.pause()
+  const recording = newVoice()
+  const {audio, voice} = recording
+  await reach.paused(recording)
   voice.silent = true
   audio.heard = false
   await audio.play()
   assert.deepEqual({paused: audio.paused, heard: audio.heard}, {paused: false, heard: false})
 })
 
-test('the tale stays silent: a page that comes before the leave to play keeps its voice', async () => {
-  const {audio, voice} = newVoice()
-  voice.prepare('/voice/tale.mp3')
-  void voice.play(0)
+test('the tale gets stuck: a voice that has reached its end is not taken for one that was paused outside, and a press then is no play', async () => {
+  const recording = newVoice()
+  const {audio, voice} = recording
+  await reach.sounding(recording)
+  audio.sound(length)
+  assert.equal(voice.ended, true)
+  voice.pause()
   await answered()
-  assert.deepEqual({paused: audio.paused, heard: audio.heard}, {paused: false, heard: true})
+  assert.equal(voice.calledOn, false)
 })
 
-test('the voice starts in the middle: a tale opened again starts from its beginning', async () => {
-  const {audio, voice} = newVoice()
-  voice.prepare('/voice/tale.mp3')
-  audio.currentTime = 40
-  voice.prepare('/voice/tale.mp3')
-  assert.equal(audio.currentTime, 0)
-})
+for (const {from, outcome} of [
+  {from: length - 0.1, outcome: 'sounds'},
+  {from: length, outcome: 'RangeError'}
+])
+  test(`the tale starts again from its first words: a page at second ${from} of a recording of ${length} s: ${outcome}`, async () => {
+    const recording = newVoice()
+    await reach.stopped(recording)
+    const answer = await recording.voice.play(from).then(
+      () => 'sounds',
+      (error: Error) => error.name
+    )
+    assert.equal(answer, outcome)
+  })
 
 for (const {at, from, second, why} of [
   {at: 20.1, from: 20, second: 20.1, why: 'a tenth of a second away, it reads on without a break'},
@@ -143,14 +166,6 @@ for (const {at, from, second, why} of [
     assert.equal(voice.second, second)
   })
 
-test('the tale stays silent: a voice that did not load is asked for again at the next page', async () => {
-  const {audio, voice} = newVoice()
-  audio.error = {code: 2}
-  assert.equal(voice.failed, true)
-  await voice.play(20)
-  assert.deepEqual({failed: voice.failed, sounding: voice.sounding, second: voice.second}, {failed: false, sounding: true, second: 20})
-})
-
 for (const {paused, readyState, sounding} of [
   {paused: false, readyState: 3, sounding: true},
   {paused: false, readyState: 2, sounding: false},
@@ -160,30 +175,4 @@ for (const {paused, readyState, sounding} of [
     const {audio, voice} = newVoice()
     Object.assign(audio, {paused, readyState})
     assert.deepEqual({sounding: voice.sounding, paused: voice.paused}, {sounding, paused})
-  })
-
-test('the voice goes on after the pause', async () => {
-  const {audio, voice} = newVoice()
-  await voice.play(0)
-  voice.pause()
-  assert.equal(audio.paused, true)
-})
-
-for (const {after, rests, paused} of [
-  {after: 'before the first page', rests: [], paused: true},
-  {after: 'after the tale stopped its voice', rests: ['stop'], paused: true},
-  {after: 'after the reader paused the page', rests: ['pause'], paused: false},
-  {after: 'after the tale stopped a voice that the reader had paused', rests: ['pause', 'stop'], paused: true}
-] as const)
-  test(`the voice sounds when the tale did not ask for it: something outside the page plays it ${after}`, async () => {
-    const {audio, voice} = newVoice()
-    voice.prepare('/voice/tale.mp3')
-    await answered()
-    for (const rest of rests) {
-      await voice.play(0)
-      voice[rest]()
-      assert.equal(audio.paused, true)
-    }
-    await audio.play().catch(() => {})
-    assert.equal(audio.paused, paused)
   })
