@@ -97,9 +97,7 @@ test('a click releases the balloon and opens its link by the end of the takeoff'
   await expect(page).toHaveURL(games)
 })
 
-test('Tab goes through the balloons in their order to the email link, and Enter on the books balloon opens the books', async ({
-  page
-}) => {
+test('Tab goes through the balloons in their order to the email link, and Enter on the books balloon opens the books', async ({page}) => {
   await page.emulateMedia({reducedMotion: 'reduce'})
   await page.goto('/')
   for (const name of ['Games', 'Blog', 'Books', 'whenparty@nii.au']) {
