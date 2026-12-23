@@ -109,7 +109,7 @@
 }
 
 #where {
-  min-width: 72px;
+  min-width: 80px;
   padding: 4px 8px;
   color: var(--ink);
   background: #1b1d20e0;
@@ -118,18 +118,51 @@
   text-align: center;
 }
 
+#pause svg {
+  display: none;
+  width: 20px;
+  fill: currentColor;
+}
+
+#pause.paused .stops,
+#pause:not(.paused) .goes-on {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  #pause {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  #pause svg {
+    display: block;
+  }
+
+  #pause-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 380px) {
   #bar {
     gap: 4px;
     padding-inline: 6px;
   }
 
-  :is(#back, #toggles button, #bar button) {
+  :is(#back, #toggles button, #previous, #next) {
     padding-inline: 10px;
   }
 
   #where {
-    min-width: 64px;
+    min-width: 72px;
     padding-inline: 4px;
   }
 }

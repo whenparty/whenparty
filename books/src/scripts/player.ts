@@ -15,6 +15,7 @@ const bar = element('bar')
 const previous = element<HTMLButtonElement>('previous')
 const next = element<HTMLButtonElement>('next')
 const pause = element<HTMLButtonElement>('pause')
+const pauseName = element('pause-name')
 const again = element<HTMLButtonElement>('again')
 const where = element('where')
 const news = element('news')
@@ -73,7 +74,8 @@ export class Player {
     this.#voiceLost = show.isSilent || (this.#voiceLost && spread?.voice !== 'sounding')
     const page = spread?.index ?? 0
     const live = state === 'telling'
-    pause.textContent = !paused ? 'Пауза' : show.isSilent || this.#voice.silent ? 'Продолжить' : 'Слушать'
+    pause.classList.toggle('paused', paused)
+    pauseName.textContent = !paused ? 'Пауза' : show.isSilent || this.#voice.silent ? 'Продолжить' : 'Слушать'
     where.textContent = `${page + 1} из ${show.spreadCount}`
     pause.ariaDisabled = String(!live)
     next.ariaDisabled = String(!live)

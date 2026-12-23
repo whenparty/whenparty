@@ -195,6 +195,34 @@ test('a narrow screen hides a part of the page: the open book with its text', as
     expect(overlap(boxes.get('Звук')!, boxes.get(beside)!), `«Звук» lies on «${beside}»`).toBe(false)
 })
 
+test('the open book jumps: its buttons keep their places on a phone when the tale pauses, and the icon of the button shows what a press does', async ({
+  page
+}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.setViewportSize({width: 320, height: 640})
+  await page.goto('/andrew/')
+  await book(page).click()
+  await onPage(page, 1)
+  const places = () =>
+    page.locator('#bar').evaluate(bar => [...bar.children].map(part => (({x, y, width}) => ({x, y, width}))(part.getBoundingClientRect())))
+  const icon = page.locator('#pause path:visible')
+  for (const width of [320, 390]) {
+    await page.setViewportSize({width, height: 640})
+    const playing = await places()
+    await expect.soft(icon).toHaveClass('stops', {timeout: 1000})
+    await page.getByRole('button', {name: 'Пауза'}).click()
+    await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
+    expect.soft(await places(), `«Слушать» at ${width} px`).toEqual(playing)
+    await expect.soft(icon).toHaveClass('goes-on', {timeout: 1000})
+    await page.getByRole('button', {name: 'Звук'}).click()
+    await expect(page.getByRole('button', {name: 'Продолжить'})).toBeVisible()
+    expect.soft(await places(), `«Продолжить» at ${width} px`).toEqual(playing)
+    await page.getByRole('button', {name: 'Звук'}).click()
+    await page.getByRole('button', {name: 'Слушать'}).click()
+    await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
+  }
+})
+
 test('the text on the screen differs from the voice: the panel does not go blank while a page turns', async ({page}) => {
   await page.goto('/andrew/')
   await book(page).click()
