@@ -4,6 +4,7 @@ import type {SpreadPlan} from './timeline.ts'
 const longestStep = 0.05
 const driftToJump = 0.3
 const voiceOverrun = 1
+const voiceMovedBack = 0.5
 const lastBreath = 0.4
 const breath = 0.05
 const flightBeforeOpening = 0.8
@@ -198,6 +199,11 @@ export class Show {
     this.#listener.changed()
   }
 
+  #startPage(spread: RaisedSpread, plan: SpreadPlan): void {
+    spread.voice = 'starting'
+    void this.#start(this.#voice.play(plan.from))
+  }
+
   async #start(starting: Promise<void>): Promise<void> {
     const spread = this.spread!
     this.#starting = starting
@@ -230,8 +236,7 @@ export class Show {
     if (spread.voice === 'waiting') {
       spread.second = Math.min(plan.lead, spread.second + seconds)
       if (spread.second < plan.lead || this.state !== 'telling') return
-      spread.voice = 'starting'
-      void this.#start(this.#voice.play(plan.from))
+      this.#startPage(spread, plan)
     } else if (spread.voice === 'silent') {
       spread.second += seconds
       if (spread.second > plan.lead + plan.to - plan.from) this.#goOn(false)
@@ -256,6 +261,8 @@ export class Show {
       return
     }
     if (this.#voice.paused) return this.#pause(true)
+    const comesFrom = this.#plan[spread.index - 1]?.turn ?? plan.from
+    if (heard < comesFrom - voiceMovedBack) return this.#startPage(spread, plan)
     if (!this.#voice.sounding) return
     spread.second += seconds
     const drift = plan.lead + heard - plan.from - spread.second

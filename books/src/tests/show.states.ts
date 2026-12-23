@@ -34,6 +34,7 @@ export type Event =
   | 'voicePassesTurn'
   | 'voiceRanAhead'
   | 'voiceEndsTale'
+  | 'voiceIsMovedBack'
   | 'voiceIsPausedOutside'
   | 'voiceIsPlayedOutside'
 
@@ -93,7 +94,7 @@ const standsStill = {
 
 const survives = (state: State, later: State, page: Outcome['page'], voice?: Outcome['voice']) => {
   const cell = {...ignored(state, later, page, voice), risk: 'the tale gets stuck'} as const
-  return {voiceFails: cell, voiceLosesNetwork: cell} as const
+  return {voiceFails: cell, voiceLosesNetwork: cell, voiceIsMovedBack: cell} as const
 }
 
 const lostBefore = (state: State, later: State, page: Outcome['page'], voice?: Outcome['voice']) => ({
@@ -144,6 +145,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     voiceIsBlocked: outcomeOf('the tale gets stuck', 'pausedInVoice', 'pausedInVoice', 'same', 'is quiet'),
     voiceFails: goesSilent(),
     voiceLosesNetwork: goesSilent(),
+    voiceIsMovedBack: outcomeOf('the voice and the page part', 'starting', 'playing', 'same', 'sounds'),
     voiceIsPausedOutside: pauses('pausedInVoice'),
     voiceIsPlayedOutside: alreadyPlays
   },
@@ -155,6 +157,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     voiceIsBlocked: alreadyStarted,
     voiceFails: goesSilent(),
     voiceLosesNetwork: goesSilent(),
+    voiceIsMovedBack: outcomeOf('the voice and the page part', 'playing', 'playing', 'same', 'sounds'),
     voiceBreaksOff: goesSilent(),
     voiceEndsPage: outcomeOf('the voice and the page part', 'turning', 'playing', 'next', 'sounds'),
     voicePassesTurn: outcomeOf('the voice and the page part', 'turningWithVoice', 'playing', 'next', 'sounds'),
@@ -176,6 +179,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     ...telling,
     ...standsStill,
     ...ignoredWhileTelling('silent', 'silent', 'same'),
+    voiceIsMovedBack: ignored('silent', 'silent', 'same'),
     togglePause: pauses('pausedWithoutVoice'),
     voiceFails: alreadyLost,
     voiceLosesNetwork: alreadyLost,
@@ -207,6 +211,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     ...telling,
     ...standsStill,
     ...ignoredWhileTelling('pausedWithoutVoice', 'pausedWithoutVoice', 'same'),
+    voiceIsMovedBack: ignored('pausedWithoutVoice', 'pausedWithoutVoice', 'same'),
     togglePause: outcomeOf('a press is lost', 'silent', 'silent', 'same', 'is quiet'),
     voiceFails: alreadyLost,
     voiceLosesNetwork: alreadyLost,
@@ -228,6 +233,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     voiceBreaksOff: {risk: 'the tale gets stuck', outcome: {next: 'turning', later: 'silent', page: 'next', voice: 'is quiet'}},
     voiceEndsPage: outcomeOf('the voice and the page part', 'turningWithVoice', 'playing', 'last', 'sounds'),
     voicePassesTurn: nextTurn,
+    voiceIsMovedBack: outcomeOf('the voice and the page part', 'turningWithVoice', 'playing', 'next', 'sounds'),
     voiceRanAhead: outcomeOf('the voice and the page part', 'turningWithVoice', 'playing', 'last', 'sounds'),
     voiceEndsTale: outcomeOf('the tale gets stuck', 'turning', 'ended', 'none', 'is quiet'),
     voiceIsPausedOutside: outcomeOf('a press is lost', 'turning', 'pausedInVoice', 'next', 'is quiet', 'is quiet'),

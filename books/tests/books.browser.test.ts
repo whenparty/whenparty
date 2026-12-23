@@ -24,6 +24,8 @@ test('a reader without a mouse gets stuck: the way from the front page to the en
     await onPage(page, number)
   }
   await sounds(page)
+  await page.evaluate(() => (window.voice!.currentTime = 10))
+  await expect.poll(() => page.evaluate(() => window.voice!.currentTime), 'a voice moved back returns to its page').toBeGreaterThan(500)
   await page.evaluate(() => (window.voice!.currentTime = window.voice!.duration - 0.5))
   await expect(page.getByRole('button', {name: 'Ещё раз'})).toBeFocused()
   await expect(page.getByText('Текст дописал Claude Opus 5.6')).toBeVisible()
