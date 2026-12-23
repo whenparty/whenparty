@@ -15,6 +15,8 @@
   --denim-wash: light-dark(#c9d8ea, #2e4560);
   --sage: light-dark(#a0b78f, #6a8259);
   --sage-wash: light-dark(#d3dfc8, #3c4a35);
+  --honey: light-dark(#d3a03f, #856328);
+  --honey-wash: light-dark(#f0dcae, #594520);
   --shine: light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.2));
   --focus: light-dark(#2d5a85, #9dbfe3);
   --font-sans: 'Golos Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -204,10 +206,16 @@ h1 {
   --inflate-delay: 0.65s;
   --bob: 6s;
 }
-.balloon-soon {
-  --lean: 5deg;
+.balloon-books {
+  --wash: var(--honey-wash);
+  --strong: var(--honey);
   --inflate-delay: 0.75s;
   --bob: 6.5s;
+}
+.balloon-soon {
+  --lean: 5deg;
+  --inflate-delay: 0.85s;
+  --bob: 7s;
 }
 
 .balloon-float {
@@ -376,6 +384,9 @@ a.balloon-float:focus-visible .balloon-outline {
   .balloon:nth-child(even) .string-long {
     display: inline;
   }
+  .balloon-soon {
+    flex-grow: 0.6;
+  }
   .contact {
     margin-top: var(--space-8);
   }
@@ -385,6 +396,12 @@ a.balloon-float:focus-visible .balloon-outline {
     top: calc(var(--rope-y) - 8px);
     width: calc(100% - 12px);
     height: 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .balloon {
+    --size: 0.6;
   }
 }
 

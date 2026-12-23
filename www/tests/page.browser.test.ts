@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url'
 
 const html = fileURLToPath(new URL('../html/', import.meta.url))
 const games = 'https://games.when.party/'
+const books = 'https://books.when.party/'
 const framesMs = [130, 250, 400, 550, 700]
 
 const test = base.extend({
@@ -12,6 +13,7 @@ const test = base.extend({
       return route.fulfill({path: html + (pathname === '/' ? 'index.html' : pathname.slice(1))})
     })
     await context.route(games, route => route.fulfill({body: 'games'}))
+    await context.route(books, route => route.fulfill({body: 'books'}))
     await use(context)
   }
 })
@@ -93,6 +95,18 @@ test('a click releases the balloon and opens its link by the end of the takeoff'
     .evaluate(float => Number(float.getAnimations()[0]!.effect!.getTiming().duration))
   await page.clock.runFor(takeoffMs)
   await expect(page).toHaveURL(games)
+})
+
+test('Tab goes through the balloons in their order to the email link, and Enter on the books balloon opens the books', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.goto('/')
+  for (const name of ['Games', 'Blog', 'Books', 'whenparty@nii.au']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', {name, exact: true})).toBeFocused()
+  }
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(books)
 })
 
 test('during the takeoff Tab reaches no other link and no further click releases a balloon or opens a link', async ({page}) => {
