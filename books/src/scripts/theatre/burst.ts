@@ -19,6 +19,7 @@ import {
 } from 'three'
 import {clamp, mix} from './maths.ts'
 import {paper} from './paper.ts'
+import type {Show} from './show.ts'
 
 const rayCount = 9
 const sparkCount = 260
@@ -101,7 +102,7 @@ export class Burst {
     }
   }
 
-  tick(seconds: number, opened: number, glow: number): void {
+  tick(seconds: number, {state, opened, glow, flight}: Pick<Show, 'state' | 'opened' | 'glow' | 'flight'>): void {
     this.#clock += seconds
     this.#lamp.intensity = glow * 13
     this.#rays.forEach(({mesh, width, length}, index) => {
@@ -112,12 +113,12 @@ export class Burst {
       mesh.material.opacity = glow * 0.8
       mesh.material.color.setScalar(glow * 0.8)
     })
-    this.#age += seconds
+    this.#age = flight === 0 ? Infinity : this.#age + seconds
     this.#sparks.visible = this.#age < sparkSeconds
-    if (this.#sparks.visible) this.#fly(seconds)
+    if (this.#sparks.visible) this.#fly(seconds, state === 'closing' ? clamp(flight * 2) : 1)
   }
 
-  #fly(seconds: number): void {
+  #fly(seconds: number, share: number): void {
     const places = this.#places.array as Float32Array
     const speeds = this.#speeds
     for (let spark = 0; spark < sparkCount * 3; spark += 3) {
@@ -128,6 +129,6 @@ export class Burst {
       }
     }
     this.#places.needsUpdate = true
-    this.#sparks.material.size = sparkSize * clamp((sparkSeconds - this.#age) / 0.8)
+    this.#sparks.material.size = sparkSize * share * clamp((sparkSeconds - this.#age) / 0.8)
   }
 }

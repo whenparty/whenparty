@@ -56,6 +56,9 @@ export type Cell = {readonly risk: Risk; readonly outcome: Outcome} | {readonly 
 
 const notStarting = {impossible: 'no page asks for its voice in this state'} as const
 const notReading = {impossible: 'the recording does not move on in this state'} as const
+const silentStill = {
+  impossible: 'the show does not follow a recording that plays without sound to get leave, as in the table of the voice'
+} as const
 const alreadyQuiet = {impossible: 'the recording already stands still'} as const
 const alreadyStarted = {impossible: 'the voice of the page has already started'} as const
 const alreadyPlays = {impossible: 'the recording is already asked to play'} as const
@@ -126,7 +129,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
   opening: {
     ...ignoredPresses('opening', 'playing', 'first', 'sounds'),
     ...lostBefore('opening', 'playing', 'first', 'sounds'),
-    close: closesLater('opening'),
+    close: closes,
+    voiceIsPausedOutside: silentStill,
     voiceIsPlayedOutside: refuses('opening', 'playing', 'first', 'sounds')
   },
   waiting: {

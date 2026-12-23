@@ -140,7 +140,7 @@ export class Theatre {
   #warmUp(): void {
     const keepsShaders = this.#build(0, false)
     keepsShaders.place({second: 3, age: 3, fold: 0, wingsShut: 0})
-    this.#burst.tick(0, 1, 1)
+    this.#burst.tick(0, {state: 'opening', opened: 1, glow: 1, flight: 1})
     this.#book.pose(1, 1, null)
     this.#eye.look(this.show, undefined, new DOMRect(0, 0, 200, 200), {width: 300, height: 150}, 0)
     this.#renderer.render(this.#world, this.#eye.camera)
@@ -154,7 +154,7 @@ export class Theatre {
     if (show.spread) this.#scene?.place(show.spread)
     else this.#dropScene()
     this.#book.pose(show.opened, show.flight, show.turningSheet)
-    this.#burst.tick(seconds, show.opened, show.glow)
+    this.#burst.tick(seconds, show)
     const width = this.#host.clientWidth
     const height = this.#host.clientHeight
     if (width === 0 || height === 0) return

@@ -9,8 +9,8 @@ const longestStep = 0.05
 const lastSeconds = 3
 const perSecond = {sky: 26, litBook: 34, book: 2.4}
 const sharpestPixels = 2
-const litBook = '#page .book:is(:focus-visible, .lit)'
-const litOrUnderPointer = '#page .book:is(:hover, :focus-visible, .lit)'
+const litBook = '#page .book.lit'
+const litOrUnderPointer = '#page .book:is(:hover, .lit)'
 const hasPointer = matchMedia('(hover: hover)')
 
 const between = (low: number, high: number): number => low + Math.random() * (high - low)

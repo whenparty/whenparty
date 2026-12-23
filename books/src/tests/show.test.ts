@@ -280,6 +280,59 @@ test('the book jumps: every movement of a performance is smooth and ends where i
   await rest('shut')
 })
 
+const openAgain = async (stage: Stage): Promise<void> => {
+  await reach.ended(stage, last)
+  void stage.show.again()
+}
+
+const departures = [
+  {opening: 'the first time', opens: reach.opening, after: 0.1, shutWithin: 1.7},
+  {opening: 'the first time', opens: reach.opening, after: 0.5, shutWithin: 1.7},
+  {opening: 'the first time', opens: reach.opening, after: 1, shutWithin: 1.7},
+  {opening: 'the first time', opens: reach.opening, after: 1.6, shutWithin: 1.7},
+  {opening: 'the first time', opens: reach.opening, after: 2.6, shutWithin: 2.3},
+  {opening: 'once more after its end', opens: openAgain, after: 0.1, shutWithin: 1.7},
+  {opening: 'once more after its end', opens: openAgain, after: 1.7, shutWithin: 2.3}
+]
+
+for (const {opening, opens, after, shutWithin} of departures)
+  test(`a press is lost: a book that opens ${opening} turns back where it is when the reader leaves it after ${after} s`, async () => {
+    const stage = newStage()
+    const {show, voice, pass} = stage
+    await opens(stage, 0)
+    await pass(after)
+    assert.equal(stateOf(stage), 'opening')
+    const age = show.spread?.age ?? 0
+    show.close()
+    let before = lookOf(show)
+    let seconds = 0
+    for (; show.state !== 'shut'; seconds += frame) {
+      await pass(frame)
+      const now = lookOf(show)
+      for (const part of ['flight', 'opened', 'glow', 'afterword'] as const) {
+        assert.ok(now[part] <= before[part], `${part} grows from ${before[part]} to ${now[part]}`)
+        assert.ok(before[part] - now[part] <= longestJump, `${part} goes from ${before[part]} to ${now[part]}`)
+      }
+      assert.ok((show.spread?.age ?? age) <= age, 'no figure rises any more')
+      assert.equal(voice.sounding, false)
+      before = now
+    }
+    assert.deepEqual(lookOf(show), resting.shut)
+    assert.ok(seconds < shutWithin + frame / 2, `the shelf is back after ${seconds.toFixed(2)} s`)
+  })
+
+test('the book jumps: a book that is left while it flies is back on the shelf after 1.1 s, and opens again', async () => {
+  const {show, pass, until} = newStage()
+  void show.open(false)
+  await pass(0.1)
+  show.close()
+  await pass(1.1 + 2 * frame)
+  assert.equal(show.state, 'shut')
+  void show.open(false)
+  await until('playing')
+  assert.deepEqual({flight: show.flight, opened: show.opened, index: show.spread?.index}, {flight: 1, opened: 1, index: 0})
+})
+
 const strayings = [
   {voice: 'a little ahead', ahead: 0.25, afterFrame: 0.2},
   {voice: 'far ahead, as after a stall', ahead: 5, afterFrame: 0},

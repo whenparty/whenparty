@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Show} from '../scripts/theatre/show.ts'
+import type {RecordedVoice} from '../scripts/theatre/voice.ts'
 import {answered, type FakeAudio, newVoice} from './recording.ts'
 import {frame, last, pageSeconds, planOf} from './plan.ts'
 
-type Reading = {show: Show; audio: FakeAudio; pass: (seconds: number) => Promise<void>; until: (reached: () => boolean) => Promise<void>}
+type Reading = {
+  show: Show
+  audio: FakeAudio
+  voice: RecordedVoice
+  pass: (seconds: number) => Promise<void>
+  until: (reached: () => boolean) => Promise<void>
+}
 
 const newReading = (): Reading => {
   const {audio, voice} = newVoice()
@@ -18,6 +25,7 @@ const newReading = (): Reading => {
   return {
     show,
     audio,
+    voice,
     pass: async seconds => {
       for (let passed = 0; passed < seconds; passed += frame) await step()
     },
@@ -77,4 +85,23 @@ test('the voice sounds when the tale did not ask for it: a tale that lost its vo
   audio.loseNetwork()
   await until(() => show.isSilent)
   assert.equal(audio.paused, true)
+})
+
+test('the voice sounds when the tale did not ask for it: a book that turns back while its voice still loads keeps it quiet, and opens again with its first words', async () => {
+  const {show, audio, voice, pass, until} = newReading()
+  audio.readyState = 0
+  void show.open(false)
+  await pass(0.5)
+  show.close()
+  assert.equal(audio.paused, true)
+  await playFromOutside(audio)
+  assert.equal(audio.paused, true)
+  await until(() => show.state === 'shut')
+  voice.prepare('/voice/tale.mp3')
+  void show.open(false)
+  await pass(0.5)
+  audio.arrive()
+  assert.equal(audio.heard, false)
+  await until(() => show.spread?.voice === 'sounding')
+  assert.equal(Math.floor(audio.currentTime), 0)
 })
