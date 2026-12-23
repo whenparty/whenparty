@@ -144,6 +144,7 @@ export default function (eleventyConfig) {
 
   eleventyConfig.addGlobalData('siteUrl', 'https://blog.when.party')
   eleventyConfig.addPassthroughCopy('src/styles.css')
+  eleventyConfig.addPassthroughCopy('src/favicon.svg')
   eleventyConfig.addPassthroughCopy('src/podcast-cover.jpg')
   eleventyConfig.addWatchTarget(postsDir)
   eleventyConfig.on('eleventy.after', ({results}) => copyPostImages(results))
