@@ -223,7 +223,7 @@ test('the open book keeps moving after «Пауза»: only the shelf moves on, 
   await page.evaluate(() => window.voice!.pause())
   await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
   await expect.poll(movements).toBe(0)
-  await page.evaluate(() => window.voice!.play())
+  await page.evaluate(() => void window.voice!.play().catch(() => {}))
   await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
   await expect.poll(movements).toBeGreaterThan(0)
   await page.getByRole('button', {name: 'На полку'}).click()
