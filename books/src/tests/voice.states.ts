@@ -1,5 +1,4 @@
-export type State =
-  'empty' | 'gettingLeave' | 'stopped' | 'starting' | 'sounding' | 'paused' | 'playedInPause' | 'held' | 'ended' | 'broken'
+export type State = 'empty' | 'prepared' | 'stopped' | 'starting' | 'sounding' | 'paused' | 'playedInPause' | 'held' | 'ended' | 'broken'
 
 export type Event =
   | 'prepare'
@@ -67,7 +66,7 @@ const toggles = (outcome: Outcome) => leads('the reader cannot turn the voice of
 
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
   empty: {
-    prepare: early({...loading, second: 0}),
+    prepare: early({...quiet, second: 0}),
     play: pressFirst,
     resume: pressFirst,
     pause: pressFirst,
@@ -81,19 +80,19 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     playedOutside: unasked({...quiet, second: 0}),
     pausedOutside: unasked({...quiet, second: 0})
   },
-  gettingLeave: {
-    prepare: early({...loading, second: 0}),
+  prepared: {
+    prepare: early({...quiet, second: 0}),
     play: speaks({...loading, second: pageStart}),
     resume: onlyAfterPause,
     pause: onlyOutsidePage,
     hold: pauses({...quiet, second: 0}),
     stop: unasked({...quiet, second: 0}),
-    toggleSound: early({...loading, second: 0}),
+    toggleSound: early({...quiet, second: 0}),
     recordingArrives: early({...quiet, second: 0}),
-    browserRefuses: early({...quiet, second: 0}),
+    browserRefuses: noPlayAsked,
     recordingFails: early({...lost, second: 0}),
     recordingEnds: standsStill,
-    playedOutside: alreadyPlays,
+    playedOutside: early({...quiet, second: 0}),
     pausedOutside: early({...quiet, second: 0})
   },
   stopped: {

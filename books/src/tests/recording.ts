@@ -7,10 +7,11 @@ export class FakeAudio {
   src = ''
   paused = true
   heard = false
-  began = 0
+  asked = 0
   readyState = enoughData
   error: object | null = null
   length = 80
+  #begun = false
   #muted = false
   #second = 0
   #waiting: {start: () => void; break: (error: Error) => void}[] = []
@@ -60,6 +61,7 @@ export class FakeAudio {
   }
 
   async play(): Promise<void> {
+    this.asked++
     if (this.error) throw named('NotSupportedError')
     if (this.ended) this.#second = 0
     this.paused = false
@@ -69,11 +71,12 @@ export class FakeAudio {
       if (this.readyState >= enoughData) this.arrive()
     })
     await new Promise<void>((start, reject) => this.#waiting.push({start, break: reject}))
-    this.began++
+    this.#begun = true
     this.heard ||= !this.muted
   }
 
   pause(): void {
+    if (!this.paused && this.#begun && this.#muted && this.asked === 1) return this.#breakAsSafari()
     this.paused = true
     this.#breakOff('AbortError')
   }
@@ -103,6 +106,13 @@ export class FakeAudio {
     this.currentTime = this.#second + seconds
     if (!this.ended) return
     this.paused = true
+    setImmediate(() => this.#listeners.get('ended')?.())
+  }
+
+  #breakAsSafari(): void {
+    this.paused = true
+    this.length = 0
+    this.#second = 0
     setImmediate(() => this.#listeners.get('ended')?.())
   }
 

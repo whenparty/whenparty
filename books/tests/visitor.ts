@@ -4,7 +4,7 @@ import {test as base, expect, type Page} from '@playwright/test'
 declare global {
   interface Window {
     voice?: HTMLMediaElement
-    firstPlay?: Promise<string>
+    firstHeardOn?: string
     pressedAt?: number
     focusLosses: string[]
   }
@@ -17,13 +17,13 @@ let visitors = 0
 const watchPage = (): void => {
   const play = HTMLMediaElement.prototype.play
   HTMLMediaElement.prototype.play = function () {
+    if (window.voice !== this)
+      for (const event of ['play', 'playing', 'volumechange', 'timeupdate'])
+        this.addEventListener(event, () => {
+          if (!this.paused && !this.muted) window.firstHeardOn ??= /\d+ из 11/.exec(document.body.innerText)?.[0] ?? 'no page'
+        })
     window.voice = this
-    const playing = play.call(this)
-    window.firstPlay ??= playing.then(
-      () => 'began',
-      (error: Error) => error.name
-    )
-    return playing
+    return play.call(this)
   }
   window.focusLosses = []
   let last: string | undefined
