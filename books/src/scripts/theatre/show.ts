@@ -4,6 +4,7 @@ import type {SpreadPlan} from './timeline.ts'
 const longestStep = 0.05
 const driftToJump = 0.3
 const voiceOverrun = 1
+const voiceMovedBack = 0.5
 const lastBreath = 0.4
 const breath = 0.05
 const flightBeforeOpening = 0.8
@@ -16,11 +17,13 @@ export type Voice = {
   readonly second: number
   readonly sounding: boolean
   readonly paused: boolean
+  readonly calledOn: boolean
   readonly ended: boolean
   readonly failed: boolean
   play(from: number): Promise<void>
   resume(): Promise<void>
   pause(): void
+  hold(): void
   stop(): void
 }
 
@@ -61,6 +64,7 @@ export class Show {
   readonly #listener: ShowListener
   #tweens: Tween[] = []
   #closeAsked = false
+  #starting: Promise<void> | undefined
 
   constructor(plan: SpreadPlan[], voice: Voice, listener: ShowListener) {
     this.#plan = plan
@@ -101,7 +105,7 @@ export class Show {
     if (this.state === 'shut' || this.state === 'closing') return
     if (resting.has(this.state)) return void this.#shut()
     this.#closeAsked = true
-    this.#voice.stop()
+    this.#stopVoice()
   }
 
   togglePause(): void {
@@ -140,7 +144,7 @@ export class Show {
       tween.finish()
       return false
     })
-    if (this.paused && !this.#voice.paused) this.#pause(false)
+    if (this.paused && this.#voice.calledOn) this.#pause(false)
     if (!this.spread || this.paused || this.spread.fold > 0) return
     this.#advance(this.spread, seconds)
   }
@@ -182,23 +186,47 @@ export class Show {
 
   #pause(paused: boolean): void {
     this.paused = paused
-    if (paused) this.#voice.pause()
-    else if (this.spread?.voice === 'sounding' && !this.#voice.ended) void this.#start(this.#voice.resume())
-    else this.#voice.stop()
+    const spread = this.spread!
+    const heardInPart = spread.voice === 'sounding' && spread.rest === 0 && !this.#voice.ended
+    if (paused) {
+      if (heardInPart) this.#voice.pause()
+      else this.#voice.hold()
+    } else if (heardInPart) void this.#start(this.#voice.resume())
+    else {
+      if (spread.voice === 'starting') spread.voice = 'waiting'
+      this.#stopVoice()
+    }
     this.#listener.changed()
   }
 
-  async #start(playing: Promise<void>): Promise<void> {
+  #startPage(spread: RaisedSpread, plan: SpreadPlan): void {
+    spread.voice = 'starting'
+    void this.#start(this.#voice.play(plan.from))
+  }
+
+  async #start(starting: Promise<void>): Promise<void> {
     const spread = this.spread!
-    const failure = await playing.then(
+    this.#starting = starting
+    const failure = await starting.then(
       () => undefined,
       (error: Error) => error.name
     )
-    if (this.spread !== spread || this.state !== 'telling') return
-    spread.voice = failure === undefined || failure === 'AbortError' || failure === 'NotAllowedError' ? 'sounding' : 'silent'
-    if (failure === 'NotAllowedError') this.#pause(true)
-    else if (this.paused) this.#voice.pause()
-    else if (failure === 'AbortError') void this.#start(this.#voice.resume())
+    if (this.#starting !== starting || this.state !== 'telling') return
+    const refused = failure === 'AbortError' || failure === 'NotAllowedError'
+    if (failure !== undefined && !refused) return this.#loseVoice(spread)
+    spread.voice = 'sounding'
+    if (refused || this.paused) this.#pause(true)
+    else this.#listener.changed()
+  }
+
+  #stopVoice(): void {
+    this.#starting = undefined
+    this.#voice.stop()
+  }
+
+  #loseVoice(spread: RaisedSpread): void {
+    spread.voice = 'silent'
+    this.#stopVoice()
     this.#listener.changed()
   }
 
@@ -208,39 +236,40 @@ export class Show {
     if (spread.voice === 'waiting') {
       spread.second = Math.min(plan.lead, spread.second + seconds)
       if (spread.second < plan.lead || this.state !== 'telling') return
-      spread.voice = 'starting'
-      void this.#start(this.#voice.play(plan.from))
+      this.#startPage(spread, plan)
     } else if (spread.voice === 'silent') {
       spread.second += seconds
       if (spread.second > plan.lead + plan.to - plan.from) this.#goOn(false)
     } else if (spread.voice === 'sounding') this.#follow(spread, plan, seconds)
+    else if (this.#voice.failed) this.#loseVoice(spread)
   }
 
   #follow(spread: RaisedSpread, plan: SpreadPlan, seconds: number): void {
-    if (this.#voice.failed) {
-      spread.voice = 'silent'
-      return this.#listener.changed()
-    }
     const heard = this.#voice.second
-    const last = spread.index === this.#plan.length - 1
-    if (!last && (this.#voice.ended || heard >= plan.to + voiceOverrun)) return this.#catchUp(heard)
+    const lastPage = this.#plan.length - 1
+    const last = spread.index === lastPage
+    const reached = this.#plan.findLastIndex(({from}) => from <= heard)
+    const brokenOff = this.#voice.ended && reached < lastPage
+    if (spread.rest === 0 && (this.#voice.failed || brokenOff)) return this.#loseVoice(spread)
+    if (!last && (this.#voice.ended || heard >= plan.to + voiceOverrun)) return this.#catchUp(reached)
     if (plan.turn !== undefined && heard >= plan.turn) return this.#goOn(true)
     if (last ? this.#voice.ended : heard >= plan.to) {
-      if (spread.rest === 0) this.#voice.stop()
+      if (spread.rest === 0) this.#stopVoice()
       spread.rest += seconds
       spread.second += seconds
       if (spread.rest > (last ? lastBreath : breath)) this.#goOn(false)
       return
     }
     if (this.#voice.paused) return this.#pause(true)
+    const comesFrom = this.#plan[spread.index - 1]?.turn ?? plan.from
+    if (heard < comesFrom - voiceMovedBack) return this.#startPage(spread, plan)
     if (!this.#voice.sounding) return
     spread.second += seconds
     const drift = plan.lead + heard - plan.from - spread.second
     spread.second += Math.abs(drift) > driftToJump ? drift : drift * 0.2
   }
 
-  #catchUp(heard: number): void {
-    const reached = this.#plan.findLastIndex(plan => plan.from <= heard)
+  #catchUp(reached: number): void {
     this.#raise(reached)
     this.#joinVoice()
     this.spread!.age = 4
@@ -265,7 +294,7 @@ export class Show {
     const old = this.spread!
     const forward = index > old.index
     this.paused = false
-    if (!voiceGoesOn) this.#voice.stop()
+    if (!voiceGoesOn) this.#stopVoice()
     this.#enter('turning')
     await this.#foldAway(old)
     this.#listener.rustled('page')
@@ -284,7 +313,7 @@ export class Show {
 
   async #finish(): Promise<void> {
     this.paused = false
-    this.#voice.stop()
+    this.#stopVoice()
     this.#enter('finishing')
     await this.#foldAway(this.spread!)
     this.#listener.rustled('page')
@@ -299,7 +328,7 @@ export class Show {
   async #shut(): Promise<void> {
     this.#closeAsked = false
     this.paused = false
-    this.#voice.stop()
+    this.#stopVoice()
     this.#enter('closing')
     if (this.spread) await this.#foldAway(this.spread)
     if (this.opened > 0) {

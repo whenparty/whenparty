@@ -1,25 +1,7 @@
 import assert from 'node:assert/strict'
 import {Show, type ShowListener, type Voice} from '../scripts/theatre/show.ts'
-import type {SpreadPlan} from '../scripts/theatre/timeline.ts'
+import {frame, planOf} from './plan.ts'
 import type {State} from './show.states.ts'
-
-export const frame = 0.05
-export const pageSeconds = 20
-const pages = 4
-export const middle = 1
-export const last = pages - 1
-
-const planOf = (turn?: number, riseDelay = 0): SpreadPlan[] =>
-  Array.from({length: pages}, (_, page) => ({
-    from: page * pageSeconds,
-    to: (page + 1) * pageSeconds,
-    turn: page === middle ? turn : undefined,
-    lead: 0.9,
-    riseDelay,
-    text: '',
-    words: [],
-    sentences: []
-  }))
 
 export class FakeVoice implements Voice {
   second = 0
@@ -32,17 +14,20 @@ export class FakeVoice implements Voice {
   silent = false
   #wanted = false
   #mayGoOn = false
+  #held = false
+  calledOn = false
   #start: ((refusal?: string) => void) | undefined
 
   play(from: number): Promise<void> {
     if (this.neverLoads) return Promise.reject(Object.assign(new Error('no voice'), {name: 'NotSupportedError'}))
-    this.failed = false
+    this.failed = this.ended = false
     this.second = from
     return this.resume()
   }
 
   async resume(): Promise<void> {
     this.#wanted = true
+    this.#held = this.calledOn = false
     if (this.ended) this.second = 0
     this.ended = this.paused = false
     const refusal = this.holdsStart ? await new Promise<string | undefined>(start => (this.#start = start)) : undefined
@@ -54,13 +39,17 @@ export class FakeVoice implements Voice {
   }
 
   pause(): void {
-    this.#wanted = false
+    this.stop()
     this.#mayGoOn = true
-    this.pauseFromOutside()
+  }
+
+  hold(): void {
+    this.stop()
+    this.#held = true
   }
 
   stop(): void {
-    this.#wanted = this.#mayGoOn = false
+    this.#wanted = this.#mayGoOn = this.#held = this.calledOn = false
     this.pauseFromOutside()
   }
 
@@ -71,6 +60,8 @@ export class FakeVoice implements Voice {
   }
 
   playFromOutside(): void {
+    if (this.failed) return
+    this.calledOn = this.#held || this.#mayGoOn
     if (!this.#wanted && !this.#mayGoOn) return
     this.paused = false
     this.sounding = true
@@ -82,9 +73,18 @@ export class FakeVoice implements Voice {
     this.#start = undefined
   }
 
-  fail(): void {
+  breakOff(): void {
+    this.ended = true
+    this.pauseFromOutside()
+  }
+
+  loseNetwork(): void {
     this.failed = true
     this.sounding = false
+  }
+
+  fail(): void {
+    this.loseNetwork()
     this.answer('NotSupportedError')
   }
 }
@@ -99,13 +99,22 @@ export type Stage = {
   until: (state: State) => Promise<void>
 }
 
-const answered = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
+export const answered = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
 
-export const stateOf = ({state, paused, spread}: Show): State => {
+const pausedStates = {
+  waiting: 'pausedBeforeVoice',
+  starting: 'pausedInVoice',
+  sounding: 'pausedInVoice',
+  silent: 'pausedWithoutVoice'
+} as const
+const runningStates = {waiting: 'waiting', starting: 'starting', sounding: 'playing', silent: 'silent'} as const
+
+export const stateOf = ({show, voice}: Pick<Stage, 'show' | 'voice'>): State => {
+  const {state, paused, spread} = show
+  if (state === 'turning' && voice.sounding) return 'turningWithVoice'
   if (state !== 'telling') return state
-  if (paused) return 'paused'
-  if (spread?.voice === 'silent') return 'silent'
-  return spread?.voice === 'sounding' ? 'playing' : 'waiting'
+  if (spread!.rest > 0) return paused ? 'pausedAfterWords' : 'afterWords'
+  return (paused ? pausedStates : runningStates)[spread!.voice]
 }
 
 type Setting = {turn?: number; riseDelay?: number; changed?: ShowListener['changed']}
@@ -136,8 +145,8 @@ export const newStage = ({turn, riseDelay, changed = () => {}}: Setting = {}): S
       for (let passed = 0; passed < seconds; passed += frame) await step()
     },
     until: async state => {
-      for (let frames = 0; stateOf(show) !== state; frames++) {
-        assert.ok(frames < 400, `the show stays ${stateOf(show)} and does not become ${state}`)
+      for (let frames = 0; stateOf({show, voice}) !== state; frames++) {
+        assert.ok(frames < 400, `the show stays ${stateOf({show, voice})} and does not become ${state}`)
         await step()
       }
     }

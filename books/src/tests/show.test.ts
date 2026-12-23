@@ -2,32 +2,63 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import type {Show} from '../scripts/theatre/show.ts'
 import {type Event, type State, table} from './show.states.ts'
-import {frame, last, middle, newStage, pageSeconds, readAt, type Stage, stateOf} from './stage.ts'
+import {frame, last, middle, pageSeconds} from './plan.ts'
+import {answered, newStage, readAt, type Stage, stateOf} from './stage.ts'
+
+const turnSecond = (middle + 1) * pageSeconds - 3
 
 const reach: {readonly [S in State]: (stage: Stage, page: number) => Promise<void>} = {
   shut: async () => {},
   opening: async stage => void stage.show.open(false),
   waiting: async (stage, page) => {
-    await readAt(stage, page)
-    stage.voice.pauseFromOutside()
-    stage.voice.holdsStart = true
-    stage.show.spread!.voice = 'waiting'
+    await reach.turning(stage, page - 1)
     await stage.until('waiting')
-    await stage.pass(frame)
+  },
+  starting: async (stage, page) => {
+    await reach.waiting(stage, page)
+    stage.voice.holdsStart = true
+    await stage.until('starting')
   },
   playing: readAt,
+  afterWords: async (stage, page) => {
+    await readAt(stage, page)
+    stage.voice.second = (page + 1) * pageSeconds
+    if (page === last) stage.voice.breakOff()
+    await stage.until('afterWords')
+  },
   silent: async (stage, page) => {
     await readAt(stage, page)
     stage.voice.fail()
     await stage.until('silent')
   },
-  paused: async (stage, page) => {
+  pausedBeforeVoice: async (stage, page) => {
+    await reach.waiting(stage, page)
+    stage.show.togglePause()
+  },
+  pausedInVoice: async (stage, page) => {
     await readAt(stage, page)
     stage.show.togglePause()
   },
-  turning: async stage => {
-    await readAt(stage, middle)
+  pausedAfterWords: async (stage, page) => {
+    await reach.afterWords(stage, page)
+    stage.show.togglePause()
+  },
+  pausedWithoutVoice: async (stage, page) => {
+    await readAt(stage, page)
+    if (page === last) stage.voice.fail()
+    else stage.voice.breakOff()
+    await stage.until('silent')
+    stage.show.togglePause()
+  },
+  turning: async (stage, page) => {
+    if (page < 0) return void stage.show.open(false)
+    await readAt(stage, page)
     stage.show.turn(1)
+  },
+  turningWithVoice: async stage => {
+    await readAt(stage, middle)
+    stage.voice.second = turnSecond
+    await stage.until('turningWithVoice')
   },
   finishing: async stage => {
     await readAt(stage, last)
@@ -45,10 +76,14 @@ const reach: {readonly [S in State]: (stage: Stage, page: number) => Promise<voi
 }
 
 const startPage = (state: State, event: Event): number => {
-  if (state === 'turning') return middle
+  if (state === 'turning' || state === 'turningWithVoice') return middle
   if (event === 'nextOnLast' || event === 'voiceEndsTale') return last
-  return event === 'previousOnFirst' ? 0 : middle
+  if (event === 'previousOnFirst') return 0
+  const afterWords = state === 'afterWords' || state === 'pausedAfterWords'
+  return afterWords && event !== 'next' && event !== 'previous' ? last : middle
 }
+
+const pageOfVoice = ({show}: Stage): number => (show.state === 'turning' ? middle + 1 : middle)
 
 const soundUpTo = async ({voice, pass}: Stage, second: number): Promise<void> => {
   voice.second = second
@@ -67,14 +102,16 @@ const happen: {readonly [E in Event]: (stage: Stage) => Promise<void> | void} = 
   voiceStarts: ({voice}) => voice.answer(),
   voiceIsBlocked: ({voice}) => voice.answer('NotAllowedError'),
   voiceFails: ({voice}) => voice.fail(),
-  voiceEndsPage: stage => soundUpTo(stage, (middle + 1) * pageSeconds),
-  voicePassesTurn: stage => soundUpTo(stage, (middle + 1) * pageSeconds - 3),
-  voiceRanAhead: stage => soundUpTo(stage, (middle + 1) * pageSeconds + 5),
+  voiceLosesNetwork: ({voice}) => voice.loseNetwork(),
+  voiceBreaksOff: ({voice}) => voice.breakOff(),
+  voiceEndsPage: stage => soundUpTo(stage, (pageOfVoice(stage) + 1) * pageSeconds),
+  voicePassesTurn: stage => soundUpTo(stage, turnSecond),
+  voiceRanAhead: stage => soundUpTo(stage, (pageOfVoice(stage) + 1) * pageSeconds + 5),
   voiceEndsTale: async stage => {
-    stage.voice.ended = true
-    stage.voice.pauseFromOutside()
-    await stage.pass(0.5)
+    stage.voice.second = (last + 1) * pageSeconds
+    stage.voice.breakOff()
   },
+  voiceIsMovedBack: ({voice}) => void (voice.second = pageSeconds / 4),
   voiceIsPausedOutside: ({voice}) => voice.pauseFromOutside(),
   voiceIsPlayedOutside: ({voice}) => voice.playFromOutside()
 }
@@ -91,6 +128,7 @@ const named = (page: string, start: number, index: number | undefined): string =
   if (page === 'first' && index === 0) return 'first'
   if (page === 'previous' && index === start - 1) return 'previous'
   if (page === 'next' && index === start + 1) return 'next'
+  if (page === 'last' && index === last) return 'last'
   return ''
 }
 
@@ -98,27 +136,28 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
   for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
     if ('impossible' in cell) continue
     test(`${cell.risk}: ${event} when the show is ${state}`, async () => {
-      const stage = newStage(event === 'voicePassesTurn' ? {turn: (middle + 1) * pageSeconds - 3} : {})
+      const stage = newStage(event === 'voicePassesTurn' || state === 'turningWithVoice' ? {turn: turnSecond} : {})
       const start = startPage(state, event)
       await reach[state](stage, start)
-      assert.equal(stateOf(stage.show), state)
+      assert.equal(stateOf(stage), state)
       const ownEvent = !event.startsWith('voice')
       await happen[event](stage)
-      if (!ownEvent) await stage.pass(frame)
       const {next, later, page, voice, atOnce} = cell.outcome
-      assert.equal(stateOf(stage.show), next, 'right after the event')
-      if (atOnce) assert.equal(stage.voice.sounding, false, 'the voice right after the event')
-      if (state === 'waiting' && ownEvent) stage.voice.answer()
+      if (atOnce) assert.equal(stage.voice.sounding ? 'sounds' : 'is quiet', atOnce, 'the voice at once')
+      if (!ownEvent) await stage.pass(frame)
+      assert.equal(stateOf(stage), next, 'right after the event')
+      if (state === 'starting' && (ownEvent || event === 'voiceIsMovedBack')) stage.voice.answer()
       await stage.pass(6)
       const index = stage.show.spread?.index
       assert.deepEqual(
         {
-          state: stateOf(stage.show),
+          state: stateOf(stage),
           page: named(page, start, index) || pageNow(stage.show, start),
           voice: stage.voice.sounding ? 'sounds' : 'is quiet'
         },
         {state: later, page, voice}
       )
+      if (voice === 'sounds') assert.equal(Math.floor(stage.voice.second / pageSeconds), index, 'the voice reads the page that stands')
       if (later === 'shut' || later === 'ended') assert.equal(stage.show.paused, false, 'what the pause stopped moves again')
     })
   }
@@ -272,17 +311,16 @@ test('a figure moves away from its words: the picture waits while the voice load
 
 for (const {name, turn, sounds} of [
   {name: 'a page with a pause after it', turn: undefined, sounds: false},
-  {name: 'a page that the voice reads on from', turn: (middle + 1) * pageSeconds - 3, sounds: true}
+  {name: 'a page that the voice reads on from', turn: turnSecond, sounds: true}
 ])
   test(`the voice breaks off or runs ahead when the tale turns a page: ${name}`, async () => {
     const stage = newStage({turn})
     await readAt(stage, middle)
     await stage.pass(1)
-    assert.equal(stateOf(stage.show), 'playing')
+    assert.equal(stateOf(stage), 'playing')
     stage.voice.second = (turn ?? (middle + 1) * pageSeconds) - 0.5
-    await stage.until('turning')
-    assert.equal(stage.voice.sounding, sounds)
-    while (stateOf(stage.show) !== 'playing') {
+    await stage.until(sounds ? 'turningWithVoice' : 'turning')
+    while (stateOf(stage) !== 'playing') {
       const before = stage.voice.second
       await stage.pass(frame)
       assert.ok(!sounds || stage.voice.second - before < 2 * frame, 'the voice jumps')
@@ -303,64 +341,21 @@ test('a tale without a voice stops: each page stays as long as its voice would, 
   await stage.pass(5)
   assert.equal(stage.show.spread!.index, last)
   await stage.pass(pageSeconds - 5)
-  assert.equal(stateOf(stage.show), 'silent')
+  assert.equal(stateOf(stage), 'silent')
   await stage.pass(10)
   assert.equal(stage.show.state, 'ended')
 })
 
-test('the tale stays silent: a voice that the browser holds back sounds after the next press', async () => {
+test('the tale stays silent: a pause while the voice loads, taken back at once', async () => {
   const stage = newStage()
-  stage.voice.holdsStart = true
-  void stage.show.open(false)
-  await stage.until('waiting')
-  await stage.pass(2)
-  stage.voice.answer('NotAllowedError')
-  await stage.until('paused')
+  await reach.starting(stage, middle)
   stage.show.togglePause()
+  stage.show.togglePause()
+  await answered()
+  stage.voice.playFromOutside()
+  assert.equal(stage.voice.sounding, false, 'the voice waits for the page to ask for it')
   await stage.until('playing')
   assert.equal(stage.voice.sounding, true)
-})
-
-test('the voice breaks off or runs ahead when the tale turns a page: a page that the reader turns stops the voice', async () => {
-  const stage = newStage()
-  await readAt(stage, middle)
-  stage.show.turn(1)
-  assert.equal(stage.voice.sounding, false)
-})
-
-for (const pressed of ['at once', 'later'])
-  test(`the tale stays silent: a pause while the voice loads, taken back ${pressed}`, async () => {
-    const stage = newStage()
-    await reach.waiting(stage, middle)
-    stage.show.togglePause()
-    if (pressed === 'later') await stage.pass(1)
-    stage.voice.holdsStart = false
-    stage.show.togglePause()
-    await stage.until('playing')
-    assert.equal(stage.voice.sounding, true)
-  })
-
-test('the tale starts again from its first words: a pause after the last word, taken back', async () => {
-  const stage = newStage()
-  await readAt(stage, last)
-  stage.voice.pauseFromOutside()
-  stage.voice.ended = true
-  await stage.pass(frame)
-  stage.show.togglePause()
-  stage.show.togglePause()
-  assert.equal(stage.voice.sounding, false)
-  await stage.until('ended')
-})
-
-test('a press is lost: a book that closes while the tale turns a page is silent at once', async () => {
-  const stage = newStage({turn: (middle + 1) * pageSeconds - 3})
-  await readAt(stage, middle)
-  stage.voice.second = (middle + 1) * pageSeconds - 3
-  await stage.until('turning')
-  assert.equal(stage.voice.sounding, true)
-  stage.show.close()
-  assert.equal(stage.voice.sounding, false)
-  await stage.until('shut')
 })
 
 test('the voice and the page part: the voice of a page starts when its figures stand, also after a pause', async () => {
@@ -374,6 +369,81 @@ test('the voice and the page part: the voice of a page starts when its figures s
   await stage.until('playing')
   assert.equal(stage.voice.sounding, true)
   assert.ok(stage.show.spread!.age >= 0.9, `the figures stand for ${stage.show.spread!.age} s`)
+})
+
+test('the tale starts again from its first words: a pause right after its last word, before the next frame, and a play from outside', async () => {
+  const stage = newStage()
+  await readAt(stage, last)
+  stage.voice.second = (last + 1) * pageSeconds
+  stage.voice.breakOff()
+  stage.show.togglePause()
+  stage.voice.playFromOutside()
+  assert.equal(stage.voice.sounding, false)
+  await stage.until('ended')
+})
+
+test('the tale gets stuck: the network goes in a pause, and the next press lets the tale go on without its voice', async () => {
+  const stage = newStage()
+  await readAt(stage, middle)
+  stage.show.togglePause()
+  stage.voice.loseNetwork()
+  stage.voice.holdsStart = true
+  stage.show.togglePause()
+  await stage.pass(1)
+  assert.equal(stateOf(stage), 'silent')
+})
+
+test('the tale gets stuck: a pause at the last word of a page, taken back while the recording loads again', async () => {
+  const stage = newStage()
+  await readAt(stage, middle)
+  stage.voice.second = (middle + 1) * pageSeconds
+  stage.show.togglePause()
+  stage.voice.holdsStart = true
+  stage.show.togglePause()
+  await stage.pass(frame)
+  await stage.until('playing')
+  assert.equal(stage.show.spread!.index, middle + 1)
+})
+
+test('a page starts with the words of another page: played from outside in a pause after the last word of a page, the voice keeps the next words for their page', async () => {
+  const stage = newStage()
+  await reach.afterWords(stage, middle)
+  stage.show.togglePause()
+  stage.voice.playFromOutside()
+  assert.equal(stage.voice.sounding, false)
+})
+
+test('the voice and the page part: a voice moved back in a pause starts its page again', async () => {
+  const stage = newStage()
+  await reach.pausedInVoice(stage, middle)
+  await happen.voiceIsMovedBack(stage)
+  stage.show.togglePause()
+  await stage.pass(1)
+  assert.equal(Math.floor(stage.voice.second / pageSeconds), middle)
+})
+
+for (const {before, returns} of [
+  {before: 0.4, returns: false},
+  {before: 0.6, returns: true}
+])
+  test(`the voice and the page part: a voice ${before} s before its page ${returns ? 'goes to its start' : 'reads on'}`, async () => {
+    const stage = newStage()
+    await readAt(stage, middle)
+    stage.voice.second = middle * pageSeconds - before
+    stage.show.tick(frame)
+    assert.equal(stage.voice.second === middle * pageSeconds, returns)
+  })
+
+test('the voice breaks off or runs ahead when the tale turns a page: a page that comes at once lets the voice finish the page before', async () => {
+  const stage = newStage({turn: turnSecond})
+  void stage.show.open(true)
+  await stage.until('playing')
+  stage.show.turn(1)
+  await stage.until('playing')
+  await soundUpTo(stage, turnSecond)
+  await stage.pass(0.3)
+  assert.equal(stage.show.spread!.index, middle + 1)
+  assert.ok(stage.voice.second < turnSecond + 1, `the voice jumps to ${stage.voice.second}`)
 })
 
 test('a figure has no picture: every page raises its own scene, and the first one again for the next reading', async () => {
@@ -395,28 +465,4 @@ test('the book jumps: a late frame moves the turning page no further than a shor
   stage.show.tick(1)
   const moved = stage.show.turningSheet! - before
   assert.ok(moved <= 0.08, `the page jumps ${moved.toFixed(2)} of its turn`)
-})
-
-test('the voice sounds when the tale did not ask for it: played from outside the page in a pause before the voice of a page, it waits for the page', async () => {
-  const stage = newStage()
-  await readAt(stage, middle)
-  stage.show.turn(1)
-  await stage.until('waiting')
-  stage.show.togglePause()
-  stage.voice.playFromOutside()
-  await stage.pass(frame)
-  assert.deepEqual({state: stateOf(stage.show), sounds: stage.voice.sounding}, {state: 'waiting', sounds: false})
-  await stage.until('playing')
-  assert.equal(Math.floor(stage.voice.second), (middle + 1) * pageSeconds)
-})
-
-test('the voice sounds when the tale did not ask for it: played from outside after the reader paused and went on before the voice of a page, it stays quiet', async () => {
-  const stage = newStage()
-  await readAt(stage, middle)
-  stage.show.turn(1)
-  await stage.until('waiting')
-  stage.show.togglePause()
-  stage.show.togglePause()
-  stage.voice.playFromOutside()
-  assert.deepEqual({state: stateOf(stage.show), sounds: stage.voice.sounding}, {state: 'waiting', sounds: false})
 })

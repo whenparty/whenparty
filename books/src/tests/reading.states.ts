@@ -1,4 +1,5 @@
-export type State = 'resting' | 'pressed' | 'takenBack' | 'open' | 'leaving'
+export type State =
+  'resting' | 'pressed' | 'takenBack' | 'open' | 'leaving' | 'restingOnItsPage' | 'pressedOnItsPage' | 'openOnItsPage' | 'leavingOnItsPage'
 
 export type Event =
   | 'press'
@@ -19,7 +20,7 @@ type Outcome = {
 type Risk =
   'a press is lost' | 'a press breaks the tale' | 'the address and the book part' | 'a browser that cannot draw the theatre gives no tale'
 
-export type Cell = {readonly risk: Risk; readonly later: Outcome} | {readonly impossible: string}
+export type Cell = {readonly risk: Risk; readonly later: Outcome | 'the page loads again'} | {readonly impossible: string}
 
 const onShelf = {standing: 'none', address: 'shelf', text: false} as const
 const bookOpen = {standing: 'the book', address: 'the book', text: false} as const
@@ -30,7 +31,14 @@ const noButtons = {impossible: 'the buttons of the book are not on the screen ye
 const notAsked = {impossible: 'no theatre is asked for in this state'} as const
 const notClosing = {impossible: 'a book shuts only after it was asked to close'} as const
 
-const follows = (later: Outcome) => ({risk: 'the address and the book part', later}) as const
+const onlyBook = {impossible: 'the page of a tale has one book'} as const
+const onItsPage = {standing: 'none', address: 'the book', text: false} as const
+const withText = {risk: 'a browser that cannot draw the theatre gives no tale', later: {...onItsPage, text: true}} as const
+
+const follows = (later: Outcome | 'the page loads again') => ({risk: 'the address and the book part', later}) as const
+
+const loadsAgain = follows('the page loads again')
+const awayFromItsPage = {addressOfShelf: loadsAgain, addressOfAnother: loadsAgain, pressAnother: onlyBook} as const
 
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
   resting: {
@@ -52,10 +60,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     addressOfBook: follows(bookOpen),
     addressOfAnother: follows(anotherOpen),
     theatreArrives: {risk: 'a press is lost', later: bookOpen},
-    theatreFails: {
-      risk: 'a browser that cannot draw the theatre gives no tale',
-      later: {standing: 'none', address: 'the book', text: true}
-    },
+    theatreFails: withText,
     bookShuts: notClosing
   },
   takenBack: {
@@ -90,5 +95,41 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     theatreArrives: notAsked,
     theatreFails: notAsked,
     bookShuts: {risk: 'the address and the book part', later: onShelf}
+  },
+  restingOnItsPage: {
+    ...awayFromItsPage,
+    press: {risk: 'a press is lost', later: bookOpen},
+    leave: noButtons,
+    addressOfBook: follows(onItsPage),
+    theatreArrives: notAsked,
+    theatreFails: notAsked,
+    bookShuts: notClosing
+  },
+  pressedOnItsPage: {
+    ...awayFromItsPage,
+    press: {risk: 'a press breaks the tale', later: bookOpen},
+    leave: noButtons,
+    addressOfBook: follows(bookOpen),
+    theatreArrives: {risk: 'a press is lost', later: bookOpen},
+    theatreFails: withText,
+    bookShuts: notClosing
+  },
+  openOnItsPage: {
+    ...awayFromItsPage,
+    press: inert,
+    leave: {risk: 'a press is lost', later: onItsPage},
+    addressOfBook: follows(bookOpen),
+    theatreArrives: notAsked,
+    theatreFails: notAsked,
+    bookShuts: notClosing
+  },
+  leavingOnItsPage: {
+    ...awayFromItsPage,
+    press: inert,
+    leave: {risk: 'a press breaks the tale', later: onItsPage},
+    addressOfBook: follows(onItsPage),
+    theatreArrives: notAsked,
+    theatreFails: notAsked,
+    bookShuts: follows(onItsPage)
   }
 }

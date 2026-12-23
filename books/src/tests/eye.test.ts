@@ -3,7 +3,8 @@ import {test} from 'node:test'
 import {Mesh, Vector3} from 'three'
 import {Eye} from '../scripts/theatre/eye.ts'
 import {PaperBook} from '../scripts/theatre/paper-book.ts'
-import {frame, last, newStage, readAt, type Stage} from './stage.ts'
+import {frame, last} from './plan.ts'
+import {newStage, readAt, type Stage} from './stage.ts'
 
 type Screen = {width: number; height: number}
 
