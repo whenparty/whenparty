@@ -2,7 +2,7 @@
 
 ## Context
 
-After they inflate, the balloons bob without end, and visitors who ask for reduced motion see no motion at all. The balloons carry the links Games and Blog. [balloon-sharpness.md](balloon-sharpness.md#decision) decides how they inflate and bob so that Safari draws them sharp; whether Safari keeps them sharp after a bob ends or pauses has not been checked.
+After they inflate, the balloons bob without end, and visitors who ask for reduced motion see no motion at all. The balloons carry the links Games, Blog and Books. [balloon-sharpness.md](balloon-sharpness.md#decision) decides how they inflate and bob so that Safari draws them sharp; whether Safari keeps them sharp after a bob ends or pauses has not been checked.
 
 WCAG 2.2 success criterion 2.2.2, Pause, Stop, Hide, at level A, asks that motion which starts by itself, lasts more than 5 seconds and is shown beside other content can be paused, stopped or hidden, or ends within 5 seconds. Its techniques for 2.2.2 are such a control and such an end; `prefers-reduced-motion` serves another criterion, 2.3.3, Animation from Interactions.
 
