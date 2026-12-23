@@ -83,16 +83,20 @@ for (const {name, viewport} of storyboards) {
 }
 
 test('a click releases the balloon and opens its link by the end of the takeoff', async ({page}) => {
-  await page.clock.install()
-  await page.goto('/')
+  await openAtRest(page)
   const balloon = page.locator('.balloon-games')
   await balloon.locator('a').click()
   await expect(balloon).toHaveClass(/is-flying/)
   await expect(page.locator('body')).toHaveClass(/is-leaving/)
   expect(page.url()).toBe('http://www.test/')
-  const takeoffMs = await balloon
-    .locator('.balloon-float')
-    .evaluate(float => Number(float.getAnimations()[0]!.effect!.getTiming().duration))
+  const takeoffMs = await balloon.locator('.balloon-float').evaluate(float =>
+    Number(
+      float
+        .getAnimations()
+        .find(animation => (animation as CSSAnimation).animationName === 'takeoff')!
+        .effect!.getTiming().duration
+    )
+  )
   await page.clock.runFor(takeoffMs)
   await expect(page).toHaveURL(games)
 })
