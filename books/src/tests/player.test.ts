@@ -32,6 +32,11 @@ class FakeTheatre {
   }
 
   pointer = 0
+  reading = false
+
+  read(reading: boolean): void {
+    this.reading = reading
+  }
 
   point(share: number): void {
     this.pointer = share
@@ -114,7 +119,7 @@ const comesTo = async (stage: Stage, page: number): Promise<void> => {
   await stage.pass(1.5)
 }
 
-const happen: {readonly [E in Event]: (stage: Stage) => Promise<Stage | void> | void} = {
+const happen: {readonly [E in Event]: (stage: Stage) => Promise<ReturnType<typeof raise> | void> | void} = {
   pressSound: () => void fireEvent.click(button('Звук')),
   pressText: () => void fireEvent.click(button('Текст')),
   pressPause: () => void fireEvent.click(document.getElementById('pause')!),
@@ -178,13 +183,15 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
           sound: toggled('Звук'),
           text: toggled('Текст'),
           sentence: sentenceShown(),
-          pause: document.getElementById('pause')!.textContent,
+          pause: document.getElementById('pause')!.textContent.trim(),
+          icon: document.getElementById('pause')!.classList.contains('paused') ? 'goes on' : 'stops',
           news: news()
         },
-        {sound, text, sentence: text === 'on', pause, news: announcements[told]}
+        {sound, text, sentence: text === 'on', pause, icon: pause === 'Пауза' ? 'stops' : 'goes on', news: announcements[told]}
       )
       assert.equal(document.getElementById('where')!.textContent, `${now.show.spread ? page + 1 : 1} из 4`)
       if (sound !== 'gone') assert.equal(voice.silent, sound === 'off')
+      if (text !== 'gone') assert.equal(now.theatre.reading, text === 'on')
     })
   }
 

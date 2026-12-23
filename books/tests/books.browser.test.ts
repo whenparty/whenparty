@@ -206,9 +206,17 @@ test('the open book jumps: its buttons keep their places on a phone when the tal
   const places = () =>
     page.locator('#bar').evaluate(bar => [...bar.children].map(part => (({x, y, width}) => ({x, y, width}))(part.getBoundingClientRect())))
   const icon = page.locator('#pause path:visible')
-  for (const width of [320, 390]) {
-    await page.setViewportSize({width, height: 640})
+  await page.getByRole('button', {name: 'Текст'}).click()
+  for (const [width, height, beside] of [
+    [320, 640, 0],
+    [390, 640, 0],
+    [568, 320, 1],
+    [667, 331, 1]
+  ] as const) {
+    await page.setViewportSize({width, height})
+    await expect(page.locator('.beside')).toHaveCount(beside)
     const playing = await places()
+    expect.soft(new Set([0, 2, 3].map(button => playing[button]!.y)).size, `rows of buttons at ${width} px`).toBe(1)
     await expect.soft(icon).toHaveClass('stops', {timeout: 1000})
     await page.getByRole('button', {name: 'Пауза'}).click()
     await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
@@ -220,6 +228,25 @@ test('the open book jumps: its buttons keep their places on a phone when the tal
     await page.getByRole('button', {name: 'Звук'}).click()
     await page.getByRole('button', {name: 'Слушать'}).click()
     await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
+  }
+})
+
+test('the text covers the open book: on a phone on its side it stands on the right, clear of every button', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.setViewportSize({width: 750, height: 327})
+  await page.goto('/andrew/')
+  await book(page).click()
+  await onPage(page, 1)
+  await page.getByRole('button', {name: 'Текст'}).click()
+  await expect(page.locator('#sentence')).toBeVisible()
+  await page.getByRole('button', {name: 'Звук'}).click()
+  await page.getByRole('button', {name: 'Пауза'}).click()
+  const text = (await page.locator('#sentence').boundingBox())!
+  expect.soft(text.x, 'the text begins right of the book').toBeGreaterThanOrEqual(510)
+  for (const name of ['Звук', 'Текст', 'Назад', 'Дальше', 'Продолжить']) {
+    const button = page.getByRole('button', {name})
+    await expect.soft(button).toBeInViewport({ratio: 1})
+    expect.soft(overlap((await button.boundingBox())!, text), `«${name}» lies on the text`).toBe(false)
   }
 })
 

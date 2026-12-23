@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Mesh, Vector3} from 'three'
-import {Eye} from '../scripts/theatre/eye.ts'
+import {Eye, type Frame, roomForText} from '../scripts/theatre/eye.ts'
 import {PaperBook} from '../scripts/theatre/paper-book.ts'
 import {frame, last} from './plan.ts'
 import {newStage, readAt, type Stage} from './stage.ts'
@@ -16,6 +16,8 @@ const screens = [
   {name: 'a small phone', width: 320, height: 568},
   {name: 'a phone on its side', width: 844, height: 390}
 ]
+
+const screenCentre = ({width, height}: Screen): Frame => ({left: width / 2 - 50, top: height / 2 - 60, width: 100, height: 108})
 
 type Edges = {left: number; top: number; right: number; bottom: number}
 
@@ -68,7 +70,7 @@ for (const {name, waited, ...screen} of [
     const stage = newStage()
     const book = new PaperBook()
     const eye = new Eye()
-    const place = {left: screen.width / 2 - 50, top: screen.height / 2 - 60, width: 100, height: 108}
+    const place = screenCentre(screen)
     const cut = new Map<string, number>()
     await perform(stage, waited, () => {
       const {show} = stage
@@ -79,6 +81,51 @@ for (const {name, waited, ...screen} of [
     })
     assert.deepEqual(Object.fromEntries(cut), {})
   })
+
+for (const {name, width, height, room} of [
+  {name: 'a phone on its side', width: 750, height: 327, room: {beside: 240, below: 0}},
+  {name: 'the narrowest screen with the text beside the book', width: 560, height: 327, room: {beside: 240, below: 0}},
+  {name: 'a screen too narrow for it', width: 559, height: 327, room: {beside: 0, below: 0}},
+  {name: 'the highest screen with the text beside the book', width: 750, height: 500, room: {beside: 240, below: 0}},
+  {name: 'a screen high enough for the text under the book', width: 750, height: 501, room: {beside: 0, below: 0}},
+  {name: 'the widest upright phone', width: 480, height: 800, room: {beside: 0, below: 24}},
+  {name: 'a tablet', width: 481, height: 800, room: {beside: 0, below: 0}},
+  {name: 'a square screen', width: 400, height: 400, room: {beside: 0, below: 0}}
+])
+  test(`the text covers the open book, its room: ${name}`, () => assert.deepEqual(roomForText({width, height}), room))
+
+for (const {name, right, bottom, ...screen} of [
+  {name: 'beside it on a phone on its side', width: 750, height: 327, right: 510, bottom: 253},
+  {name: 'beside it on a small phone on its side', width: 667, height: 331, right: 427, bottom: 257},
+  {name: 'under it on a small phone, in six lines', width: 320, height: 568, right: 320, bottom: 312}
+])
+  test(`the text covers the open book: ${name}`, async () => {
+    const stage = newStage()
+    const book = new PaperBook()
+    const eye = new Eye()
+    eye.reading = true
+    await readAt(stage, last)
+    for (let passed = 0; passed < 2; passed += frame) eye.look(stage.show, undefined, screenCentre(screen), screen, frame)
+    book.pose(1, 1, null)
+    const edges = edgesOf(book, eye, screen)
+    assert.ok(edges.right <= right, `the book reaches ${edges.right.toFixed(1)} px, the text begins at ${right}`)
+    assert.ok(edges.bottom <= bottom, `the book reaches down to ${edges.bottom.toFixed(1)} px, the text or the buttons begin at ${bottom}`)
+    assert.ok(edges.left >= 0 && edges.top >= 0, 'the book is cut off')
+  })
+
+test('the open book moves although the reader asked for less motion: it makes room for the text at once', async () => {
+  const stage = newStage()
+  const eye = new Eye()
+  const screen = {width: 750, height: 327}
+  void stage.show.open(true)
+  await stage.until('playing')
+  eye.look(stage.show, undefined, screenCentre(screen), screen, frame)
+  eye.reading = true
+  eye.look(stage.show, undefined, screenCentre(screen), screen, frame)
+  const made = eye.camera.position.z
+  eye.look(stage.show, undefined, screenCentre(screen), screen, frame)
+  assert.equal(eye.camera.position.z, made)
+})
 
 for (const {name, ...screen} of screens) {
   const place = {left: 40, top: 90, width: 120, height: 130}

@@ -9,8 +9,19 @@ const middleHeight = 1.95
 const closedCentre = 2.95
 const lift = 30
 const margin = 12
+const textWidth = 240
+const narrowestBeside = 560
+const highestBeside = 500
+const widestPhone = 480
+const textRise = 24
 
 export type Frame = {left: number; top: number; width: number; height: number}
+type Size = {width: number; height: number}
+
+export const roomForText = ({width, height}: Size): {beside: number; below: number} => ({
+  beside: width >= narrowestBeside && height <= highestBeside ? textWidth : 0,
+  below: width <= widestPhone && height > width ? textRise : 0
+})
 
 const approach = (from: number, to: number, seconds: number, speed: number): number => from + (to - from) * clamp(seconds * speed)
 
@@ -39,18 +50,23 @@ export class Eye {
   readonly camera = new PerspectiveCamera(30, 1, 0.5, 260)
   light = 1
   pointer = 0
+  reading = false
   #pointerSeen = 0
   #x = 0
   #y = middleHeight
   #zoom = 1
+  #beside = 0
+  #below = 0
 
-  look(show: Show, scene: PaperScene | undefined, shelfPlace: Frame, screen: {width: number; height: number}, seconds: number): void {
+  look(show: Show, scene: PaperScene | undefined, shelfPlace: Frame, screen: Size, seconds: number): void {
     const {width, height} = screen
     const aspect = width / height
     this.#followScene(show, scene, seconds)
+    this.#makeRoom(screen, show.calm ? 1 : clamp(seconds * 5))
     const {opened, flight, afterword} = show
     const reach = Math.tan((this.camera.fov * Math.PI) / 360)
-    const openDistance = Math.max(7 / aspect, 4.15) / reach + 1.2
+    const beside = this.#beside * opened
+    const openDistance = Math.max((7 * height) / (width - beside), 4.15) / reach + 1.2
     const shutDistance = (Math.max(4.1 / aspect, 4.5) / reach) * mix(1, 1.55, afterword)
     const shelfDistance = (height * coverDepth) / (2 * reach * shelfPlace.height)
     const openTarget = this.#x
@@ -59,12 +75,12 @@ export class Eye {
     const placeX = mix(closedCentre, openPlace, opened)
     const elevation = mix(Math.PI / 2, mix(1.12, 0.27, opened), flight)
     const target = new Vector3(mix(closedCentre, targetX, flight), mix(0.42, mix(0, this.#y, opened), flight), mix(0.2, 0, flight))
-    const shift = lift + afterword * height * 0.2
+    const shift = lift + this.#below * opened + afterword * height * 0.2
     const wholeBook = distanceToSee(
       cornersOf(opened),
       new Vector3(closedCentre * (1 - opened), target.y, target.z),
       elevation,
-      reach * aspect * (1 - (2 * margin) / width),
+      reach * aspect * (1 - (beside + 2 * margin) / width),
       reach * (1 - (2 * (shift + margin)) / height),
       reach * (1 + (2 * (shift - margin)) / height)
     )
@@ -80,9 +96,15 @@ export class Eye {
     this.camera.lookAt(target)
     const shelfX = shelfPlace.left + shelfPlace.width / 2
     const shelfY = shelfPlace.top + shelfPlace.height / 2
-    const right = mix(width / 2 - shelfX, 0, flight)
+    const right = mix(width / 2 - shelfX, beside / 2, flight)
     const down = mix(height / 2 - shelfY, shift, flight)
     this.camera.setViewOffset(width, height, right, down, width, height)
+  }
+
+  #makeRoom(screen: Size, share: number): void {
+    const {beside, below} = this.reading ? roomForText(screen) : {beside: 0, below: 0}
+    this.#beside = mix(this.#beside, beside, share)
+    this.#below = mix(this.#below, below, share)
   }
 
   #followScene(show: Show, scene: PaperScene | undefined, seconds: number): void {

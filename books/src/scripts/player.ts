@@ -50,6 +50,7 @@ export class Player {
   raise(theatre: Theatre, {title, author, credits}: Book): void {
     this.#setSilent(false)
     this.#theatre = theatre
+    theatre.read(this.#reading)
     this.#toldOfSilence = this.#turnedByReader = this.#voiceLost = false
     stage.setAttribute('aria-label', title)
     news.textContent = ''
@@ -121,6 +122,7 @@ export class Player {
 
   #setReading(reading: boolean): void {
     this.#reading = reading
+    this.#theatre?.read(reading)
     words.ariaPressed = String(reading)
   }
 

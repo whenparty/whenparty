@@ -118,6 +118,30 @@
   text-align: center;
 }
 
+.beside #sentence {
+  position: fixed;
+  top: 74px;
+  right: 23px;
+  bottom: 14px;
+  display: grid;
+  place-content: safe center;
+  width: 217px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: clamp(16px, 5.5vh, 18px);
+  line-height: 1.35;
+}
+
+@media (pointer: coarse) {
+  .beside #sentence {
+    overflow-y: auto;
+  }
+}
+
+.beside #bar {
+  margin-right: 240px;
+}
+
 #pause svg {
   display: none;
   width: 20px;
@@ -129,7 +153,7 @@
   display: none;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 480px), (max-height: 500px) {
   #pause {
     display: grid;
     place-items: center;
@@ -151,7 +175,7 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 380px), (max-width: 600px) and (max-height: 500px) {
   #bar {
     gap: 4px;
     padding-inline: 6px;
