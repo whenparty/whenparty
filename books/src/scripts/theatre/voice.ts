@@ -3,9 +3,9 @@ import type {Voice} from './show.ts'
 const sameSecond = 0.12
 const enoughData = 3
 
-type Order = 'stop' | 'getLeave' | 'play' | 'pause' | 'hold'
+type Order = 'stop' | 'play' | 'pause' | 'hold'
 
-const plays = new Set<Order>(['getLeave', 'play', 'pause'])
+const plays = new Set<Order>(['play', 'pause'])
 
 export class RecordedVoice implements Voice {
   readonly #audio: HTMLAudioElement
@@ -65,14 +65,9 @@ export class RecordedVoice implements Voice {
     if (this.#audio.getAttribute('src') !== url) this.#audio.src = url
     else this.#audio.currentTime = 0
     this.#audio.muted = true
-    this.#give('getLeave')
     this.#endedAt = undefined
-    void this.#audio
-      .play()
-      .catch(() => {})
-      .then(() => {
-        if (this.#order === 'getLeave') this.stop()
-      })
+    this.#audio.play().catch(() => {})
+    this.stop()
   }
 
   play(from: number): Promise<void> {

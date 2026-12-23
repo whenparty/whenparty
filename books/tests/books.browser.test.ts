@@ -284,7 +284,8 @@ test('a page is heavy or sounds before a press: the shelf waits for it with the 
   await book(page).click()
   await onPage(page, 1)
   expect(ofTheTale()).toBe(3)
-  expect(await page.evaluate(() => window.firstPlay), 'the play that the press starts without sound').toBe('began')
+  await sounds(page)
+  expect(await page.evaluate(() => window.firstHeardOn), 'the page on which the voice is first heard').toBe('1 из 11')
 })
 
 test('a book stays open on the shelf after the reader closed it, or the voice sounds when the tale did not ask for it', async ({page}) => {

@@ -11,7 +11,7 @@ const start = ({voice}: Recording, second: number): void => void voice.play(seco
 
 const reach: {readonly [S in State]: (recording: Recording) => Promise<void> | void} = {
   empty: ({audio}) => void (audio.readyState = 0),
-  gettingLeave: ({audio, voice}) => {
+  prepared: ({audio, voice}) => {
     audio.readyState = 0
     voice.prepare(url)
   },
@@ -99,16 +99,20 @@ test('the voice sounds before the first page: the press asks for the recording o
   voice.prepare(url)
   assert.deepEqual({src: audio.src, muted: audio.muted}, {src: url, muted: true})
   await answered()
-  assert.equal(audio.began, 1)
+  assert.equal(audio.asked, 1)
+  await voice.play(0)
+  assert.equal(audio.heard, true)
 })
 
 test('the voice sounds before the first page: the sound that the reader turns on while the book opens is not heard until the page starts', async () => {
   const recording = newVoice()
   const {audio, voice} = recording
   voice.silent = true
-  reach.gettingLeave(recording)
+  reach.prepared(recording)
   voice.silent = false
   audio.arrive()
+  await answered()
+  void audio.play().catch(() => {})
   await answered()
   assert.equal(audio.heard, false)
   await voice.play(0)
@@ -123,16 +127,6 @@ test('the reader cannot turn the voice off: a paused tale that the reader silenc
   audio.heard = false
   await audio.play()
   assert.deepEqual({paused: audio.paused, heard: audio.heard}, {paused: false, heard: false})
-})
-
-test('the tale stays silent: a page that comes before the leave to play keeps its voice', async () => {
-  const recording = newVoice()
-  const {audio} = recording
-  reach.gettingLeave(recording)
-  start(recording, pageStart)
-  audio.arrive()
-  await answered()
-  assert.deepEqual({paused: audio.paused, heard: audio.heard}, {paused: false, heard: true})
 })
 
 test('the tale gets stuck: a voice that has reached its end is not taken for one that was paused outside, and a press then is no play', async () => {
