@@ -25,7 +25,7 @@ class FakeRoom implements Room<Book> {
   #answer: ((ready: boolean) => void) | undefined
 
   constructor(hasShelf: boolean, address = '/andrew/') {
-    this.reading = new Reading(books, hasShelf, this)
+    this.reading = new Reading(hasShelf ? books : [book], hasShelf, this)
     this.pathname = address
   }
 
@@ -126,7 +126,11 @@ const reach: {readonly [S in State]: (room: FakeRoom) => Promise<void>} = {
     await reach.open(room)
     room.reading.leave()
     await answered()
-  }
+  },
+  restingOnItsPage: async () => {},
+  pressedOnItsPage: room => reach.pressed(room),
+  openOnItsPage: room => reach.open(room),
+  leavingOnItsPage: room => reach.leaving(room)
 }
 
 const happen: {readonly [E in Event]: (room: FakeRoom) => Promise<void> | void} = {
@@ -145,9 +149,11 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
   for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
     if ('impossible' in cell) continue
     test(`${cell.risk}: ${event} when the book is ${state}`, async () => {
-      const room = new FakeRoom(true)
+      const room = state.endsWith('OnItsPage') ? new FakeRoom(false, book.pathname) : new FakeRoom(true)
       await reach[state](room)
       await happen[event](room)
+      assert.equal(room.reloaded, cell.later === 'the page loads again')
+      if (room.reloaded) return
       await room.settle()
       const {standing, onHand, pathname, text} = room
       assert.deepEqual(
@@ -168,27 +174,6 @@ test('the focus gets lost: it goes back to the book that has shut', async () => 
   room.reading.leave()
   await room.settle()
   assert.equal(room.focused, book)
-})
-
-test('a book opened by its own link has no way to the shelf: it opens at its address and closes at the first press', async () => {
-  const room = new FakeRoom(false, book.pathname)
-  await reach.open(room)
-  assert.equal(room.standing, book)
-  room.reading.followAddress()
-  assert.equal(room.reloaded, false)
-  room.reading.leave()
-  room.reading.leave()
-  await room.settle()
-  assert.deepEqual(
-    {standing: room.standing, focused: room.focused, address: room.pathname},
-    {standing: undefined, focused: book, address: book.pathname}
-  )
-})
-
-test('the address and the book part: Back from the page of a tale that was loaded again shows the shelf', () => {
-  const room = new FakeRoom(false, book.pathname)
-  room.go('/andrew/')
-  assert.equal(room.reloaded, true)
 })
 
 test('the address and the book part: Forward opens the book and leaves one step back to the shelf', async () => {

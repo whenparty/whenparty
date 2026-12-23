@@ -69,6 +69,7 @@ export class Player {
     const {show} = this.#theatre
     const {state, spread, paused} = show
     if (show.isSilent && !this.#toldOfSilence) this.#readWithoutVoice()
+    if (spread?.voice === 'sounding') this.#toldOfSilence = false
     this.#voiceLost = show.isSilent || (this.#voiceLost && spread?.voice !== 'sounding')
     const page = spread?.index ?? 0
     const live = state === 'telling'

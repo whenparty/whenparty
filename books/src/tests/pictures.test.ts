@@ -20,6 +20,7 @@ let send: (part: Uint8Array) => Promise<void>
 
 const FakeImageBitmap = async (picture: Blob): Promise<{width: number; height: number}> => sizes[await picture.text()]!
 const FakeFetch = async (_: string, {signal}: {signal: AbortSignal}): Promise<Response> => {
+  signal.throwIfAborted()
   requests++
   if (refusal) return new Response('', {status: refusal})
   const {readable, writable} = new TransformStream<Uint8Array>()
@@ -61,6 +62,10 @@ const reach: {readonly [S in State]: (pictures: Pictures) => Promise<void>} = {
   here: async pictures => {
     await reach.coming(pictures)
     await happen.packArrives(pictures)
+  },
+  stopped: async pictures => {
+    await reach.coming(pictures)
+    await happen.stop(pictures)
   }
 }
 
@@ -104,4 +109,14 @@ test('a figure has no picture: a refused pack is an error with its status', asyn
   refusal = 503
   await new Pictures('/pictures.bin', () => {}).ask()
   assert.match(errors[0]!.message, /did not load: 503/)
+})
+
+test('a figure has no picture: a picture that is still unpacked when the theatre goes does not reach it', async () => {
+  const arrived: Picture[] = []
+  const pictures = new Pictures('/pictures.bin', picture => {
+    arrived.push(picture)
+    pictures.stop()
+  })
+  await reach.here(pictures)
+  assert.equal(arrived.length, 1)
 })
