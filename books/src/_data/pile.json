@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "toys",
+    "cover": {"paper": "#1c3a94", "disc": "#c9253a", "pictures": [{"name": "ornaments", "left": 44, "top": 66, "width": 44}]}
+  },
+  {
+    "slug": "lantern",
+    "cover": {"paper": "#1c6b55", "disc": "#122a2b", "pictures": [{"name": "lantern", "left": 57, "top": 36, "width": 25}]}
+  },
+  {
+    "slug": "birdhouse",
+    "cover": {"paper": "#a8541a", "disc": "#4a2414", "pictures": [{"name": "birdhouse", "left": 46, "top": 36, "width": 36}]}
+  }
+]

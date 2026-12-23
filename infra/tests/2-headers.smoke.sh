@@ -3,6 +3,7 @@
 
 echo_stub www
 echo_stub blog
+echo_stub books
 echo_stub nii-au
 echo_stub index
 echo_stub games-tictactoe
@@ -35,6 +36,7 @@ while IFS='|' read -r host policy; do
 done <<'EOF'
 www.when.party|default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://static.cloudflareinsights.com; frame-ancestors 'self';
 blog.when.party|default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://static.cloudflareinsights.com; frame-ancestors 'self';
+books.when.party|default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://static.cloudflareinsights.com; frame-ancestors 'self';
 www.nii.au|default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self' https://static.cloudflareinsights.com; frame-ancestors 'self';
 games.when.party|default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; connect-src 'self' wss://signaling.when.party; frame-ancestors 'none';
 dtm-cleaning.when.party|default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none';
@@ -71,7 +73,8 @@ check_file_answers() {
   check "2-9 an answer on $2 gets the one Cache-Control of the site" "$(cache_controls)" 'public, max-age=60|1'
 }
 
-for site in 'www www.when.party /file 80' 'blog blog.when.party /file 80' 'nii-au www.nii.au /file 80' \
+for site in 'www www.when.party /file 80' 'blog blog.when.party /file 80' \
+  'books books.when.party /file 80' 'nii-au www.nii.au /file 80' \
   'signaling signaling.when.party /file 8080' 'games-tictactoe games.when.party /tictactoe/file 80'; do
   check_file_answers $site
 done

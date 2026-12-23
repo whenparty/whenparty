@@ -5,6 +5,7 @@ This repository holds everything that runs on the WhenParty VPS. Its top-level f
 - [`infra/`](/infra/AGENTS.md): the nginx proxy that terminates TLS for every site, and the report of the VPS's state.
 - [`www/`](/www/AGENTS.md): the When Party site at `www.when.party`.
 - [`blog/`](/blog/AGENTS.md): the When Party blog at `blog.when.party`.
+- [`books/`](/books/AGENTS.md): the voiced fairy tales of When Party at `books.when.party`.
 - [`nii-au/`](/nii-au/AGENTS.md): the site at `www.nii.au`.
 - [`temp-sites/`](/temp-sites/AGENTS.md): temporary sites on `*.when.party` and the Traefik router that serves them.
 - [`games/`](/games/AGENTS.md): peer-to-peer browser games and the platform they share.

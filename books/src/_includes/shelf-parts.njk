@@ -1,0 +1,23 @@
+{% macro cover(slug, art, title, titleLang, peek) %}
+<span class="aura"></span><span class="pages"></span><span class="inside"></span>
+{%- if peek %}<img class="peek" src="/andrew/{{ slug }}/pictures/{{ peek }}.webp" alt="">{% endif -%}
+<span class="front"><span class="art"><span class="disc"></span>
+{%- for picture in art.pictures %}<img src="/andrew/{{ slug }}/pictures/{{ picture.name }}.webp" alt="">{% endfor -%}
+{%- if title %}<b lang="{{ titleLang }}">{{ title }}</b>{% endif -%}
+</span></span>
+{% endmacro %}
+
+{% macro bookLink(book) %}
+<a class="book cover-{{ book.slug }}" id="{{ book.slug }}" lang="ru" href="/andrew/{{ book.slug }}/" data-tale="{{ book.slug }}" data-voice="/voice/{{ book.voice.file }}" data-title="{{ book.fullTitle }}" data-author="{{ book.author }}" data-credits="{{ book.credits }}">{{ cover(book.slug, book.cover, book.title, "ru", book.cover.peek) }}</a>
+{% endmacro %}
+
+{% macro sleepingMouse() %}<img class="asleep" src="/andrew/mouse-and-bird/pictures/mouse_sleep.webp" alt=""><img class="awake" src="/andrew/mouse-and-bird/pictures/mouse_listen.webp" alt="">{% endmacro %}
+
+{% macro plank() %}<span class="plank"><span class="plank-top"></span><span class="plank-edge"></span><span class="plank-lace"></span></span>{% endmacro %}
+
+{% macro clouds(count) %}
+<svg class="pencil" aria-hidden="true"><filter id="pencil" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+{%- for cloud in range(count) %}
+<span class="cloud"><svg viewBox="0 0 200 92"><g filter="url(#pencil)"><path d="M26 82C2 80 2 52 26 50C24 28 56 18 70 36C80 6 128 4 134 36C156 24 184 40 176 60C198 62 196 82 176 82Z"/><path class="curl" d="M52 58C56 48 68 46 76 52M112 46C120 38 134 40 138 50"/></g></svg></span>
+{%- endfor %}
+{% endmacro %}

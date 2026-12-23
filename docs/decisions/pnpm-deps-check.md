@@ -2,7 +2,7 @@
 
 ## Context
 
-Before pnpm 12 runs a script of a folder, it checks whether the folder's `node_modules` matches its lockfile, and `verifyDepsBeforeRun` in the folder's `pnpm-workspace.yaml` says what it does when they differ. `pnpm deps:cached` is such a script, and agents run it without asking because it downloads no package, as [configuration.md](/.claude/docs/configuration.md) says. It runs in the root, `games/`, `www/` and `blog/`.
+Before pnpm 12 runs a script of a folder, it checks whether the folder's `node_modules` matches its lockfile, and `verifyDepsBeforeRun` in the folder's `pnpm-workspace.yaml` says what it does when they differ. `pnpm deps:cached` is such a script, and agents run it without asking because it downloads no package, as [configuration.md](/.claude/docs/configuration.md) says. It runs in the root, `games/`, `www/`, `blog/` and `books/`.
 
 - pnpm runs a folder that has its own `package.json` and lockfile as a project of its own, and the `pnpm-workspace.yaml` of the root does not reach it, so each of these folders needs the setting in its own file.
 - By default pnpm installs the packages before the script, and downloads those that the store lacks. In `blog/`, `pnpm deps:cached` with an empty store downloaded all 115 packages and succeeded.
@@ -25,5 +25,5 @@ Before pnpm 12 runs a script of a folder, it checks whether the folder's `node_m
 
 ## Consequences
 
-- The `pnpm-workspace.yaml` of the [root](/pnpm-workspace.yaml), of [games/](/games/pnpm-workspace.yaml), of [www/](/www/pnpm-workspace.yaml) and of [blog/](/blog/pnpm-workspace.yaml).
+- The `pnpm-workspace.yaml` of the [root](/pnpm-workspace.yaml), of [games/](/games/pnpm-workspace.yaml), of [www/](/www/pnpm-workspace.yaml), of [blog/](/blog/pnpm-workspace.yaml) and of [books/](/books/pnpm-workspace.yaml).
 - The `deps:cached` bullet of [configuration.md](/.claude/docs/configuration.md).

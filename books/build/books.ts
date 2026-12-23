@@ -1,0 +1,94 @@
+import {readdirSync, readFileSync, statSync} from 'node:fs'
+import path from 'node:path'
+import {rehearse} from '../src/scripts/theatre/acting.ts'
+import type {Cover, SceneDefinition, SpreadVoice, Tale} from '../src/scripts/theatre/tale.ts'
+import {planTale} from '../src/scripts/theatre/timeline.ts'
+
+export type Recording = {file: string; bytes: number; seconds: number}
+export type BookCard = {
+  published: string
+  title: string
+  fullTitle: string
+  description: string
+  cover: Cover
+  voice: Recording
+  author: string
+  credits: string
+}
+export type Book = BookCard & {slug: string; folder: string; tale: Tale}
+
+const recordingName = /^([a-z0-9-]+)\.[0-9a-f]{8}\.mp3$/
+const day = /^\d{4}-\d\d-\d\d$/
+const isWholePositive = (value: unknown): boolean => Number.isInteger(value) && (value as number) > 0
+
+const read = <Content>(folder: string, name: string): Content => JSON.parse(readFileSync(path.join(folder, name), 'utf8')) as Content
+
+export const picturesInOrder = ({cover, scenes}: Pick<Tale, 'cover' | 'scenes'>): string[] => [
+  ...new Set(
+    [
+      ...scenes.flatMap(scene => scene.items.flatMap(actor => [actor.s, ...(actor.k ?? []).map(([, changes]) => changes.s)])),
+      cover.peek,
+      ...cover.pictures.map(({name}) => name)
+    ].filter(name => name !== undefined)
+  )
+]
+
+export const pictureFile = (folder: string, name: string): string => path.join(folder, 'pictures', `${name}.webp`)
+
+const checkCard = ({slug, published, title, fullTitle, description, author, credits, cover, voice}: Book): void => {
+  const fields = {title, fullTitle, description, author, credits, 'cover.paper': cover.paper, 'cover.disc': cover.disc}
+  const missing = Object.entries(fields).flatMap(([name, value]) => (value ? [] : [name]))
+  if (!day.test(published)) missing.unshift('published')
+  if (missing.length > 0) throw new Error(`${slug} needs ${missing.join(', ')} in book.json`)
+  if (voice.file.match(recordingName)?.[1] !== slug || !isWholePositive(voice.bytes) || !isWholePositive(voice.seconds))
+    throw new Error(`${slug} needs voice.file named ${slug}.<8 hex digits>.mp3 and whole numbers above 0 in voice.bytes and voice.seconds`)
+}
+
+const checkVoice = ({slug, tale}: Book): void => {
+  tale.voice.forEach(({from, to, turn = to, words}, index) => {
+    const start = index === 0 ? from : tale.voice[index - 1]!.to
+    if (from !== start || !(to > from) || !(turn > from && turn <= to) || words.length === 0 || words.length % 2 !== 0)
+      throw new Error(
+        `${slug}, spread ${index + 1}: voice.json needs from at the end of the page before, to after it, turn between them, and a letter and a second for each word`
+      )
+  })
+}
+
+const check = (book: Book): Book => {
+  const {slug, folder, tale} = book
+  checkCard(book)
+  if (tale.pages.length !== tale.scenes.length || tale.pages.length !== tale.voice.length)
+    throw new Error(`${slug} has ${tale.pages.length} pages, ${tale.scenes.length} scenes and ${tale.voice.length} spreads of voice`)
+  checkVoice(book)
+  planTale(tale).forEach((plan, index) => {
+    try {
+      rehearse(tale.scenes[index]!, plan, false)
+    } catch (error) {
+      throw new Error(`${slug}, spread ${index + 1}: ${(error as Error).message}`)
+    }
+  })
+  for (const name of picturesInOrder(tale)) statSync(pictureFile(folder, name))
+  return book
+}
+
+export const readBook = (folder: string): Book => {
+  const card = read<BookCard>(folder, 'book.json')
+  return check({
+    ...card,
+    slug: path.basename(folder),
+    folder,
+    tale: {
+      title: card.title,
+      cover: card.cover,
+      pages: read<string[][]>(folder, 'text.json'),
+      scenes: read<SceneDefinition[]>(folder, 'scenes.json'),
+      voice: read<SpreadVoice[]>(folder, 'voice.json')
+    }
+  })
+}
+
+export const readBooks = (shelf: string): Book[] =>
+  readdirSync(shelf, {withFileTypes: true})
+    .filter(entry => entry.isDirectory())
+    .map(entry => readBook(path.join(shelf, entry.name)))
+    .sort((first, second) => second.published.localeCompare(first.published))

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{ lang or 'en' }}"{% if look %} class="{{ look }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{% if look %}#1b1d20{% else %}#f7f7f4{% endif %}">
+  <title>{{ title }} · When Party books</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ siteUrl }}{{ page.url }}">
+  <meta property="og:site_name" content="When Party books">
+  <meta property="og:type" content="{% if book %}book{% else %}website{% endif %}">
+  <meta property="og:url" content="{{ siteUrl }}{{ page.url }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  {%- if book %}
+  <meta property="og:image" content="{{ siteUrl }}{{ book | shareUrl }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Обложка книги «{{ book.title }}»">
+  <meta name="twitter:card" content="summary_large_image">
+  {%- else %}
+  <meta name="twitter:card" content="summary">
+  {%- endif %}
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles/site.css">
+  {%- if look %}
+  <script type="module" src="/scripts/shelf.ts"></script>
+  {%- endif %}
+</head>
+<body>
+{{ content | safe }}
+</body>
+</html>

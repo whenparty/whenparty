@@ -7,12 +7,13 @@ Each deploy workflow runs on a push to `main` that changes a file in its folder 
 | `infra.yml`      | `infra/`               | itself                       | the nginx proxy, as [infra.yml](#infrayml) says                                                | no         |
 | `www.yml`        | `www/`                 | itself, `site.yml`           | `www/` through `site.yml`                                                                      | no         |
 | `blog.yml`       | `blog/`                | itself, `site.yml`           | `blog/` through `site.yml`                                                                     | no         |
+| `books.yml`      | `books/`               | itself, `site.yml`           | `books/` through `site.yml`                                                                    | no         |
 | `nii-au.yml`     | `nii-au/`              | itself, `site.yml`           | `nii-au/` through `site.yml`                                                                   | no         |
 | `temp-sites.yml` | `temp-sites/projects/` | itself, `deploy-project.yml` | each changed project through `deploy-project.yml`                                              | no         |
 | `traefik.yml`    | `temp-sites/traefik/`  | itself                       | the Traefik router                                                                             | yes        |
 | `games.yml`      | `games/`               | itself, `deploy-project.yml` | each [deployment](/docs/glossary.md#deployment) a change reaches, through `deploy-project.yml` | yes        |
 
-So merging a change to `site.yml` redeploys all three sites, and a change to `infra.yml` or `traefik.yml` redeploys what it deploys. `games.yml` and `temp-sites.yml` deploy only the deployments that a change reaches, so a change to their workflows or to `deploy-project.yml` alone deploys nothing. No deploy workflow lists a `check-*.yml` file, so a change to a check deploys nothing.
+So merging a change to `site.yml` redeploys all four sites, and a change to `infra.yml` or `traefik.yml` redeploys what it deploys. `games.yml` and `temp-sites.yml` deploy only the deployments that a change reaches, so a change to their workflows or to `deploy-project.yml` alone deploys nothing. No deploy workflow lists a `check-*.yml` file, so a change to a check deploys nothing.
 
 [setup.md](/infra/docs/setup.md#vps) says how the Docker networks that the deployments share with nginx are created, and [image-scan.md](/.github/docs/image-scan.md) how the images are scanned.
 
@@ -28,7 +29,7 @@ What the deploy leaves behind:
 
 ## site.yml
 
-`site.yml` deploys `www/`, `blog/` or `nii-au/` as the image `ghcr.io/whenparty/<folder>:latest`. It copies only the folder's `docker-compose.yml` to the VPS, so another file that the compose file needs never reaches the VPS.
+`site.yml` deploys `www/`, `blog/`, `books/` or `nii-au/` as the image `ghcr.io/whenparty/<folder>:latest`. It copies only the folder's `docker-compose.yml` to the VPS, so another file that the compose file needs never reaches the VPS.
 
 ## deploy-project.yml
 

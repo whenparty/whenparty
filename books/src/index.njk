@@ -1,0 +1,40 @@
+---
+layout: base.njk
+title: Voiced fairy tales
+description: Fairy tales with pictures and a voice. Choose a book, and it opens, sets up its paper stage and tells you the tale aloud.
+---
+{% import "shelf-parts.njk" as parts %}
+{% include "header.njk" %}
+<main class="page-width">
+  <section class="intro">
+    <p class="eyebrow"><span class="eyebrow-stroke" aria-hidden="true"></span> TALES FOR AFTER THE PARTY</p>
+    <h1>What is the use of a book <em>without pictures or conversations?</em></h1>
+    <p class="attribution">Lewis Carroll, Alice in Wonderland</p>
+    <p class="intro-text">Choose a book. It opens, sets up its paper stage and tells you the tale aloud.</p>
+  </section>
+  <ul class="cards" aria-label="Shelves">
+    <li>
+      <a class="card" href="/andrew/">
+        <span class="scene" aria-hidden="true">
+          {{ parts.clouds(3) }}
+          <span class="mini">
+            <span class="row">
+              <span class="pile"><span class="book cover-{{ books[0].slug }}">{{ parts.cover(books[0].slug, books[0].cover, "Andrew’s Books", "en", books[0].cover.peek) }}</span></span>
+              {%- for back in pile %}
+              <span class="pile"><span class="book cover-{{ back.slug }}">{{ parts.cover("mouse-and-bird", back.cover) }}</span></span>
+              {%- endfor %}
+              <span class="mouse">{{ parts.sleepingMouse() }}</span>
+            </span>
+            {{ parts.plank() }}
+          </span>
+        </span>
+        <h2>Andrew’s Books</h2>
+        <p>Fairy tales made up by Andrew, told aloud in Russian. The first one is out, more are on the way.</p>
+        <span class="go">Open</span>
+      </a>
+    </li>
+  </ul>
+</main>
+<footer class="page-width site-footer">
+  <a href="https://www.when.party/">when.party</a>
+</footer>

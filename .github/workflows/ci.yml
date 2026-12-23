@@ -22,6 +22,7 @@ jobs:
       memory-limits: ${{ steps.changes.outputs.memory-limits }}
       www: ${{ steps.changes.outputs.www }}
       blog: ${{ steps.changes.outputs.blog }}
+      books: ${{ steps.changes.outputs.books }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,6 +95,11 @@ jobs:
             blog=true
           fi
 
+          books=false
+          if touched '^books/|^games/tsconfig\.base\.json$|^infra/nginx/conf\.d/|^infra/docker-compose\.yml$' || workflow_touched 'check-books'; then
+            books=true
+          fi
+
           {
             echo "games-workflows=$games_workflows"
             echo "turn=$turn"
@@ -103,6 +109,7 @@ jobs:
             echo "memory-limits=$memory_limits"
             echo "www=$www"
             echo "blog=$blog"
+            echo "books=$books"
           } | tee -a "$GITHUB_OUTPUT"
 
   games-changes:
@@ -151,6 +158,11 @@ jobs:
     if: needs.changes.outputs.blog == 'true'
     uses: ./.github/workflows/check-blog.yml
 
+  books:
+    needs: changes
+    if: needs.changes.outputs.books == 'true'
+    uses: ./.github/workflows/check-books.yml
+
   docs:
     uses: ./.github/workflows/check-docs.yml
 
@@ -158,7 +170,7 @@ jobs:
     uses: ./.github/workflows/check-format.yml
 
   result:
-    needs: [changes, games-changes, games, turn, nginx, project-names, game-names, memory-limits, www, blog, docs, format]
+    needs: [changes, games-changes, games, turn, nginx, project-names, game-names, memory-limits, www, blog, books, docs, format]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15

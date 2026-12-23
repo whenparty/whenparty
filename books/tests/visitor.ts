@@ -1,0 +1,112 @@
+import AxeBuilder from '@axe-core/playwright'
+import {test as base, expect, type Page} from '@playwright/test'
+
+declare global {
+  interface Window {
+    voice?: HTMLMediaElement
+    firstPlay?: Promise<string>
+    pressedAt?: number
+    focusLosses: string[]
+  }
+}
+
+const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const cutOffByLeaving = /\/[\da-f-]{36} due to access control checks\.$/
+let visitors = 0
+
+const watchPage = (): void => {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function () {
+    window.voice = this
+    const playing = play.call(this)
+    window.firstPlay ??= playing.then(
+      () => 'began',
+      (error: Error) => error.name
+    )
+    return playing
+  }
+  window.focusLosses = []
+  let last: string | undefined
+  const watchFocus = (): void => {
+    const focused = document.activeElement
+    if (focused && focused !== document.body) last = focused.id || focused.className
+    else if (last) {
+      window.focusLosses.push(last)
+      last = undefined
+    }
+    requestAnimationFrame(watchFocus)
+  }
+  requestAnimationFrame(watchFocus)
+  addEventListener('click', () => (window.pressedAt ??= performance.now()), true)
+}
+
+export const test = base.extend<{problems: string[]}>({
+  extraHTTPHeaders: async ({}, use, {workerIndex}) => use({'CF-Connecting-IP': `10.0.${workerIndex}.${++visitors}`}),
+  problems: async ({}, use) => {
+    const problems: string[] = []
+    await use(problems)
+    expect(problems, 'refused requests, blocked content and errors on the page').toEqual([])
+  },
+  page: async ({page, problems}, use) => {
+    await page.exposeFunction('reportBlocked', (text: string) => problems.push(text))
+    await page.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', ({effectiveDirective, blockedURI}) =>
+        (window as unknown as {reportBlocked: (text: string) => void}).reportBlocked(
+          `${effectiveDirective} blocked ${blockedURI || 'inline'}`
+        )
+      )
+    )
+    await page.addInitScript(watchPage)
+    page.on('response', response => response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`))
+    page.on('pageerror', ({message}) => cutOffByLeaving.test(message) || problems.push(message))
+    await use(page)
+  }
+})
+
+export const book = (page: Page) => page.getByRole('link', {name: 'Мышонок и птичка'})
+export const onPage = (page: Page, number: number) => expect(page.getByText(`${number} из 11`, {exact: true})).toBeVisible()
+export const sounds = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => !!window.voice && !window.voice.paused && !window.voice.muted && window.voice.currentTime > 0))
+    .toBe(true)
+
+export const playsWithoutSound = async (page: Page): Promise<void> => {
+  const reached = await page.evaluate(() => window.voice!.currentTime)
+  await expect
+    .poll(
+      () => page.evaluate(from => !window.voice!.paused && window.voice!.muted && window.voice!.currentTime > from, reached),
+      'the recording plays on without sound'
+    )
+    .toBe(true)
+}
+
+export const holdTheatre = async (page: Page): Promise<() => void> => {
+  let release = (): void => {}
+  const released = new Promise<void>(resolve => (release = resolve))
+  const script = '**/theatre-*.js'
+  await page.route(script, async route => {
+    await released
+    await route.continue()
+    await page.unroute(script)
+  })
+  return () => release()
+}
+
+export const tabTo = async (page: Page, target: string): Promise<void> => {
+  for (let presses = 0; presses < 12; presses++) {
+    await page.keyboard.press('Tab')
+    if (await page.evaluate(selector => document.activeElement?.matches(selector), target)) return
+  }
+  throw new Error(`Tab does not reach ${target}`)
+}
+
+export const expectAccessible = async (page: Page, mustCheck: {readonly [rule: string]: readonly string[]}): Promise<void> => {
+  const {violations, passes} = await new AxeBuilder({page}).withTags(wcag).analyze()
+  expect(violations.map(({id, nodes}) => `${id}: ${nodes.map(({html}) => html.slice(0, 120)).join(' ')}`)).toEqual([])
+  for (const [rule, elements] of Object.entries(mustCheck)) {
+    const checked = passes.find(({id}) => id === rule)?.nodes.map(({target}) => target.join(' ')) ?? []
+    expect(checked, `${rule} checked these elements`).toEqual(expect.arrayContaining([...elements]))
+  }
+}
+
+export {expect}

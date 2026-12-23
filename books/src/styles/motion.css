@@ -1,0 +1,83 @@
+.shelf {
+  & #page .front {
+    animation: breathe 7s 2.2s ease-in-out infinite;
+  }
+
+  & #page .book.lit .front {
+    animation: none;
+  }
+
+  @media (hover: hover) {
+    & #page .book:hover .front {
+      animation: none;
+    }
+  }
+
+  & #page .asleep {
+    animation: sleep 3.6s ease-in-out infinite;
+    transform-origin: 50% 100%;
+  }
+
+  & .sky .cloud svg {
+    animation: drift 21s ease-in-out infinite alternate;
+  }
+
+  & .sky .cloud:nth-of-type(even) svg {
+    animation-duration: 27s;
+  }
+}
+
+.paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes breathe {
+  0%,
+  52%,
+  100% {
+    transform: none;
+  }
+
+  66%,
+  80% {
+    transform: rotateY(-24deg);
+  }
+}
+
+@keyframes sleep {
+  50% {
+    transform: scale(1.015, 0.975);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-14px);
+  }
+
+  to {
+    transform: translateX(14px);
+  }
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
