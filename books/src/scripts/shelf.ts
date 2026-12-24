@@ -1,5 +1,7 @@
 // Stryker disable all: it joins the page, the theatre and the browser in a build of Vite, where the browser tests check it
+import {isApp, keepShelf} from './app.ts'
 import {isCalm} from './motion.ts'
+import {PlainPlayer} from './plain-player.ts'
 import {Player} from './player.ts'
 import {Reading} from './reading.ts'
 import {type SnowSource, startSnow} from './snow.ts'
@@ -22,7 +24,10 @@ const isBookPage = document.documentElement.classList.contains('single')
 const pageTitle = document.title
 const audio = new Audio()
 const voice = new RecordedVoice(audio)
-const plainPlayer = document.querySelector<HTMLAudioElement>('.listen audio')
+const listen = document.querySelector<HTMLElement>('.listen')
+const plainAudio = listen?.querySelector('audio')
+const text = listen?.querySelector('details')
+const plainPlayer = listen && isApp() ? new PlainPlayer(listen) : undefined
 const player = new Player(() => reading.leave(), voice)
 
 let prepared: {book: BookLink; theatre: Promise<Theatre>} | undefined
@@ -86,7 +91,7 @@ const getReady = async (book: BookLink): Promise<boolean> => {
 }
 
 const openBook = (book: BookLink): void => {
-  plainPlayer?.pause()
+  plainAudio?.pause()
   document.title = `${book.dataset.title} · When Party books`
   player.raise(theatre!, {title: book.dataset.title!, author: book.dataset.author!, credits: book.dataset.credits!})
   setInert(true)
@@ -103,9 +108,9 @@ const putBack = (book: BookLink): void => {
 }
 
 const openText = (): void => {
-  const text = document.querySelector<HTMLDetailsElement>('#text')!
-  text.open = true
-  text.querySelector('summary')!.focus()
+  text!.open = true
+  text!.querySelector('summary')!.focus()
+  void plainPlayer?.check().then(() => plainAudio!.hidden && document.getElementById('no-internet')!.scrollIntoView())
 }
 
 const showText = (book: BookLink): void => {
@@ -168,4 +173,10 @@ addEventListener('keydown', () => (usesKeys = true), true)
 addEventListener('pointerdown', () => (usesKeys = false), true)
 startSnow(document.querySelector<HTMLCanvasElement>('#snow')!, snowSource)
 books.find(book => `#${book.id}` === location.hash)?.focus()
-if (isBookPage && location.hash === '#text') openText()
+if (isBookPage && location.hash === '#text') {
+  text!.open = true
+  const afterJumpToFragment = (): void => void requestAnimationFrame(() => requestAnimationFrame(openText))
+  document.addEventListener('DOMContentLoaded', afterJumpToFragment)
+} else void plainPlayer?.check()
+for (const change of ['online', 'offline']) addEventListener(change, () => plainPlayer?.check())
+keepShelf()

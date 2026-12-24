@@ -1,0 +1,24 @@
+import {globSync, readFileSync} from 'node:fs'
+import path from 'node:path'
+import type {Packed} from './pack.ts'
+
+const types: {readonly [extension: string]: string} = {
+  '.css': 'text/css',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.json': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2'
+}
+const scenesOfTale = /^assets\/tale-/
+
+export const offlineFiles = (dist: string): Packed[] =>
+  globSync('**/*.*', {cwd: dist})
+    .filter(file => types[path.extname(file)] && !scenesOfTale.test(file))
+    .sort()
+    .map(file => ({
+      name: `/${file.replace(/(^|\/)index\.html$/, '$1')}`,
+      type: types[path.extname(file)],
+      content: readFileSync(path.join(dist, file))
+    }))

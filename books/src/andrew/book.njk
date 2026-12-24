@@ -25,6 +25,7 @@ eleventyComputed:
     {{ parts.plank() }}
   </div>
   <section class="listen" aria-label="Послушать без картинок">
+    <p id="no-internet" role="status"></p>
     <audio controls preload="none" src="/voice/{{ book.voice.file }}"></audio>
     <details id="text">
       <summary>Текст сказки</summary>

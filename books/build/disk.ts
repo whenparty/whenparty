@@ -7,6 +7,7 @@ const megabyte = 1_000_000
 const plannedTales = 50
 const limit = 600 * megabyte
 const copiesDuringDeploy = 2
+const copiesInSite = 3
 
 export type TaleSize = {pages: number; voice: number}
 
@@ -22,9 +23,9 @@ export const bytesIn = (folder: string): number =>
 export const sizeOf = (book: Book): TaleSize => {
   const {folder, cover, voice} = book
   const onCover = new Set([cover.peek, ...cover.pictures.map(({name}) => name)])
-  const besidePack = [...onCover].map(name => statSync(pictureFile(folder, name)).size)
+  const onShelf = [...onCover].map(name => statSync(pictureFile(folder, name)).size)
   const texts = bytesIn(folder) - bytesIn(path.join(folder, 'pictures'))
-  return {pages: packPictures(book).length + sum(besidePack) + texts, voice: voice.bytes}
+  return {pages: packPictures(book).length + sum(onShelf) * copiesInSite + texts, voice: voice.bytes}
 }
 
 export const checkDisk = (site: number, tales: TaleSize[]): string => {

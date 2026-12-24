@@ -40,6 +40,21 @@ const watchPage = (): void => {
   addEventListener('click', () => (window.pressedAt ??= performance.now()), true)
 }
 
+export const watch = async (page: Page, problems: string[], isExpected = (_: string): boolean => false): Promise<Page> => {
+  await page.exposeFunction('reportBlocked', (text: string) => problems.push(text))
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', ({effectiveDirective, blockedURI}) =>
+      (window as unknown as {reportBlocked: (text: string) => void}).reportBlocked(
+        `${effectiveDirective} blocked ${blockedURI || 'inline'}`
+      )
+    )
+  )
+  await page.addInitScript(watchPage)
+  page.on('response', response => response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`))
+  page.on('pageerror', ({message}) => cutOffByLeaving.test(message) || isExpected(message) || problems.push(message))
+  return page
+}
+
 export const test = base.extend<{problems: string[]}>({
   extraHTTPHeaders: async ({}, use, {workerIndex}) => use({'CF-Connecting-IP': `10.0.${workerIndex}.${++visitors}`}),
   problems: async ({}, use) => {
@@ -47,20 +62,7 @@ export const test = base.extend<{problems: string[]}>({
     await use(problems)
     expect(problems, 'refused requests, blocked content and errors on the page').toEqual([])
   },
-  page: async ({page, problems}, use) => {
-    await page.exposeFunction('reportBlocked', (text: string) => problems.push(text))
-    await page.addInitScript(() =>
-      document.addEventListener('securitypolicyviolation', ({effectiveDirective, blockedURI}) =>
-        (window as unknown as {reportBlocked: (text: string) => void}).reportBlocked(
-          `${effectiveDirective} blocked ${blockedURI || 'inline'}`
-        )
-      )
-    )
-    await page.addInitScript(watchPage)
-    page.on('response', response => response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`))
-    page.on('pageerror', ({message}) => cutOffByLeaving.test(message) || problems.push(message))
-    await use(page)
-  }
+  page: async ({page, problems}, use) => use(await watch(page, problems))
 })
 
 export const book = (page: Page) => page.getByRole('link', {name: 'Мышонок и птичка'})
@@ -101,6 +103,10 @@ export const tabTo = async (page: Page, target: string): Promise<void> => {
 }
 
 export const expectAccessible = async (page: Page, mustCheck: {readonly [rule: string]: readonly string[]}): Promise<void> => {
+  await page.evaluate(async () => {
+    const transitions = document.getAnimations().filter(animation => animation instanceof CSSTransition)
+    await Promise.allSettled(transitions.map(({finished}) => finished))
+  })
   const {violations, passes} = await new AxeBuilder({page}).withTags(wcag).analyze()
   expect(violations.map(({id, nodes}) => `${id}: ${nodes.map(({html}) => html.slice(0, 120)).join(' ')}`)).toEqual([])
   for (const [rule, elements] of Object.entries(mustCheck)) {

@@ -305,6 +305,20 @@
   margin: 90px auto 0;
 }
 
+#no-internet {
+  margin: 0;
+  max-width: 52ch;
+  color: #d3d6d7;
+  font-size: 18px;
+  text-align: center;
+  text-wrap: balance;
+  scroll-margin-top: 16px;
+}
+
+#no-internet:empty {
+  position: absolute;
+}
+
 .listen audio {
   width: min(420px, 100%);
 }
