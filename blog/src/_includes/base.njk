@@ -7,6 +7,9 @@
   <title>{{ title }} · {{ titleSuffix }}</title>
   <meta name="description" content="{{ description }}">
   <meta name="author" content="Nikolai Krivous">
+  {%- if noindex %}
+  <meta name="robots" content="noindex">
+  {%- endif %}
   <link rel="canonical" href="{{ siteUrl }}{{ page.url }}">
   <meta property="og:site_name" content="When Party blog">
   <meta property="og:type" content="{{ ogType or 'website' }}">
@@ -27,6 +30,7 @@
   {%- endif %}
   <link rel="icon" href="{{ "favicon.svg" | assetUrl }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ "styles.css" | assetUrl }}">
+  <script src="{{ "page.js" | assetUrl }}" defer></script>
 </head>
 <body>
   <header class="page-width site-header">

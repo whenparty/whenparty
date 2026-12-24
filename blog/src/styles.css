@@ -329,6 +329,13 @@ figcaption {
   display: block;
   width: 100%;
 }
+.listen .listen-problem {
+  margin: 0;
+  color: var(--ink);
+}
+.listen-problem:not(:empty) {
+  padding-top: 10px;
+}
 
 .toc {
   margin: 28px 0 8px;

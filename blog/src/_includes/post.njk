@@ -13,6 +13,7 @@ layout: base.njk
   <section class="listen" aria-label="Audio version">
     <p><strong>Listen</strong>{{ audio.seconds | audioMinutes }} min · audio version made with NotebookLM</p>
     <audio controls preload="none" src="/audio/{{ audio.file }}"></audio>
+    <p class="listen-problem" role="status"></p>
   </section>
   {% endif %}
 

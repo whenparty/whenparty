@@ -91,7 +91,7 @@ jobs:
           fi
 
           blog=false
-          if touched '^blog/' || workflow_touched 'check-blog' || git diff --name-only "$base" HEAD -- 'blog/src/posts/' | grep -q .; then
+          if touched '^blog/|^infra/nginx/conf\.d/|^infra/docker-compose\.yml$' || workflow_touched 'check-blog' || git diff --name-only "$base" HEAD -- 'blog/src/posts/' | grep -q .; then
             blog=true
           fi
 
