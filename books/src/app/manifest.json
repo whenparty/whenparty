@@ -1,0 +1,17 @@
+{
+  "id": "/andrew/",
+  "name": "Andrew’s Books",
+  "short_name": "Andrew’s Books",
+  "description": "Fairy tales made up by Andrew, told aloud in Russian.",
+  "lang": "en",
+  "start_url": "/andrew/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1b1d20",
+  "theme_color": "#1b1d20",
+  "icons": [
+    {"src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

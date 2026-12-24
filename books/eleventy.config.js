@@ -23,9 +23,11 @@ export default function (eleventyConfig) {
     'src/styles': 'styles',
     'src/fonts': 'fonts',
     'src/pictures': 'pictures',
+    'src/app/manifest.json': 'app/manifest.json',
     'src/fonts/alice-license.txt': 'public/licenses/alice.txt'
   })
   eleventyConfig.addPassthroughCopy('src/andrew/*/pictures/*.webp')
+  eleventyConfig.addPassthroughCopy({'src/app/*.png': 'public/app'})
   eleventyConfig.addFilter('shareUrl', book => `/andrew/${book.slug}/share.jpg?v=${contentHash(path.join(book.folder, 'share.jpg'))}`)
   eleventyConfig.on('eleventy.after', ({directories}) => writeTales(directories.output))
 

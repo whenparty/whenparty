@@ -1,13 +1,15 @@
 import {readFileSync} from 'node:fs'
-import type {PictureEntry} from '../src/scripts/theatre/pictures.ts'
+import type {PackEntry} from '../src/scripts/pack.ts'
 import {type Book, pictureFile, picturesInOrder} from './books.ts'
 
-export const pack = (pictures: {name: string; content: Uint8Array}[]): Buffer => {
-  const entries: PictureEntry[] = pictures.map(({name, content}) => ({name, bytes: content.length}))
+export type Packed = {name: string; type?: string; content: Uint8Array}
+
+export const pack = (files: Packed[]): Buffer => {
+  const entries: PackEntry[] = files.map(({name, type, content}) => ({name, type, bytes: content.length}))
   const header = Buffer.from(JSON.stringify(entries))
   const length = Buffer.alloc(4)
   length.writeUInt32LE(header.length)
-  return Buffer.concat([length, header, ...pictures.map(({content}) => content)])
+  return Buffer.concat([length, header, ...files.map(({content}) => content)])
 }
 
 export const packPictures = ({folder, tale}: Book): Buffer =>

@@ -4,6 +4,8 @@ Voiced fairy tales at [books.when.party](https://books.when.party). Andrew makes
 
 The front page is in English and leads to a shelf, Andrew’s Books. A press on a book takes it off the shelf. It opens, its paper stage rises from the pages, and the voice starts. The reader can pause, turn the pages, turn the voice off and turn on the text that the voice is reading, with a mouse, a finger or the keyboard. The last page names who made the tale. Each tale has a page of its own too, with the whole text and a plain audio player, so that a link to it can be shared.
 
+The shelf can be put on the Home Screen of a phone as an app. The app opens without the internet once it has stayed open with it for about ten seconds, in which it stores its files. The text of every tale can then be read in it.
+
 ```mermaid
 flowchart LR
   tale["folder of a tale: text, scenes, pictures"] --> build[Eleventy and Vite build]

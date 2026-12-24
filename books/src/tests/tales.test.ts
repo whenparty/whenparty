@@ -6,7 +6,7 @@ import {test, type TestContext} from 'node:test'
 import {picturesInOrder, readBook, readBooks} from '../../build/books.ts'
 import {bytesIn, checkDisk, sizeOf} from '../../build/disk.ts'
 import {pack, packPictures} from '../../build/pack.ts'
-import {readPack} from '../scripts/theatre/pictures.ts'
+import {readPack} from '../scripts/pack.ts'
 import type {Tale} from '../scripts/theatre/tale.ts'
 
 const shelf = 'src/andrew'
@@ -165,5 +165,5 @@ test('the disk of the server fills up: a tale counts with its share picture, its
   assert.equal(grow('share.jpg'), 100)
   assert.equal(grow('text.json'), 200)
   assert.equal(grow('pictures/truck.webp'), 300)
-  assert.equal(grow('pictures/star.webp'), 500)
+  assert.equal(grow('pictures/star.webp'), 700)
 })
