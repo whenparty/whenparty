@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {cpSync, readFileSync, readdirSync} from 'node:fs'
+import {cpSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
 import katex from 'katex'
 
@@ -8,8 +8,15 @@ const imageFile = /\.(webp|avif|jpe?g|png|svg)$/i
 const formulaLanguages = new Set(['latex', 'math'])
 const audioFile = /^([a-z0-9-]+)\.[0-9a-f]{8}\.mp3$/
 
-const contentHash = file => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8)
+const siteUrl = 'https://blog.when.party'
+const siteFiles = ['styles.css', 'favicon.svg', 'page.js']
+const pageScript = /<script src="\/page\.js\?v=[0-9a-f]{8}" defer><\/script>/
+
+const hash = content => createHash('sha256').update(content).digest('hex').slice(0, 8)
+const contentHash = file => hash(readFileSync(file))
 const versioned = (url, file) => `${url}?v=${contentHash(file)}`
+const siteFileUrl = file => versioned(`/${file}`, `src/${file}`)
+const isPost = ({inputPath}) => path.normalize(inputPath).startsWith(postsDir + path.sep)
 const escapeHtml = text => text.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c])
 
 function markFigures(state) {
@@ -112,12 +119,25 @@ function podcastEpisodes(posts = []) {
 }
 
 function copyPostImages(results) {
-  for (const {inputPath, outputPath} of results) {
-    if (!path.normalize(inputPath).startsWith(postsDir + path.sep)) continue
+  for (const {inputPath, outputPath} of results.filter(isPost)) {
     const from = path.dirname(inputPath),
       to = path.dirname(outputPath)
     for (const file of readdirSync(from).filter(name => imageFile.test(name))) cpSync(path.join(from, file), path.join(to, file))
   }
+}
+
+const imageUrls = (html, pageUrl) =>
+  [...html.matchAll(/<img src="([^"]+)"/g)].map(([, src]) => {
+    const {pathname, search} = new URL(src, siteUrl + pageUrl)
+    return pathname + search
+  })
+
+function writeServiceWorker(results, output) {
+  const pages = results
+    .filter(({outputPath}) => outputPath.endsWith('.html'))
+    .map(result => [result.url, {hash: hash(result.content), images: isPost(result) ? imageUrls(result.content, result.url) : undefined}])
+  const build = {files: siteFiles.map(siteFileUrl), pages: Object.fromEntries(pages)}
+  writeFileSync(path.join(output, 'sw.js'), `const BUILD = ${JSON.stringify(build)}\n${readFileSync('src/sw.js', 'utf8')}`)
 }
 
 export default function (eleventyConfig) {
@@ -136,22 +156,24 @@ export default function (eleventyConfig) {
   })
 
   eleventyConfig.addTransform('blocked-by-csp', function (content) {
-    if (this.page.outputPath?.endsWith('.html') && /<script\b|\sstyle\s*=/i.test(content)) {
+    if (this.page.outputPath?.endsWith('.html') && /<script\b|\sstyle\s*=/i.test(content.replace(pageScript, ''))) {
       throw new Error(`${this.page.inputPath} has an inline style or script, which the Content-Security-Policy of blog.when.party blocks`)
     }
     return content
   })
 
-  eleventyConfig.addGlobalData('siteUrl', 'https://blog.when.party')
-  eleventyConfig.addPassthroughCopy('src/styles.css')
-  eleventyConfig.addPassthroughCopy('src/favicon.svg')
+  eleventyConfig.addGlobalData('siteUrl', siteUrl)
+  for (const file of siteFiles) eleventyConfig.addPassthroughCopy(`src/${file}`)
   eleventyConfig.addPassthroughCopy('src/podcast-cover.jpg')
   eleventyConfig.addWatchTarget(postsDir)
-  eleventyConfig.on('eleventy.after', ({results}) => copyPostImages(results))
+  eleventyConfig.on('eleventy.after', ({results, directories}) => {
+    copyPostImages(results)
+    writeServiceWorker(results, directories.output)
+  })
 
   eleventyConfig.addFilter('newestFirst', (posts = []) => [...posts].reverse())
   eleventyConfig.addFilter('podcastEpisodes', podcastEpisodes)
-  eleventyConfig.addFilter('assetUrl', file => versioned(`/${file}`, `src/${file}`))
+  eleventyConfig.addFilter('assetUrl', siteFileUrl)
   eleventyConfig.addFilter('postAsset', (post, file) => versioned(`${post.url}${file}`, path.join(path.dirname(post.inputPath), file)))
   eleventyConfig.addFilter('longDate', date =>
     new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(date)

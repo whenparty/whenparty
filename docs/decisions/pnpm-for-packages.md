@@ -7,7 +7,7 @@
 - The only install command that [settings.json](/.claude/settings.json) lets agents run without asking is `pnpm deps:cached`, which takes the packages from the lockfile and from pnpm's store on the machine alone. It asks before `pnpm add`, `pnpm install` and `pnpm i` and before an edit of any `package.json`, but not before an `npm` command, as [configuration.md](/.claude/docs/configuration.md) says.
 - pnpm runs the install scripts of a package only when `allowBuilds` in `pnpm-workspace.yaml` allows them; npm runs them by default.
 - pnpm's store on the machine holds each version of a package once for every folder. `www/` uses the same `@playwright/test` version as `games/`.
-- npm comes with Node in the Node image and in the Playwright image. pnpm comes from the image `ghcr.io/pnpm/pnpm`, as [pnpm-in-images.md](/docs/decisions/pnpm-in-images.md) decides, so [run.sh](/www/tests/run.sh) and [browser.sh](/books/tests/browser.sh) build an image with it and the Dockerfiles of [blog/](/blog/Dockerfile) and [books/](/books/Dockerfile) name its version.
+- npm comes with Node in the Node image and in the Playwright image. pnpm comes from the image `ghcr.io/pnpm/pnpm`, as [pnpm-in-images.md](/docs/decisions/pnpm-in-images.md) decides, so [run.sh](/www/tests/run.sh) and the `browser.sh` of [blog/](/blog/tests/browser.sh) and of [books/](/books/tests/browser.sh) build an image with it and the Dockerfiles of [blog/](/blog/Dockerfile) and [books/](/books/Dockerfile) name its version.
 
 ## Options
 
@@ -21,6 +21,6 @@ pnpm in `www/`, `blog/` and `books/`. Against npm, agents install their packages
 ## Consequences
 
 - [www/package.json](/www/package.json), [www/pnpm-lock.yaml](/www/pnpm-lock.yaml) and [run.sh](/www/tests/run.sh).
-- [blog/package.json](/blog/package.json), [blog/pnpm-lock.yaml](/blog/pnpm-lock.yaml) and the blog's [Dockerfile](/blog/Dockerfile).
+- [blog/package.json](/blog/package.json), [blog/pnpm-lock.yaml](/blog/pnpm-lock.yaml), the blog's [Dockerfile](/blog/Dockerfile) and its [browser.sh](/blog/tests/browser.sh).
 - [books/package.json](/books/package.json), [books/pnpm-lock.yaml](/books/pnpm-lock.yaml), [browser.sh](/books/tests/browser.sh) and the [Dockerfile](/books/Dockerfile) of `books/`.
 - The `deps:cached` bullet of [configuration.md](/.claude/docs/configuration.md).
