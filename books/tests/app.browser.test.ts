@@ -13,8 +13,8 @@ const heading = (page: Page) => page.getByRole('heading', {name: 'Andrew’s Boo
 const beInApp = (): void => {
   const inBrowser = window.matchMedia
   window.matchMedia = query =>
-    query === '(display-mode: standalone)'
-      ? (Object.assign(new EventTarget(), {matches: true, media: query}) as MediaQueryList)
+    query.startsWith('(display-mode:')
+      ? (Object.assign(new EventTarget(), {matches: query === '(display-mode: standalone)', media: query}) as MediaQueryList)
       : inBrowser(query)
 }
 
@@ -159,7 +159,37 @@ test('an update breaks the app: an open shelf still opens its book, the next sta
   await loadedWhole(offline)
 })
 
-test('the site in a browser gets heavier or shows something of the app: only the manifest is new', async ({page, network, browserName}) => {
+test('the line stays in the app, or the shelf does not open without a network: a page that Chrome turns into the app loses the line and stores the shelf', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    const inBrowser = window.matchMedia
+    const asApp = !!sessionStorage.getItem('app')
+    const standalone = Object.assign(new EventTarget(), {matches: asApp})
+    const inTab = Object.assign(new EventTarget(), {matches: !asApp})
+    window.matchMedia = query =>
+      (({'(display-mode: standalone)': standalone, '(display-mode: browser)': inTab})[query] as unknown as MediaQueryList) ??
+      inBrowser(query)
+    addEventListener('becomes app', () => {
+      sessionStorage.setItem('app', 'yes')
+      standalone.matches = true
+      standalone.dispatchEvent(new Event('change'))
+    })
+  })
+  await page.goto('/andrew/')
+  const line = page.getByRole('button', {name: 'Слушать без интернета'})
+  await line.click()
+  await page.evaluate(() => dispatchEvent(new Event('becomes app')))
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(line).toBeHidden()
+  await installed(page)
+})
+
+test('the site in a browser gets heavier or shows what only the app has: only the manifest is new', async ({
+  page,
+  network,
+  browserName
+}) => {
   const asked: string[] = []
   const isPreload = (request: Request): boolean => browserName === 'webkit' && request.method() === 'GET' && /voice/.test(request.url())
   page.on('request', request => isPreload(request) || asked.push(new URL(request.url()).pathname))

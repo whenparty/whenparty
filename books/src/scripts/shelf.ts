@@ -1,6 +1,7 @@
 // Stryker disable all: it joins the page, the theatre and the browser in a build of Vite, where the browser tests check it
-import {isApp, keepShelf} from './app.ts'
+import {isApp, keepShelf, startAgainAsApp} from './app.ts'
 import {isCalm} from './motion.ts'
+import {offerOffline} from './offline-hint.ts'
 import {PlainPlayer} from './plain-player.ts'
 import {Player} from './player.ts'
 import {Reading} from './reading.ts'
@@ -179,4 +180,6 @@ if (isBookPage && location.hash === '#text') {
   document.addEventListener('DOMContentLoaded', afterJumpToFragment)
 } else void plainPlayer?.check()
 for (const change of ['online', 'offline']) addEventListener(change, () => plainPlayer?.check())
+offerOffline(() => reading.leave())
 keepShelf()
+startAgainAsApp()
