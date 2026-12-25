@@ -12,8 +12,10 @@ export const startAgainAsApp = (): void => {
   if (isInTab()) standalone.addEventListener('change', () => location.reload())
 }
 
+export const registerWorker = (): Promise<ServiceWorkerRegistration> => navigator.serviceWorker.register('/worker.js')
+
 export const keepShelf = (): void => {
   if (!isApp()) return
-  const register = (): void => void navigator.serviceWorker.register('/worker.js').catch(console.warn)
+  const register = (): void => void registerWorker().catch(console.warn)
   addEventListener('load', () => setTimeout(register, requestsAtOnce * millisecondsForOneMore))
 }

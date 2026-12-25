@@ -4,18 +4,28 @@ const enoughData = 4
 const named = (name: string): Error => Object.assign(new Error('no sound'), {name})
 
 export class FakeAudio {
-  src = ''
   paused = true
   heard = false
   asked = 0
   readyState = enoughData
   error: object | null = null
   length = 80
+  #src = ''
   #begun = false
   #muted = false
   #second = 0
   #waiting: {start: () => void; break: (error: Error) => void}[] = []
   readonly #listeners = new Map<string, () => void>()
+
+  get src(): string {
+    return this.#src
+  }
+
+  set src(src: string) {
+    this.#src = src
+    this.paused = true
+    this.load()
+  }
 
   get muted(): boolean {
     return this.#muted

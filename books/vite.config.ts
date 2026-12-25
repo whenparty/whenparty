@@ -7,9 +7,11 @@ import {readBooks} from './build/books.ts'
 import {bytesIn, checkDisk, sizeOf} from './build/disk.ts'
 import {offlineFiles} from './build/offline.ts'
 import {pack} from './build/pack.ts'
+import {type Built, filesOfTales} from './build/tales.ts'
 
 const pages = path.resolve('.pages')
 const dist = path.resolve('dist')
+const books = readBooks('src/andrew')
 
 const theatreEarly = (): Plugin => ({
   name: 'theatre-early',
@@ -26,16 +28,34 @@ const theatreEarly = (): Plugin => ({
   }
 })
 
+const talesOnPages = (): Plugin => ({
+  name: 'tales-on-pages',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (_, {bundle, path}) =>
+      path.startsWith('/andrew/')
+        ? [
+            {
+              tag: 'script',
+              attrs: {type: 'application/json', id: 'files-of-tales'},
+              children: JSON.stringify(filesOfTales(bundle as Built, books)),
+              injectTo: 'body'
+            }
+          ]
+        : []
+  }
+})
+
 const offlineShelf = (): Plugin => ({
   name: 'offline-shelf',
-  async writeBundle() {
+  async writeBundle(_, bundle) {
     const files = pack(offlineFiles(dist))
     const url = `/assets/offline-${createHash('sha256').update(files).digest('hex').slice(0, 8)}.bin`
     writeFileSync(path.join(dist, url), files)
     await build({
       configFile: false,
       logLevel: 'warn',
-      define: {offlinePackUrl: JSON.stringify(url)},
+      define: {offlinePackUrl: JSON.stringify(url), filesOfTales: JSON.stringify(filesOfTales(bundle as Built, books))},
       build: {
         outDir: dist,
         emptyOutDir: false,
@@ -57,7 +77,7 @@ const compressed = (): Plugin => ({
 const diskCheck = (): Plugin => ({
   name: 'disk-check',
   closeBundle() {
-    this.info(checkDisk(bytesIn(dist), readBooks('src/andrew').map(sizeOf)))
+    this.info(checkDisk(bytesIn(dist), books.map(sizeOf)))
   }
 })
 
@@ -70,5 +90,5 @@ export default defineConfig({
     license: {fileName: 'licenses/libraries.txt'},
     rollupOptions: {input: globSync('**/*.html', {cwd: pages}).map(page => path.join(pages, page))}
   },
-  plugins: [theatreEarly(), offlineShelf(), compressed(), diskCheck()]
+  plugins: [theatreEarly(), talesOnPages(), offlineShelf(), compressed(), diskCheck()]
 })

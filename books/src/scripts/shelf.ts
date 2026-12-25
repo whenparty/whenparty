@@ -5,6 +5,7 @@ import {offerOffline} from './offline-hint.ts'
 import {PlainPlayer} from './plain-player.ts'
 import {Player} from './player.ts'
 import {Reading} from './reading.ts'
+import {Hold} from './save/hold.ts'
 import {type SnowSource, startSnow} from './snow.ts'
 import {wakeRustle} from './theatre/rustle.ts'
 import type {Tale} from './theatre/tale.ts'
@@ -30,6 +31,9 @@ const plainAudio = listen?.querySelector('audio')
 const text = listen?.querySelector('details')
 const plainPlayer = listen && isApp() ? new PlainPlayer(listen) : undefined
 const player = new Player(() => reading.leave(), voice)
+
+const hold = new Hold(() => theatre!.show)
+const save = isApp() ? import('./save/save.ts').then(({startSaving}) => startSaving(books, hold, url => void voice.renew(url))) : undefined
 
 let prepared: {book: BookLink; theatre: Promise<Theatre>} | undefined
 let theatre: Theatre | undefined
@@ -95,6 +99,7 @@ const openBook = (book: BookLink): void => {
   plainAudio?.pause()
   document.title = `${book.dataset.title} · When Party books`
   player.raise(theatre!, {title: book.dataset.title!, author: book.dataset.author!, credits: book.dataset.credits!})
+  void save?.then(({open}) => open(book.dataset.tale!))
   setInert(true)
   void theatre!.open(() => placeOnShelf(book), isCalm(), waited)
   requestAnimationFrame(() => {
@@ -108,10 +113,15 @@ const putBack = (book: BookLink): void => {
   book.classList.remove('gone', 'flat', 'lit')
 }
 
+const afterNextFrame = (act: () => void): void => void requestAnimationFrame(() => requestAnimationFrame(act))
+
 const openText = (): void => {
   text!.open = true
   text!.querySelector('summary')!.focus()
-  void plainPlayer?.check().then(() => plainAudio!.hidden && document.getElementById('no-internet')!.scrollIntoView())
+  const showWhyNoVoice = (): void => {
+    if (plainAudio!.hidden) document.getElementById('no-internet')!.scrollIntoView()
+  }
+  void plainPlayer?.check().then(() => afterNextFrame(showWhyNoVoice))
 }
 
 const showText = (book: BookLink): void => {
@@ -127,8 +137,10 @@ const welcomeBack = (book: BookLink): void => {
   setInert(false)
   putBack(book)
   document.title = pageTitle
-  if (isBookPage) location.assign(`/andrew/#${book.id}`)
-  else book.focus({focusVisible: usesKeys})
+  if (isBookPage) {
+    void save?.then(({goOnAtShelf}) => goOnAtShelf())
+    location.assign(`/andrew/#${book.id}`)
+  } else book.focus({focusVisible: usesKeys})
 }
 
 const reading = new Reading(books, !isBookPage, {
@@ -148,10 +160,14 @@ const reading = new Reading(books, !isBookPage, {
 })
 
 const follow = (): void => {
+  hold.follow()
   player.refresh()
   const {state, paused} = theatre!.show
   document.documentElement.classList.toggle('paused', paused)
-  if (state === 'closing') document.body.classList.remove('away')
+  if (state === 'closing') {
+    document.body.classList.remove('away')
+    void save?.then(({shut}) => shut())
+  }
   if (state === 'shut') reading.shut()
 }
 
@@ -176,8 +192,7 @@ startSnow(document.querySelector<HTMLCanvasElement>('#snow')!, snowSource)
 books.find(book => `#${book.id}` === location.hash)?.focus()
 if (isBookPage && location.hash === '#text') {
   text!.open = true
-  const afterJumpToFragment = (): void => void requestAnimationFrame(() => requestAnimationFrame(openText))
-  document.addEventListener('DOMContentLoaded', afterJumpToFragment)
+  document.addEventListener('DOMContentLoaded', () => afterNextFrame(openText))
 } else void plainPlayer?.check()
 for (const change of ['online', 'offline']) addEventListener(change, () => plainPlayer?.check())
 offerOffline(() => reading.leave())

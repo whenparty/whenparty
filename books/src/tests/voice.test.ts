@@ -68,7 +68,8 @@ const happen: {readonly [E in Event]: (recording: Recording) => void} = {
   recordingFails: ({audio}) => audio.breakDown(),
   recordingEnds: ({audio}) => audio.sound(length),
   playedOutside: ({audio}) => void audio.play().catch(() => {}),
-  pausedOutside: ({audio}) => audio.pause()
+  pausedOutside: ({audio}) => audio.pause(),
+  storeChanges: ({voice}) => void voice.renew(url)
 }
 
 for (const [state, row] of Object.entries(table) as [State, (typeof table)[State]][])
@@ -93,6 +94,47 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
         )
       })
   }
+
+test('a saved tale loses its voice: a recording that Chrome began from the network goes on from the store only under a new address', async () => {
+  const recording = newVoice()
+  const {audio, voice} = recording
+  await reach.starting(recording)
+  void voice.renew(url)
+  await answered()
+  assert.equal(audio.src, url, 'a start under way is not broken off')
+  audio.arrive()
+  await answered()
+  assert.deepEqual({src: audio.src, second: voice.second, paused: voice.paused}, {src: `${url}#1`, second: pageStart, paused: false})
+  void voice.renew(url)
+  await answered()
+  assert.equal(audio.src, `${url}#2`)
+  voice.stop()
+  voice.prepare(url)
+  assert.equal(audio.src, `${url}#2`, 'a book opened again keeps the address')
+  voice.prepare('/voice/other.mp3')
+  assert.equal(audio.src, '/voice/other.mp3#2')
+})
+
+test('a saved tale loses its voice: another tale that is saved does not break off the one that is told, and gets its own new address', async () => {
+  const recording = newVoice()
+  const {audio, voice} = recording
+  const other = '/voice/other.mp3'
+  await reach.sounding(recording)
+  const {asked} = audio
+  await voice.renew(other)
+  assert.deepEqual({src: audio.src, asked: audio.asked, paused: audio.paused}, {src: url, asked, paused: false})
+  voice.stop()
+  voice.prepare(other)
+  assert.equal(audio.src, `${other}#1`)
+})
+
+test('a saved tale loses its voice: one that is saved before any book was opened asks for no recording', async () => {
+  const {audio, voice} = newVoice()
+  await voice.renew(url)
+  assert.equal(audio.src, '')
+  voice.prepare(url)
+  assert.equal(audio.src, `${url}#1`)
+})
 
 test('the voice sounds before the first page: the press asks for the recording of its tale once', async () => {
   const {audio, voice} = newVoice()

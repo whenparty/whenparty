@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {beforeEach, test} from 'node:test'
+import {FakeServiceWorkers} from './service-workers.ts'
 
 class FakeMediaQuery extends EventTarget {
   matches = false
@@ -10,24 +11,20 @@ class FakeMediaQuery extends EventTarget {
   }
 }
 
-class FakeServiceWorkers {
-  registered: string[] = []
-  refusal: Error | undefined
-
-  async register(url: string): Promise<void> {
-    if (this.refusal) throw this.refusal
-    this.registered.push(url)
-  }
-}
-
 const standalone = new FakeMediaQuery()
 const inTab = new FakeMediaQuery()
 let starts = 0
-const serviceWorkers = new FakeServiceWorkers()
+let serviceWorkers = new FakeServiceWorkers()
 let load = (): void => {}
 const warnings: Error[] = []
 console.warn = (error: Error) => warnings.push(error)
-Object.defineProperty(globalThis, 'navigator', {value: {serviceWorker: serviceWorkers}})
+Object.defineProperty(globalThis, 'navigator', {
+  value: {
+    get serviceWorker() {
+      return serviceWorkers
+    }
+  }
+})
 Object.assign(globalThis, {
   location: {reload: () => starts++},
   matchMedia: (query: string) =>
@@ -39,8 +36,7 @@ const {isApp, keepShelf, startAgainAsApp} = await import('../scripts/app.ts')
 beforeEach(() => {
   load = () => {}
   starts = 0
-  serviceWorkers.registered = []
-  serviceWorkers.refusal = undefined
+  serviceWorkers = new FakeServiceWorkers()
 })
 
 test('the site in a browser gets heavier: it registers no worker', ({mock}) => {
