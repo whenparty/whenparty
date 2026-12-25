@@ -1,0 +1,94 @@
+#toggles #save {
+  --done: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+#save svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#save .save-stop {
+  fill: currentColor;
+  stroke: none;
+}
+
+#save:not([data-state='empty']) .save-down,
+#save:not([data-state='loading']) .save-stop,
+#save:not([data-state='saved']) .save-tick {
+  display: none;
+}
+
+#save[data-state='loading']::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  background: conic-gradient(var(--gold) calc(var(--done) * 1%), #0000 0);
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px));
+}
+
+#save[data-state='saved'] {
+  color: var(--night);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+#save-news:not(.visually-hidden) {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: max-content;
+  max-width: 230px;
+  margin: 0;
+  padding: 8px 12px 9px;
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
+  background: var(--night);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.beside #save-news:not(.visually-hidden) {
+  right: calc(250px - max(20px, 3vw));
+}
+
+.save-note {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 24px;
+  color: #ecede9;
+  background: #23262a;
+  border: 1.5px solid #7d838a;
+  border-radius: 16px;
+}
+
+.save-note::backdrop {
+  background: #000a;
+}
+
+.save-note h2 {
+  margin: 0 0 10px;
+  color: var(--gold);
+  font: 400 25px/1.2 var(--tale);
+}
+
+.save-note p {
+  margin: 0 0 14px;
+}
+
+.save-note div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

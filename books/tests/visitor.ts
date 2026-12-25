@@ -10,6 +10,8 @@ declare global {
   }
 }
 
+export type Box = {x: number; y: number; width: number; height: number}
+
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const cutOffByLeaving = /\/[\da-f-]{36} due to access control checks\.$/
 let visitors = 0
@@ -94,12 +96,15 @@ export const holdTheatre = async (page: Page): Promise<() => void> => {
   return () => release()
 }
 
-export const tabTo = async (page: Page, target: string): Promise<void> => {
+export const overlap = (one: Box, other: Box): boolean =>
+  one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height
+
+export const tabTo = async (page: Page, target: string, key = 'Tab'): Promise<void> => {
   for (let presses = 0; presses < 12; presses++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(key)
     if (await page.evaluate(selector => document.activeElement?.matches(selector), target)) return
   }
-  throw new Error(`Tab does not reach ${target}`)
+  throw new Error(`${key} does not reach ${target}`)
 }
 
 export const expectAccessible = async (page: Page, mustCheck: {readonly [rule: string]: readonly string[]}): Promise<void> => {

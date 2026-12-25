@@ -11,7 +11,7 @@ const types: {readonly [extension: string]: string} = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2'
 }
-const scenesOfTale = /^assets\/tale-/
+export const scenesOfTale = /^assets\/tale-/
 
 export const offlineFiles = (dist: string): Packed[] =>
   globSync('**/*.*', {cwd: dist})

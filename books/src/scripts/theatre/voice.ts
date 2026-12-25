@@ -13,6 +13,9 @@ export class RecordedVoice implements Voice {
   #calledOn = false
   #endedAt: number | undefined
   #silent = false
+  #url = ''
+  #renewals = 0
+  #starting: Promise<void> = Promise.resolve()
 
   constructor(audio: HTMLAudioElement) {
     this.#audio = audio
@@ -62,7 +65,8 @@ export class RecordedVoice implements Voice {
   }
 
   prepare(url: string): void {
-    if (this.#audio.getAttribute('src') !== url) this.#audio.src = url
+    this.#url = url
+    if (this.#audio.getAttribute('src') !== this.#address) this.#audio.src = this.#address
     else this.#audio.currentTime = 0
     this.#audio.muted = true
     this.#endedAt = undefined
@@ -81,7 +85,17 @@ export class RecordedVoice implements Voice {
     this.#give('play')
     this.#endedAt = undefined
     this.#audio.muted = this.#silent
-    return this.#audio.play()
+    return this.#start()
+  }
+
+  async renew(url: string): Promise<void> {
+    this.#renewals++
+    await this.#starting
+    if (url !== this.#url) return
+    const {paused, currentTime} = this.#audio
+    this.#audio.src = this.#address
+    this.#audio.currentTime = currentTime
+    if (!paused) await this.#start().catch(() => {})
   }
 
   pause(): void {
@@ -95,6 +109,16 @@ export class RecordedVoice implements Voice {
 
   stop(): void {
     this.#rest('stop')
+  }
+
+  get #address(): string {
+    return this.#renewals === 0 ? this.#url : `${this.#url}#${this.#renewals}`
+  }
+
+  #start(): Promise<void> {
+    const starting = this.#audio.play()
+    this.#starting = starting.catch(() => {})
+    return starting
   }
 
   #rest(order: Order): void {

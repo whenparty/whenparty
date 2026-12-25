@@ -1,5 +1,5 @@
 import type {Page, Route} from '@playwright/test'
-import {book, expect, expectAccessible, holdTheatre, onPage, playsWithoutSound, sounds, tabTo, test} from './visitor.ts'
+import {book, type Box, expect, expectAccessible, holdTheatre, onPage, overlap, playsWithoutSound, sounds, tabTo, test} from './visitor.ts'
 
 declare global {
   interface Window {
@@ -8,19 +8,15 @@ declare global {
   }
 }
 
-type Box = {x: number; y: number; width: number; height: number}
-
 const openShare = (page: Page) => () =>
   book(page).evaluate(link => 1 - link.querySelector('.front')!.getBoundingClientRect().width / link.getBoundingClientRect().width)
-
-const overlap = (one: Box, other: Box): boolean =>
-  one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height
 
 test('a reader without a mouse gets stuck: the way from the front page to the end of the tale and back to the shelf', async ({page}) => {
   await page.goto('/')
   await tabTo(page, '.card')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/andrew/')
+  await page.waitForLoadState('domcontentloaded')
   await tabTo(page, '#mouse-and-bird')
   await page.keyboard.press('Enter')
   await onPage(page, 1)

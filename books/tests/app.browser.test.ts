@@ -1,44 +1,13 @@
 import type {Page, Request} from '@playwright/test'
-import {Network} from './network.ts'
-import {book, expect, expectAccessible, onPage, sounds, tabTo, test as base, watch} from './visitor.ts'
+import {installed, isSaved, openBook, save, test} from './app.ts'
+import {book, expect, expectAccessible, onPage, sounds, tabTo} from './visitor.ts'
 
 const noInternet = 'Голос и картинки не загрузились, похоже, нет интернета. Сказку можно прочитать вслух.'
-const lostRequest = /^TypeError: Load failed$|\/assets\/[\w-]+\.js\.$/
-const skippedTransition = /^Transition was aborted because of invalid state/
-const cachesOf = (page: Page): Promise<string[]> => page.evaluate(() => caches.keys())
+const shelvesOf = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => (await caches.keys()).filter(name => name.startsWith('/assets/')))
 const updateWaits = (page: Page): Promise<boolean> =>
   page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)
 const heading = (page: Page) => page.getByRole('heading', {name: 'Andrew’s Books', level: 1})
-
-const beInApp = (): void => {
-  const inBrowser = window.matchMedia
-  window.matchMedia = query =>
-    query === '(display-mode: standalone)'
-      ? (Object.assign(new EventTarget(), {matches: true, media: query}) as MediaQueryList)
-      : inBrowser(query)
-}
-
-const test = base.extend<{network: Network; startApp: (path?: string) => Promise<Page>}>({
-  network: async ({}, use) => {
-    const network = new Network()
-    await use(network)
-    network.stop()
-  },
-  proxy: async ({network}, use) => use({server: await network.start()}),
-  startApp: async ({context, problems}, use) => {
-    await context.addInitScript(beInApp)
-    await use(async (path = '/andrew/') => {
-      const page = await watch(await context.newPage(), problems, message => lostRequest.test(message) || skippedTransition.test(message))
-      await page.goto(path)
-      return page
-    })
-  }
-})
-
-const installed = (page: Page) =>
-  expect
-    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state), 'the app has stored the shelf')
-    .toBe('activated')
 
 const focusOnText = (page: Page) => expect.poll(() => page.evaluate(() => document.activeElement?.tagName), 'the focus').toBe('SUMMARY')
 
@@ -120,16 +89,29 @@ test('the start hangs in a network that does not answer: the shelf and then the 
   await page.goto('/andrew/mouse-and-bird/')
   await expect(page.getByText(noInternet)).toBeVisible()
   await expect(page.locator('audio')).toBeHidden()
+
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => (new Image().src = '/late.png')))
+  await page.evaluate(() => {
+    location.hash = 'text'
+    history.scrollRestoration = 'manual'
+  })
+  await page.reload({waitUntil: 'commit'})
+  await expect(page.getByText(noInternet)).toBeVisible()
+  expect(await page.evaluate(() => document.readyState), 'a file still loads').toBe('interactive')
+  network.lead('nothing')
+  await expect(page.getByText(noInternet), 'the page that has loaded shows the sentence and not only the text').toBeInViewport({ratio: 0.9})
 })
 
-test('an update breaks the app: an open shelf still opens its book, the next start shows the new build, and only its files stay', async ({
+test('an update breaks the app: an open shelf still opens its saved book, the next start shows the new build, and only its files stay', async ({
   startApp,
   network
 }) => {
   const open = await startApp()
-  await installed(open)
-  await open.reload()
-  const earlier = await cachesOf(open)
+  await openBook(open)
+  await save(open).click()
+  await isSaved(open)
+  await open.goto('/andrew/')
+  const earlier = await shelvesOf(open)
   network.lead('next build')
   const next = await startApp()
   await expect(next.getByText('Fairy tales of the next build')).toBeVisible()
@@ -146,12 +128,15 @@ test('an update breaks the app: an open shelf still opens its book, the next sta
   await open.close()
 
   await expect
-    .poll(async () => {
-      const start = await startApp()
-      const kept = await cachesOf(start)
-      await start.close()
-      return kept.length === 1 && kept[0] !== earlier[0]
-    }, 'a start after the update keeps only the files of the new build')
+    .poll(
+      async () => {
+        const start = await startApp()
+        const kept = await shelvesOf(start)
+        await start.close()
+        return kept.length === 1 && kept[0] !== earlier[0]
+      },
+      {message: 'a start after the update keeps only the files of the new build', intervals: [1000]}
+    )
     .toBe(true)
   network.lead('nothing')
   const offline = await startApp()
@@ -159,15 +144,25 @@ test('an update breaks the app: an open shelf still opens its book, the next sta
   await loadedWhole(offline)
 })
 
-test('the site in a browser gets heavier or shows something of the app: only the manifest is new', async ({page, network, browserName}) => {
+test('the site in a browser gets heavier or shows something of the app: only the manifest is new, and no button saves a tale', async ({
+  page,
+  network,
+  browserName
+}) => {
   const asked: string[] = []
   const isPreload = (request: Request): boolean => browserName === 'webkit' && request.method() === 'GET' && /voice/.test(request.url())
   page.on('request', request => isPreload(request) || asked.push(new URL(request.url()).pathname))
   await page.clock.install()
+  await page.goto('/andrew/', {waitUntil: 'networkidle'})
+  await page.clock.fastForward(60_000)
   await page.goto('/andrew/mouse-and-bird/', {waitUntil: 'networkidle'})
   await page.clock.fastForward(60_000)
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(({length}) => length))).toBe(0)
-  expect(asked.filter(path => /worker|offline|voice|^\/app\//.test(path))).toEqual([])
+  expect(asked.filter(path => /worker|offline|voice|save|tale-|pictures-|^\/app\//.test(path))).toEqual([])
+  await openBook(page)
+  await expect(save(page)).toHaveCount(0)
+  expect(asked.filter(path => /worker|offline|save|^\/app\//.test(path))).toEqual([])
+  await page.goto('/andrew/mouse-and-bird/')
   network.lead('nothing')
   await page.evaluate(async () => {
     dispatchEvent(new Event('online'))

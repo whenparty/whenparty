@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import {beforeEach, test} from 'node:test'
 import {pack} from '../../build/pack.ts'
+import type {Tales} from '../scripts/kept-tales.ts'
 import {OfflineStore} from '../scripts/worker/offline-store.ts'
+import {SavedTales} from '../scripts/worker/saved-tales.ts'
+import {FakeCaches} from './caches.ts'
 
 const site = 'https://books.when.party'
 const text = (content: string): Uint8Array => Buffer.from(content)
@@ -11,36 +14,11 @@ const packOf = (build: string): Uint8Array =>
     {name: `/assets/theatre-${build}.js`, type: 'text/javascript', content: text(`theatre of ${build}`)}
   ])
 
-class FakeCaches {
-  readonly kept = new Map<string, Map<string, Response>>()
-
-  async open(name: string): Promise<{put: (path: string, response: Response) => Promise<void>}> {
-    const cache = this.kept.get(name) ?? new Map<string, Response>()
-    this.kept.set(name, cache)
-    return {put: async (path, response) => void cache.set(path, response)}
-  }
-
-  async match(path: string, {cacheName}: {cacheName?: string} = {}): Promise<Response | undefined> {
-    const found = [...this.kept].find(([name, cache]) => (!cacheName || name === cacheName) && cache.has(path))
-    return found?.[1].get(path)!.clone()
-  }
-
-  async has(name: string): Promise<boolean> {
-    return this.kept.has(name)
-  }
-
-  async keys(): Promise<string[]> {
-    return [...this.kept.keys()]
-  }
-
-  async delete(name: string): Promise<boolean> {
-    return this.kept.delete(name)
-  }
-}
-
 let asked: string[] = []
+let lastAsked: unknown
 let answer: () => Promise<Response>
 const FakeFetch = (request: string | {url: string}): Promise<Response> => {
+  lastAsked = request
   asked.push(typeof request === 'string' ? request : request.url)
   return answer()
 }
@@ -67,11 +45,14 @@ const answers = {
 const settled = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
 const request = (path: string, method = 'GET'): Request => {
   const {href, pathname} = new URL(path, site)
-  return {method, mode: pathname.endsWith('/') ? 'navigate' : 'cors', url: href} as Request
+  return {method, mode: pathname.endsWith('/') ? 'navigate' : 'cors', url: href, headers: new Headers()} as Request
 }
 
 let caches: FakeCaches
-const storeOf = (build: string): OfflineStore => new OfflineStore(caches as unknown as CacheStorage, `/assets/offline-${build}.bin`)
+const storeOf = (build: string, tales: Tales = {}): OfflineStore => {
+  const storage = caches as unknown as CacheStorage
+  return new OfflineStore(storage, `/assets/offline-${build}.bin`, new SavedTales(storage, tales))
+}
 const filled = async (build: string): Promise<OfflineStore> => {
   const store = storeOf(build)
   answer = answers.pack(packOf(build))
@@ -86,7 +67,7 @@ const fillingSlowly = async (build: string): Promise<{store: OfflineStore; finis
   const store = storeOf(build)
   const filling = store.fill()
   pour.enqueue(content.slice(0, -1))
-  while (!caches.kept.get(`/assets/offline-${build}.bin`)?.size) await settled()
+  for (let turn = 0; turn < 20; turn++) await settled()
   const finish = (): Promise<void> => {
     pour.enqueue(content.slice(-1))
     pour.close()
@@ -94,6 +75,8 @@ const fillingSlowly = async (build: string): Promise<{store: OfflineStore; finis
   }
   return {store, finish}
 }
+const nothingNext = {installing: null, waiting: null}
+const next = {} as ServiceWorker
 const said = async (response: Promise<Response> | undefined): Promise<string> => (await response!).text()
 
 beforeEach(() => {
@@ -187,8 +170,9 @@ test('a pressed book finds no scenes: with a network, a file that the app lacks 
 })
 
 for (const [name, other] of [
-  ['the voice', request('/voice/mouse-and-bird.074efdad.mp3')],
+  ['a voice asked for in another way', request('/voice/mouse-and-bird.074efdad.mp3', 'POST')],
   ['a file of another site', request('https://static.cloudflareinsights.com/assets/beacon.js')],
+  ['a file that no build hashes', request('/app/manifest.json')],
   ['a request that is no GET', request('/assets/theatre-one.js', 'HEAD')]
 ] as const)
   test(`the app stands between the page and the site where it should not: ${name} goes to the network`, async () => {
@@ -232,7 +216,7 @@ test('files of earlier builds stay: only the files of this build and what others
   await filled('one')
   const two = await filled('two')
   await caches.open('tales')
-  await two.dropEarlier()
+  await two.takeOver(nothingNext)
   assert.deepEqual(await caches.keys(), ['/assets/offline-two.bin', 'tales'])
 })
 
@@ -240,19 +224,35 @@ test('two deploys in a row break the app: a build that takes over keeps the stor
   await filled('one')
   const two = await filled('two')
   const {store: three, finish} = await fillingSlowly('three')
-  await two.dropEarlier()
+  await two.takeOver({...nothingNext, installing: next})
   await finish()
-  await three.dropEarlier()
+  await three.takeOver(nothingNext)
   answer = answers.nothing
   assert.equal(await said(three.answer(request('/andrew/'))), 'shelf of three')
   assert.deepEqual(await caches.keys(), ['/assets/offline-three.bin'])
+})
+
+test('two deploys in a row break the app: a build that takes over keeps the store of a later one that waits', async () => {
+  const one = await filled('one')
+  await filled('two')
+  await one.takeOver({...nothingNext, waiting: next})
+  assert.deepEqual(await caches.keys(), ['/assets/offline-one.bin', '/assets/offline-two.bin'])
+})
+
+test('after a rollback, a press on «Сохранить» is lost: the first build installed again leaves no later store', async () => {
+  await filled('one')
+  await filled('two')
+  await caches.open('tales')
+  const one = await filled('one')
+  await one.takeOver(nothingNext)
+  assert.deepEqual(await caches.keys(), ['/assets/offline-one.bin', 'tales'])
 })
 
 test('a rollback breaks the app: the first build installed again after the second opens without a network', async () => {
   await filled('one')
   await filled('two')
   const one = await filled('one')
-  await one.dropEarlier()
+  await one.takeOver(nothingNext)
   answer = answers.nothing
   assert.equal(await said(one.answer(request('/andrew/'))), 'shelf of one')
 })
@@ -261,7 +261,7 @@ test('a rollback breaks the app: when the second build deletes the store that th
   await filled('one')
   const two = await filled('two')
   const {finish} = await fillingSlowly('one')
-  await two.dropEarlier()
+  await two.takeOver(nothingNext)
   await assert.rejects(finish(), /deleted/)
   answer = answers.nothing
   assert.equal(await said(two.answer(request('/andrew/'))), 'shelf of two')
@@ -270,6 +270,71 @@ test('a rollback breaks the app: when the second build deletes the store that th
 test('a rollback breaks the app: a build that takes over without its store deletes no other', async () => {
   await filled('one')
   await filled('two')
-  await storeOf('three').dropEarlier()
+  await storeOf('three').takeOver(nothingNext)
   assert.deepEqual(await caches.keys(), ['/assets/offline-one.bin', '/assets/offline-two.bin'])
+})
+
+const voice = '/voice/mouse-and-bird.074efdad.mp3'
+
+for (const method of ['GET', 'HEAD'])
+  test(`the voice does not play: a ${method} for a voice that the app lacks goes to the network as it is`, async () => {
+    const store = await filled('one')
+    answer = answers.status(206)
+    const forVoice = request(voice, method)
+    assert.equal((await store.answer(forVoice)!).status, 206)
+    assert.equal(lastAsked, forVoice, 'with its Range')
+    assert.equal(asked.length, 1)
+  })
+
+test('the voice does not play: a voice with a query, which the site does not have, goes to the network', async () => {
+  const store = await filled('one')
+  await (await caches.open('/tale/mouse-and-bird')).put(voice, new Response('la'))
+  answer = answers.status(404)
+  assert.equal((await store.answer(request(`${voice}?again`))!).status, 404)
+})
+
+test('a saved tale does not play without a network: its voice, its scenes and its pictures come from the store', async () => {
+  const store = await filled('one')
+  const files = [voice, '/assets/tale-one.js', '/assets/pictures-one.bin']
+  for (const file of files) await (await caches.open('/tale/mouse-and-bird')).put(file, new Response(file))
+  answer = answers.nothing
+  assert.deepEqual(await Promise.all(files.map(file => said(store.answer(request(file))))), files)
+  assert.deepEqual(asked, [])
+})
+
+test('an update breaks a saved tale: the shelf counts as stored only once the changed files of the tale are stored too', async () => {
+  const tales = {'mouse-and-bird': [{url: '/assets/tale-two.js', bytes: 3}]}
+  await caches.open('/tale/mouse-and-bird')
+  let arrive = (_: Response): void => {}
+  answer = answers.pack(packOf('two'))
+  const filling = storeOf('two', tales).fill()
+  answer = () => new Promise(resolve => (arrive = resolve))
+  while (asked.length < 2) await settled()
+  const shelf = '/assets/offline-two.bin'
+  assert.equal(await caches.match('/tales.json', {cacheName: shelf}), undefined)
+  arrive(new Response('two'))
+  await filling
+  assert.deepEqual(await (await caches.match('/tales.json', {cacheName: shelf}))!.json(), tales)
+  assert.deepEqual(caches.pathsIn('/tale/mouse-and-bird'), ['/assets/tale-two.js'])
+})
+
+test('an update breaks a saved tale: without its changed files the update fails, and the shelf does not count as stored', async () => {
+  await caches.open('/tale/mouse-and-bird')
+  answer = answers.pack(packOf('two'))
+  const filling = storeOf('two', {'mouse-and-bird': [{url: '/assets/tale-two.js', bytes: 3}]}).fill()
+  answer = answers.nothing
+  await assert.rejects(filling, /Failed to fetch/)
+  assert.equal(await caches.match('/tales.json', {cacheName: '/assets/offline-two.bin'}), undefined)
+})
+
+test('files of earlier builds stay: a build that takes over removes the files of a saved tale that no build needs', async () => {
+  const tale = await caches.open('/tale/mouse-and-bird')
+  for (const file of ['/assets/tale-one.js', '/assets/tale-two.js']) await tale.put(file, new Response(file))
+  await filled('one')
+  answer = answers.pack(packOf('two'))
+  const two = storeOf('two', {'mouse-and-bird': [{url: '/assets/tale-two.js', bytes: 3}]})
+  await two.fill()
+  assert.deepEqual(caches.pathsIn('/tale/mouse-and-bird'), ['/assets/tale-one.js', '/assets/tale-two.js'])
+  await two.takeOver(nothingNext)
+  assert.deepEqual(caches.pathsIn('/tale/mouse-and-bird'), ['/assets/tale-two.js'])
 })
