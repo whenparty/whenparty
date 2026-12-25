@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.browser.test.ts',
   forbidOnly: !!process.env.CI,
+  fullyParallel: true,
+  workers: 4,
   timeout: 120_000,
   expect: {timeout: 20_000},
   reporter: process.env.CI ? [['list'], ['html', {open: 'never'}]] : 'list',

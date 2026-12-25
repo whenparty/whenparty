@@ -34,6 +34,7 @@ const filesOfTale = (page: Page): Promise<string[]> =>
 
 const voicePath = (page: Page): Promise<string> => page.evaluate(() => new URL(window.voice!.src).pathname)
 const playsAfterSeek = async (page: Page): Promise<void> => {
+  await expect.poll(() => page.evaluate(() => window.voice!.readyState), 'the voice has loaded').toBeGreaterThan(0)
   await page.evaluate(() => (window.voice!.currentTime = 500))
   await expect
     .poll(() => page.evaluate(() => !window.voice!.paused && window.voice!.currentTime), 'the voice after a seek')
@@ -51,6 +52,7 @@ test('a saved tale does not play without a network: pressed before the worker is
 }) => {
   await context.addInitScript(leaveWorkerToThePress)
   const first = await startApp()
+  await first.emulateMedia({reducedMotion: 'no-preference'})
   await tabTo(first, '#mouse-and-bird')
   await first.keyboard.press('Enter')
   await expect(first.locator('#stage')).toBeVisible()
@@ -134,13 +136,15 @@ test('a press on «Сохранить» is lost: on the page of the tale, saving
 }) => {
   await context.addInitScript(leaveWorkerToThePress)
   const first = await startApp('/andrew/mouse-and-bird/')
-  const isShelf = (): boolean => new URL(first.url()).pathname === '/andrew/'
-  await first.route('**/voice/*', route => (isShelf() ? route.continue() : undefined))
+  await first.emulateMedia({reducedMotion: 'no-preference'})
+  let hasLeft = false
+  first.on('framenavigated', () => (hasLeft ||= new URL(first.url()).pathname === '/andrew/'))
+  await first.route('**/voice/*', route => (hasLeft ? route.continue() : undefined))
   await book(first).click()
   await save(first).click()
   await expect(save(first)).toHaveAccessibleName('Отменить сохранение')
   await first.keyboard.press('Escape')
-  await expect.poll(isShelf).toBe(true)
+  await expect.poll(() => hasLeft, 'the reader is at the shelf').toBe(true)
   await openBook(first)
   await isSaved(first)
   await first.close()

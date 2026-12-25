@@ -11,33 +11,38 @@ declare global {
 const openShare = (page: Page) => () =>
   book(page).evaluate(link => 1 - link.querySelector('.front')!.getBoundingClientRect().width / link.getBoundingClientRect().width)
 
-test('a reader without a mouse gets stuck: the way from the front page to the end of the tale and back to the shelf', async ({page}) => {
-  await page.goto('/')
-  await tabTo(page, '.card')
-  await page.keyboard.press('Enter')
-  await expect(page).toHaveURL('/andrew/')
-  await page.waitForLoadState('domcontentloaded')
-  await tabTo(page, '#mouse-and-bird')
-  await page.keyboard.press('Enter')
-  await onPage(page, 1)
-  await expect(page.locator('#pause')).toBeFocused()
-  await sounds(page)
-  for (let number = 2; number <= 11; number++) {
-    await page.keyboard.press('ArrowRight')
-    await onPage(page, number)
+const testDrawn = test.extend({drawsBook: true})
+
+testDrawn(
+  'a reader without a mouse gets stuck, or the book is drawn with errors: the way from the front page to the end of the tale and back to the shelf',
+  async ({page}) => {
+    await page.goto('/')
+    await tabTo(page, '.card')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/andrew/')
+    await page.waitForLoadState('domcontentloaded')
+    await tabTo(page, '#mouse-and-bird')
+    await page.keyboard.press('Enter')
+    await onPage(page, 1)
+    await expect(page.locator('#pause')).toBeFocused()
+    await sounds(page)
+    for (let number = 2; number <= 11; number++) {
+      await page.keyboard.press('ArrowRight')
+      await onPage(page, number)
+    }
+    await sounds(page)
+    await page.evaluate(() => (window.voice!.currentTime = 10))
+    await expect.poll(() => page.evaluate(() => window.voice!.currentTime), 'a voice moved back returns to its page').toBeGreaterThan(500)
+    await page.evaluate(() => (window.voice!.currentTime = window.voice!.duration - 0.5))
+    await expect(page.getByRole('button', {name: 'Ещё раз'})).toBeFocused()
+    await expect(page.getByText('Текст дописал Claude Opus 5.6')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(book(page)).toBeFocused()
+    await expect(page).toHaveURL('/andrew/')
+    expect(await page.evaluate(() => window.focusLosses)).toEqual([])
   }
-  await sounds(page)
-  await page.evaluate(() => (window.voice!.currentTime = 10))
-  await expect.poll(() => page.evaluate(() => window.voice!.currentTime), 'a voice moved back returns to its page').toBeGreaterThan(500)
-  await page.evaluate(() => (window.voice!.currentTime = window.voice!.duration - 0.5))
-  await expect(page.getByRole('button', {name: 'Ещё раз'})).toBeFocused()
-  await expect(page.getByText('Текст дописал Claude Opus 5.6')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await expect(book(page)).toBeFocused()
-  await expect(page).toHaveURL('/andrew/')
-  expect(await page.evaluate(() => window.focusLosses)).toEqual([])
-})
+)
 
 test('a reader without a mouse gets stuck: Tab goes through the buttons of the open book and not to the page behind it, and Space and Enter press them', async ({
   page
@@ -106,6 +111,7 @@ for (const colorScheme of ['light', 'dark'] as const)
   })
 
 test('a page breaks WCAG 2.2 AA: the shelf, the open book and the end', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
   const player = ['#back', '#sound', '#words', '#previous', '#next', '#pause']
   const {width, height} = page.viewportSize()!
   await page.setViewportSize({width: 1280, height: 800})
@@ -172,6 +178,7 @@ for (const path of ['/', '/andrew/', '/andrew/mouse-and-bird/'])
   })
 
 test('a narrow screen hides a part of the page: the open book with its text', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
   await page.setViewportSize({width: 320, height: 640})
   await page.goto('/andrew/')
   await book(page).click()
@@ -487,6 +494,7 @@ test('a book opened by its own link has no way to the shelf, or sounds twice', a
 test('the reader cannot turn the voice off: «Звук» leaves the recording playing without sound and shows the text, a second press brings the sound back, and a book opened again sounds', async ({
   page
 }) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
   const sound = page.getByRole('button', {name: 'Звук'})
   await page.goto('/andrew/')
   await book(page).click()
@@ -506,6 +514,7 @@ test('the reader cannot turn the voice off: «Звук» leaves the recording pl
 })
 
 test('a tale without a voice says nothing: its recording does not load', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
   const sound = page.getByRole('button', {name: 'Звук'})
   await page.route('**/voice/**', route => route.abort())
   await page.goto('/andrew/')

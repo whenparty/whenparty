@@ -11,6 +11,7 @@ runner=books-tests:$playwright-$pnpm
 work=$(mktemp -d)
 
 cleanup() {
+  wait
   docker rm -f "$site" "$proxy" "$site-next" "$proxy-next" "$site-uncached" "$proxy-uncached" >/dev/null 2>&1 || true
   docker network rm "$network" "$network-next" "$network-uncached" >/dev/null 2>&1 || true
   docker rmi "$site" "$site-next" "$site-uncached" >/dev/null 2>&1 || true
@@ -85,9 +86,15 @@ END
     "$(docker compose -f ../infra/docker-compose.yml config --images)" >/dev/null
 }
 
-start_site "$site" "$proxy" "$network" books.when.party
-start_site "$site-next" "$proxy-next" "$network-next" books-next
-start_site "$site-uncached" "$proxy-uncached" "$network-uncached" books-uncached
+start_site "$site" "$proxy" "$network" books.when.party &
+starting=$!
+start_site "$site-next" "$proxy-next" "$network-next" books-next &
+starting_next=$!
+start_site "$site-uncached" "$proxy-uncached" "$network-uncached" books-uncached &
+starting_uncached=$!
+wait "$starting"
+wait "$starting_next"
+wait "$starting_uncached"
 
 docker run --rm --init --ipc=host --network "$network" --network "$network-next" --network "$network-uncached" -e CI \
   -v "$PWD:/books" -v /books/node_modules -v "$work/voice:/voice:ro" -v books-tests-pnpm:/pnpm-store -w /books "$runner" \
