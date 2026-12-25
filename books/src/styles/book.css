@@ -37,6 +37,21 @@
 
 #page .book {
   --half-turn: 30deg;
+  margin-bottom: calc(var(--book) * -0.062);
+}
+
+#page .book::before {
+  content: '';
+  position: absolute;
+  inset: auto -4% -2.6% -13%;
+  height: 6%;
+  background: radial-gradient(closest-side, #120802d9, #12080299 60%, #12080200);
+  rotate: -1.6deg;
+  transition: opacity 0.35s;
+}
+
+#page .book.flat::before {
+  opacity: 0;
 }
 
 #page .body::before {
