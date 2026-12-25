@@ -21,10 +21,12 @@ export const test = base.extend<{httpCache: boolean; network: Network; startApp:
     network.stop()
   },
   proxy: async ({network}, use) => use({server: await network.start()}),
-  startApp: async ({context, problems}, use) => {
+  startApp: async ({context, problems, drawsBook}, use) => {
     await context.addInitScript(beInApp)
     await use(async (path = '/andrew/') => {
-      const page = await watch(await context.newPage(), problems, message => lostRequest.test(message) || skippedTransition.test(message))
+      const isExpected = (message: string): boolean => lostRequest.test(message) || skippedTransition.test(message)
+      const page = await watch(await context.newPage(), {problems, drawsBook, isExpected})
+      await page.emulateMedia({reducedMotion: 'reduce'})
       await page.goto(path)
       return page
     })
