@@ -13,22 +13,6 @@ const slow: Network = {latency: 150, downloadThroughput: 1_600_000 / 8, uploadTh
 const good: Network = {latency: 0, downloadThroughput: -1, uploadThroughput: -1}
 const longestDelay = 1000
 
-const drawNothing = (): void => {
-  const nothing = (): void => {}
-  Object.assign(WebGL2RenderingContext.prototype, {
-    clear: nothing,
-    drawArrays: nothing,
-    drawArraysInstanced: nothing,
-    drawElements: nothing,
-    drawElementsInstanced: nothing,
-    flush: nothing,
-    generateMipmap: nothing,
-    texImage2D: nothing,
-    texStorage2D: nothing,
-    texSubImage2D: nothing
-  })
-}
-
 const noteDataAfterPress = (): void =>
   addEventListener('click', () => requestAnimationFrame(() => (window.dataAfterPress = window.voice!.readyState)), true)
 
@@ -50,7 +34,6 @@ const millisecondsToVoice = async (page: Page, browser: CDPSession, network: Net
 }
 
 test('the voice comes late: a slow network delays it by at most 1 s', async ({page}) => {
-  await page.addInitScript(drawNothing)
   await page.addInitScript(noteDataAfterPress)
   const browser = await page.context().newCDPSession(page)
   const onSlow = await millisecondsToVoice(page, browser, slow)
