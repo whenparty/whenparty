@@ -82,7 +82,7 @@ test('a reader without a mouse gets stuck: Tab goes through the buttons of the o
   await expect(page.locator('#previous')).toBeFocused()
   await tabTo(page, '#pause')
   await page.keyboard.press('Space')
-  await expect(page.getByRole('button', {name: 'Слушать'})).toBeFocused()
+  await expect(page.getByRole('button', {name: 'Слушать', exact: true})).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', {name: 'Пауза'})).toBeFocused()
   await sounds(page)
@@ -124,7 +124,7 @@ test('a page breaks WCAG 2.2 AA: the shelf, the open book and the end', async ({
     'document-title': ['html'],
     bypass: ['html'],
     list: ['ul'],
-    listitem: ['li:nth-child(1)']
+    listitem: ['ul > li:nth-child(1)']
   })
   await page.setViewportSize({width, height})
   await book(page).click()
@@ -222,14 +222,14 @@ test('the open book jumps: its buttons keep their places on a phone when the tal
     expect.soft(new Set([0, 2, 3].map(button => playing[button]!.y)).size, `rows of buttons at ${width} px`).toBe(1)
     await expect.soft(icon).toHaveClass('stops', {timeout: 1000})
     await page.getByRole('button', {name: 'Пауза'}).click()
-    await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
+    await expect(page.getByRole('button', {name: 'Слушать', exact: true})).toBeVisible()
     expect.soft(await places(), `«Слушать» at ${width} px`).toEqual(playing)
     await expect.soft(icon).toHaveClass('goes-on', {timeout: 1000})
     await page.getByRole('button', {name: 'Звук'}).click()
     await expect(page.getByRole('button', {name: 'Продолжить'})).toBeVisible()
     expect.soft(await places(), `«Продолжить» at ${width} px`).toEqual(playing)
     await page.getByRole('button', {name: 'Звук'}).click()
-    await page.getByRole('button', {name: 'Слушать'}).click()
+    await page.getByRole('button', {name: 'Слушать', exact: true}).click()
     await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()
   }
 })
@@ -277,7 +277,7 @@ test('the open book keeps moving after «Пауза»: only the shelf moves on, 
   const movements = () => page.evaluate(() => document.getAnimations().filter(({playState}) => playState === 'running').length)
   await page.goto('/andrew/')
   await expect.poll(movements).toBeGreaterThan(0)
-  await expect(page.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('button')).toHaveText(['Слушать без интернета'])
   await book(page).click()
   await onPage(page, 1)
   await sounds(page)
@@ -285,11 +285,11 @@ test('the open book keeps moving after «Пауза»: only the shelf moves on, 
   await expect.poll(movements).toBe(0)
   expect(await page.evaluate(() => window.voice!.paused)).toBe(true)
   const reached = await page.evaluate(() => window.voice!.currentTime)
-  await page.getByRole('button', {name: 'Слушать'}).click()
+  await page.getByRole('button', {name: 'Слушать', exact: true}).click()
   await expect.poll(movements).toBeGreaterThan(0)
   await expect.poll(() => page.evaluate(() => window.voice!.currentTime)).toBeGreaterThan(reached)
   await page.evaluate(() => window.voice!.pause())
-  await expect(page.getByRole('button', {name: 'Слушать'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Слушать', exact: true})).toBeVisible()
   await expect.poll(movements).toBe(0)
   await page.evaluate(() => void window.voice!.play().catch(() => {}))
   await expect(page.getByRole('button', {name: 'Пауза'})).toBeVisible()

@@ -1,0 +1,73 @@
+#offline-line {
+  --height: 44px;
+  --gap: 30px;
+  position: relative;
+  margin: var(--gap) 0 calc(-1 * (var(--gap) + var(--height)));
+  text-align: center;
+}
+
+#offline-line button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--height);
+  padding: 8px 14px;
+  color: var(--honey-deep);
+  font-size: 17px;
+  text-decoration: underline 1px #f0c87880;
+  text-underline-offset: 5px;
+  background: none;
+  border: 0;
+}
+
+#offline-line button:hover {
+  text-decoration-color: currentColor;
+}
+
+#offline-line svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#offline-hint {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 24px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid #7d838a;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+
+#offline-hint::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: #000a;
+}
+
+#offline-hint h2 {
+  margin: 0 0 10px;
+  color: var(--gold);
+  font: 400 25px/1.2 var(--tale);
+  outline: none;
+}
+
+#offline-hint p {
+  margin: 0 0 14px;
+}
+
+#offline-hint ol {
+  margin: 0 0 18px;
+  padding-left: 22px;
+}
+
+#offline-hint li:not(:last-child) {
+  margin-bottom: 10px;
+}

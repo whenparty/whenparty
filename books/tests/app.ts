@@ -9,8 +9,8 @@ const skippedTransition = /^Transition was aborted because of invalid state/
 const beInApp = (): void => {
   const inBrowser = window.matchMedia
   window.matchMedia = query =>
-    query === '(display-mode: standalone)'
-      ? (Object.assign(new EventTarget(), {matches: true, media: query}) as MediaQueryList)
+    query.startsWith('(display-mode:')
+      ? (Object.assign(new EventTarget(), {matches: query === '(display-mode: standalone)', media: query}) as MediaQueryList)
       : inBrowser(query)
 }
 
