@@ -2,7 +2,7 @@
 
 ## Context
 
-On the shelf and on the page of a tale, some things move by themselves for as long as the page is open: the clouds drift, the cover of a book opens a little every 7 seconds, the sleeping mouse breathes, and snow falls from the book. A press on a book makes it fly from the shelf and open into a paper theatre, where the figures, the camera and the light move with the voice until the tale ends.
+On the shelf and on the page of a tale, some things move by themselves for as long as the page is open: the clouds drift, snow falls from the book, and on the page of a tale the sleeping mouse breathes. A press on a book makes it fly from the shelf and open into a paper theatre, where the figures, the camera and the light move with the voice until the tale ends.
 
 WCAG 2.2 success criterion 2.2.2, Pause, Stop, Hide, at level A, asks that motion which starts by itself, lasts more than 5 seconds and is shown beside other content can be paused, stopped or hidden, or ends within 5 seconds. In the open book, the button that pauses the tale stops the voice, the pictures and the clouds, so the open book meets it. A reader who asks the device for reduced motion sees no motion on the shelf, and the book then opens, turns its pages and ends at once, with its figures standing in their places; that setting serves another criterion, 2.3.3, Animation from Interactions.
 

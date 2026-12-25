@@ -179,6 +179,18 @@
   flex: none;
 }
 
+ul.row {
+  gap: 0;
+}
+
+.row > li + li {
+  margin-left: calc(var(--book) * -0.13);
+}
+
+.row > li:not(:last-child) {
+  --aside: calc(var(--book) * -0.1);
+}
+
 .plank {
   position: relative;
   display: block;

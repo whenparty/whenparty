@@ -1,10 +1,10 @@
 {% macro cover(slug, art, title, titleLang, peek) %}
-<span class="aura"></span><span class="pages"></span><span class="inside"></span>
+<span class="aura"></span><span class="body"><span class="pages"></span><span class="inside"></span>
 {%- if peek %}<img class="peek" src="/andrew/{{ slug }}/pictures/{{ peek }}.webp" alt="">{% endif -%}
 <span class="front"><span class="art"><span class="disc"></span>
 {%- for picture in art.pictures %}<img src="/andrew/{{ slug }}/pictures/{{ picture.name }}.webp" alt="">{% endfor -%}
 {%- if title %}<b lang="{{ titleLang }}">{{ title }}</b>{% endif -%}
-</span></span>
+</span></span></span>
 {% endmacro %}
 
 {% macro bookLink(book) %}

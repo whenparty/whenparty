@@ -11,7 +11,7 @@ declare global {
 type Box = {x: number; y: number; width: number; height: number}
 
 const openShare = (page: Page) => () =>
-  book(page).evaluate(link => 1 - link.querySelector('.front')!.getBoundingClientRect().width / link.getBoundingClientRect().width)
+  book(page).evaluate(link => 1 - new DOMMatrix(getComputedStyle(link.querySelector('.front')!).transform).m11)
 
 const overlap = (one: Box, other: Box): boolean =>
   one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height
@@ -122,7 +122,7 @@ test('a page breaks WCAG 2.2 AA: the shelf, the open book and the end', async ({
     'document-title': ['html'],
     bypass: ['html'],
     list: ['ul'],
-    listitem: ['li:nth-child(1)']
+    listitem: ['li']
   })
   await page.setViewportSize({width, height})
   await book(page).click()
@@ -407,6 +407,27 @@ test('a book snows like an open one after the reader closed it: with the keyboar
   expect(flakes, 'about 7 flakes in 3 s at rest, about 100 from an open cover').toBeLessThan(40)
 })
 
+test('a book stays open on the shelf after the reader closed it: the cover shuts in one swing and does not pass behind the pages', async ({
+  page
+}) => {
+  await page.goto('/andrew/')
+  await book(page).hover()
+  await expect.poll(openShare(page)).toBeGreaterThan(0.3)
+  await page.mouse.move(1, 1)
+  const turns = await book(page).evaluate(link => {
+    const front = link.querySelector('.front')!
+    const swing = front.getAnimations().find(motion => motion instanceof CSSTransition)!
+    swing.pause()
+    const end = Number(swing.effect!.getComputedTiming().endTime)
+    return Array.from({length: 41}, (_, step) => {
+      swing.currentTime = (end * step) / 41
+      return new DOMMatrix(getComputedStyle(front).transform).m13
+    })
+  })
+  expect(turns[0]).toBeGreaterThan(0.3)
+  expect(Math.min(...turns)).toBeGreaterThanOrEqual(0)
+})
+
 test.describe('on a phone', () => {
   test.use({hasTouch: true, isMobile: true})
 
@@ -579,9 +600,9 @@ test('the open book is cut off: the cover comes out in front of the shelf', asyn
       const front = link.querySelector('.front')!.getBoundingClientRect()
       const whole = link.getBoundingClientRect()
       const lowest = document.elementFromPoint(front.right - 3, front.bottom - 3)
-      return {openShare: 1 - front.width / whole.width, below: front.bottom - whole.bottom, seen: link.contains(lowest)}
+      return {below: front.bottom - whole.bottom, seen: link.contains(lowest)}
     })
-  await expect.poll(async () => (await cover()).openShare).toBeGreaterThan(0.3)
+  await expect.poll(openShare(page)).toBeGreaterThan(0.3)
   await expect.poll(async () => (await cover()).below).toBeGreaterThan(12)
   await expect.poll(async () => (await cover()).seen).toBe(true)
 })
