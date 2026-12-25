@@ -33,6 +33,16 @@ const drawNothing = (): void => {
   })
 }
 
+const hideZeroDuration = (): void => {
+  const {get} = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'duration')!
+  Object.defineProperty(HTMLMediaElement.prototype, 'duration', {
+    configurable: true,
+    get(this: HTMLMediaElement) {
+      return (get!.call(this) as number) || NaN
+    }
+  })
+}
+
 const watchPage = (): void => {
   const play = HTMLMediaElement.prototype.play
   HTMLMediaElement.prototype.play = function () {
@@ -70,6 +80,7 @@ export const watch = async (page: Page, {problems, drawsBook, isExpected = () =>
       )
     )
   )
+  await page.addInitScript(hideZeroDuration)
   await page.addInitScript(watchPage)
   if (drawsBook)
     page.on('console', message => (message.type() === 'error' || drawingError.test(message.text())) && problems.push(message.text()))
@@ -94,7 +105,12 @@ export const book = (page: Page) => page.getByRole('link', {name: 'Мышоно�
 export const onPage = (page: Page, number: number) => expect(page.getByText(`${number} из 11`, {exact: true})).toBeVisible()
 export const sounds = (page: Page) =>
   expect
-    .poll(() => page.evaluate(() => !!window.voice && !window.voice.paused && !window.voice.muted && window.voice.currentTime > 0))
+    .poll(() =>
+      page.evaluate(() => {
+        const {voice} = window
+        return !!voice && !voice.paused && !voice.muted && voice.readyState > 0 && voice.currentTime > 0
+      })
+    )
     .toBe(true)
 
 export const playsWithoutSound = async (page: Page): Promise<void> => {

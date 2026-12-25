@@ -48,6 +48,8 @@ The tests of the app put a proxy of their own, [network.ts](../tests/network.ts)
 
 `problems` leaves out one message: WebKit reports each picture that it was still unpacking when the page was left. `holdTheatre` stops catching requests as soon as it lets the theatre through, because Playwright turns the cache of the browser off while it catches them, and without the cache Chromium now and then skips the transition to the next page and reports an error. The tests of the app leave out that error and, in WebKit, the requests that a lost network breaks.
 
+For a moment after a recording has loaded, the WebKit of Playwright says that it lasts 0 s. The site takes that for a recording that ends before the page and tells the page without a voice, so [visitor.ts](../tests/visitor.ts) gives such a length as unknown.
+
 ## Fakes
 
 | Fake                 | Message or call                                                                                                                                                                    | Tests with its real side                                                                                                     |
