@@ -14,6 +14,7 @@ export type Event =
   | 'recordingEnds'
   | 'playedOutside'
   | 'pausedOutside'
+  | 'storeChanges'
 
 export const pageStart = 20
 export const reached = 25
@@ -35,6 +36,7 @@ type Risk =
   | 'the voice goes on after the pause'
   | 'the tale gets stuck'
   | 'a press is lost'
+  | 'a saved tale loses its voice'
 
 export type Cell = {readonly risk: Risk; readonly outcome: Outcome} | {readonly impossible: string}
 
@@ -63,6 +65,7 @@ const pauses = (outcome: Outcome) => leads('the voice goes on after the pause', 
 const early = (outcome: Outcome) => leads('the voice sounds before the first page', outcome)
 const speaks = (outcome: Outcome) => leads('the tale stays silent', outcome)
 const toggles = (outcome: Outcome) => leads('the reader cannot turn the voice off', outcome)
+const keeps = (outcome: Outcome) => leads('a saved tale loses its voice', outcome)
 
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
   empty: {
@@ -78,7 +81,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: nothingAsked,
     recordingEnds: nothingAsked,
     playedOutside: unasked({...quiet, second: 0}),
-    pausedOutside: unasked({...quiet, second: 0})
+    pausedOutside: unasked({...quiet, second: 0}),
+    storeChanges: keeps({...quiet, second: 0})
   },
   prepared: {
     prepare: early({...quiet, second: 0}),
@@ -93,7 +97,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: early({...lost, second: 0}),
     recordingEnds: standsStill,
     playedOutside: early({...quiet, second: 0}),
-    pausedOutside: early({...quiet, second: 0})
+    pausedOutside: early({...quiet, second: 0}),
+    storeChanges: keeps({...quiet, second: 0})
   },
   stopped: {
     prepare: early({...quiet, second: 0}),
@@ -108,7 +113,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: unasked(lost),
     recordingEnds: standsStill,
     playedOutside: unasked(quiet),
-    pausedOutside: unasked(quiet)
+    pausedOutside: unasked(quiet),
+    storeChanges: keeps(quiet)
   },
   starting: {
     prepare: shutsFirst,
@@ -123,7 +129,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: speaks({...lost, plays: true, second: pageStart}),
     recordingEnds: standsStill,
     playedOutside: alreadyPlays,
-    pausedOutside: pauses({...quiet, second: pageStart})
+    pausedOutside: pauses({...quiet, second: pageStart}),
+    storeChanges: keeps({...loading, second: pageStart})
   },
   sounding: {
     prepare: shutsFirst,
@@ -138,7 +145,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: speaks({...lost, plays: true}),
     recordingEnds: leads('the tale gets stuck', told),
     playedOutside: alreadyPlays,
-    pausedOutside: pauses(quiet)
+    pausedOutside: pauses(quiet),
+    storeChanges: keeps(heard)
   },
   paused: {
     prepare: shutsFirst,
@@ -153,7 +161,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: speaks(lost),
     recordingEnds: standsStill,
     playedOutside: leads('a press is lost', {...heard, calledOn: true}),
-    pausedOutside: pauses(quiet)
+    pausedOutside: pauses(quiet),
+    storeChanges: keeps(quiet)
   },
   playedInPause: {
     prepare: shutsFirst,
@@ -168,7 +177,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: speaks({...lost, plays: true, calledOn: true}),
     recordingEnds: leads('the tale gets stuck', {...told, calledOn: true}),
     playedOutside: alreadyPlays,
-    pausedOutside: pauses(quiet)
+    pausedOutside: pauses(quiet),
+    storeChanges: keeps({...heard, calledOn: true})
   },
   held: {
     prepare: shutsFirst,
@@ -183,7 +193,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: speaks(lost),
     recordingEnds: standsStill,
     playedOutside: unasked({...quiet, calledOn: true}),
-    pausedOutside: pauses(quiet)
+    pausedOutside: pauses(quiet),
+    storeChanges: keeps(quiet)
   },
   ended: {
     prepare: early({...quiet, second: 0}),
@@ -198,7 +209,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: speaks({...told, failed: true}),
     recordingEnds: standsStill,
     playedOutside: unasked(told),
-    pausedOutside: unasked(told)
+    pausedOutside: unasked(told),
+    storeChanges: keeps(told)
   },
   broken: {
     prepare: early({...lost, second: 0}),
@@ -213,6 +225,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     recordingFails: alreadyBroken,
     recordingEnds: standsStill,
     playedOutside: unasked(lost),
-    pausedOutside: unasked(lost)
+    pausedOutside: unasked(lost),
+    storeChanges: keeps(quiet)
   }
 }

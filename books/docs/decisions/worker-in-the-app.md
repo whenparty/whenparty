@@ -2,7 +2,7 @@
 
 ## Context
 
-The shelf opens without a network when a service worker has stored its files. On an iPhone, Safari and the [app on the Home Screen](../site.md#the-app-on-the-home-screen) keep separate stores: measured on the simulator with iOS 27.3, the app sees nothing that the site stored in Safari. Chrome on Android and on a computer keeps one store for both. The pages are light before a press, a promise that [tests.md](../tests.md#what-the-tests-protect) guards, and the files for the app weigh about 380 KB with one tale and grow with each tale, as [offline-pack.md](offline-pack.md) says.
+The shelf opens without a network when a service worker has stored its files. On an iPhone, Safari and the [app on the Home Screen](../site.md#the-app-on-the-home-screen) keep separate stores: measured on the simulator with iOS 27.3, the app sees nothing that the site stored in Safari. Chrome on Android and on a computer keeps one store for both. The pages are light before a press, a promise that [tests.md](../tests.md#what-the-tests-protect) guards, and the files for the app weigh about 390 KB with one tale and grow with each tale, as [offline-pack.md](offline-pack.md) says.
 
 ## Options
 

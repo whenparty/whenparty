@@ -1,26 +1,23 @@
 import assert from 'node:assert/strict'
 import {beforeEach, test} from 'node:test'
+import {FakeServiceWorkers} from './service-workers.ts'
 
 class FakeMediaQuery {
   matches = false
 }
 
-class FakeServiceWorkers {
-  registered: string[] = []
-  refusal: Error | undefined
-
-  async register(url: string): Promise<void> {
-    if (this.refusal) throw this.refusal
-    this.registered.push(url)
-  }
-}
-
 const standalone = new FakeMediaQuery()
-const serviceWorkers = new FakeServiceWorkers()
+let serviceWorkers = new FakeServiceWorkers()
 let load = (): void => {}
 const warnings: Error[] = []
 console.warn = (error: Error) => warnings.push(error)
-Object.defineProperty(globalThis, 'navigator', {value: {serviceWorker: serviceWorkers}})
+Object.defineProperty(globalThis, 'navigator', {
+  value: {
+    get serviceWorker() {
+      return serviceWorkers
+    }
+  }
+})
 Object.assign(globalThis, {
   matchMedia: (query: string) => (query === '(display-mode: standalone)' ? standalone : new FakeMediaQuery()),
   addEventListener: (event: string, listener: () => void) => event === 'load' && (load = listener)
@@ -29,8 +26,7 @@ const {isApp, keepShelf} = await import('../scripts/app.ts')
 
 beforeEach(() => {
   load = () => {}
-  serviceWorkers.registered = []
-  serviceWorkers.refusal = undefined
+  serviceWorkers = new FakeServiceWorkers()
 })
 
 test('the site in a browser gets heavier: it registers no worker', ({mock}) => {
