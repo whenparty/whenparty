@@ -3,6 +3,7 @@ import {Network} from './network.ts'
 import {book, expect, onPage, test as base, watch} from './visitor.ts'
 
 const lostRequest = /^(TypeError: )?Load failed$|\/(assets\/[\w-]+\.js|voice\/[\w.-]+\.mp3(#\d+)?)\.$/
+const closedPage = /^Context is stopped$/
 const skippedTransition = /^Transition was aborted because of invalid state/
 
 const beInApp = (): void => {
@@ -24,7 +25,7 @@ export const test = base.extend<{httpCache: boolean; network: Network; startApp:
   startApp: async ({context, problems, drawsBook}, use) => {
     await context.addInitScript(beInApp)
     await use(async (path = '/andrew/') => {
-      const isExpected = (message: string): boolean => lostRequest.test(message) || skippedTransition.test(message)
+      const isExpected = (message: string): boolean => [lostRequest, closedPage, skippedTransition].some(known => known.test(message))
       const page = await watch(await context.newPage(), {problems, drawsBook, isExpected})
       await page.emulateMedia({reducedMotion: 'reduce'})
       await page.goto(path)
