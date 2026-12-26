@@ -16,7 +16,8 @@ The VPS must never send more than its plan at BinaryLane includes, 1,000 GB of o
 - Alerts of BinaryLane alone. Nothing to build. They stop nothing, and the whole plan can leave between two of them.
 - A script that reads BinaryLane's own count and stops the sites. It uses the number that the bill uses. It needs a token that can delete the server to lie on that server, and it learns of the traffic late.
 - A token bucket in the kernel for everything that the containers send, as for TURN. It keeps no value that can be lost, and the sites slow down and never stop. The kernel holds a burst of less than 4 GiB and cuts a larger one without an error, so after 4 GiB, minutes of such a download, all sites together share less than 400 KB a second.
-- A count for a calendar month. The full plan is there at its start. A count that starts on another day than BinaryLane's month lets up to two limits into one month of BinaryLane.
+- A limit for each day alone, 32 GB, so 992 GB in 31 days. The simplest rule. A day with a spike of visitors stops the sites at 32 GB, also when the days before it used almost nothing.
+- A count for a calendar month. The full plan is there at its start. A count that starts on another day than BinaryLane's month lets up to two limits into one month of BinaryLane. One download can use it up in the first days, and the sites then stay stopped until the month ends.
 - A balance that grows every day and falls by what the interface has sent, kept by a container that gives the kernel the bytes that are left. It holds in any 31 days, so the day on which the month starts does not matter. One such download runs about 10 hours before the sites stop. It keeps a value on the VPS that can be lost, the sites then stop for every visitor, and Docker starts the container some seconds after the network.
 - The same rules set by a service of the system that starts before the network. No seconds without a limit after a start. A person with root sets it up on each VPS, and a VPS on which nobody did has no limit.
 
@@ -24,6 +25,7 @@ The VPS must never send more than its plan at BinaryLane includes, 1,000 GB of o
 
 The balance in a container, in GB of 1,073,741,824 bytes: at most 360 GB, 20 GB more each day, so at most 980 GB in any 31 days. Against the token bucket, the sites work at full speed for hours of such a download and not for minutes. It comes with the deploy, without a step by hand, and what the sites send in the seconds after a start is counted afterwards.
 
+- The 20 GB a day are the limit, and the 360 GB are a buffer, because spikes of traffic are expected now and then. After a spike has used the buffer up, the limit of 20 GB a day stays, so the sites come back without waiting for the end of a month. A larger buffer would take a longer spike and leave less for each day after it, because the two share the 980 GB.
 - The surcharge of 5 % and 20 bytes for each packet covers what BinaryLane might count and the interface does not, down to the shortest Ethernet frame of 64 bytes.
 - The sites stop at 10 GB and not at 0, because TURN and the programs of the VPS go on, and their bursts need what is left.
 - Each count leaves the kernel at most 10 GB, so a container that dies stops the sites after 10 GB and not after 350 GB. The 10 GB last visitors for months.
