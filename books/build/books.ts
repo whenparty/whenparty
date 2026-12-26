@@ -2,6 +2,7 @@ import {readdirSync, readFileSync, statSync} from 'node:fs'
 import path from 'node:path'
 import {rehearse} from '../src/scripts/theatre/acting.ts'
 import type {Cover, SceneDefinition, SpreadVoice, Tale} from '../src/scripts/theatre/tale.ts'
+import {flightSeconds} from '../src/scripts/accordion/folds.ts'
 import {planTale} from '../src/scripts/theatre/timeline.ts'
 
 export type Recording = {file: string; bytes: number; seconds: number}
@@ -13,6 +14,7 @@ export type BookCard = {
   cover: Cover
   voice: Recording
   movie?: Recording
+  accordion?: number[]
   author: string
   credits: string
 }
@@ -34,6 +36,8 @@ export const picturesInOrder = ({cover, scenes}: Pick<Tale, 'cover' | 'scenes'>)
     ].filter(name => name !== undefined)
   )
 ]
+
+export const pagesOf = (accordion: readonly number[]): string[] => accordion.map((_, page) => String(page + 1).padStart(2, '0'))
 
 export const pictureFile = (folder: string, name: string): string => path.join(folder, 'pictures', `${name}.webp`)
 
@@ -73,16 +77,29 @@ const checkScenes = ({slug, tale}: Book): void => {
   })
 }
 
+const checkAccordion = ({slug, folder, tale}: Book, accordion: readonly number[]): void => {
+  if (tale.pages.length !== 1 || tale.voice.length !== 1)
+    throw new Error(`${slug} needs its whole text on one page of text.json and its whole voice on one of voice.json`)
+  const ends = [...accordion.slice(1), tale.voice[0]!.to]
+  if (accordion[0] !== 0 || accordion.some((second, page) => !(ends[page]! - second >= flightSeconds)))
+    throw new Error(
+      `${slug} needs in accordion the second at which the voice comes to each page: 0 for the first one, and at least ${flightSeconds} s for each page`
+    )
+  for (const page of pagesOf(accordion)) statSync(pictureFile(folder, page))
+}
+
 const checkMovie = ({slug, tale}: Book): void => {
   if (tale.pages.length !== tale.voice.length)
     throw new Error(`${slug} has ${tale.pages.length} pages and ${tale.voice.length} spreads of voice`)
 }
 
 const check = (book: Book): Book => {
-  const {folder, tale, movie} = book
+  const {folder, tale, movie, accordion} = book
   checkCard(book)
   checkVoice(book)
-  ;(movie ? checkMovie : checkScenes)(book)
+  if (accordion) checkAccordion(book, accordion)
+  else if (movie) checkMovie(book)
+  else checkScenes(book)
   for (const name of picturesInOrder(tale)) statSync(pictureFile(folder, name))
   return book
 }
@@ -97,8 +114,9 @@ export const readBook = (folder: string): Book => {
       title: card.title,
       cover: card.cover,
       pages: read<string[][]>(folder, 'text.json'),
-      scenes: card.movie ? [] : read<SceneDefinition[]>(folder, 'scenes.json'),
-      voice: read<SpreadVoice[]>(folder, 'voice.json')
+      scenes: card.movie || card.accordion ? [] : read<SceneDefinition[]>(folder, 'scenes.json'),
+      voice: read<SpreadVoice[]>(folder, 'voice.json'),
+      turns: card.accordion
     }
   })
 }

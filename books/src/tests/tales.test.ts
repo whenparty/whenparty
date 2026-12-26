@@ -12,10 +12,10 @@ import type {Tale} from '../scripts/theatre/tale.ts'
 const shelf = 'src/andrew'
 const mouse = path.join(shelf, 'mouse-and-bird')
 
-const copyOfTale = (context: TestContext): string => {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), 'books-')), 'mouse-and-bird')
+const copyOfTale = (context: TestContext, tale = mouse): string => {
+  const folder = path.join(mkdtempSync(path.join(tmpdir(), 'books-')), path.basename(tale))
   context.after(() => rmSync(path.dirname(folder), {recursive: true}))
-  cpSync(mouse, folder, {recursive: true})
+  cpSync(tale, folder, {recursive: true})
   return folder
 }
 
@@ -200,4 +200,48 @@ test('a tale comes out broken: a movie has more pages than spreads of voice', co
   const folder = copyOfMovie(context)
   change(folder, 'text.json', '[', '[["Ещё страница."],')
   assert.throws(() => readBook(folder), /12 pages and 11 spreads/)
+})
+
+const mama = path.join(shelf, 'mouse-and-mama-nastya')
+const endOfVoice = 284.2
+
+const accordionOf = (context: TestContext, accordion: number[]): string => {
+  const folder = copyOfTale(context, mama)
+  const card = JSON.parse(readFileSync(path.join(folder, 'book.json'), 'utf8')) as object
+  writeFileSync(path.join(folder, 'book.json'), JSON.stringify({...card, accordion}))
+  return folder
+}
+
+for (const {name, seconds} of [
+  {name: 'has no pages', seconds: []},
+  {name: 'does not start with its first page', seconds: [1, 20]},
+  {name: 'turns a page before the camera has come to the one before', seconds: [0, 20, 22.7]},
+  {name: 'goes back', seconds: [0, 40, 20]},
+  {name: 'ends before the camera has come to the last page', seconds: [0, endOfVoice - 2.7]}
+])
+  test(`a tale comes out broken: an accordion that ${name}`, context => {
+    assert.throws(() => readBook(accordionOf(context, seconds)), /mouse-and-mama-nastya needs in accordion .* at least 2\.8 s/)
+  })
+
+test('a tale comes out broken: an accordion passes when the camera has just the time to come to each page', context => {
+  assert.deepEqual(readBook(accordionOf(context, [0, 2.8, 20, 281])).tale.turns, [0, 2.8, 20, 281])
+})
+
+test('a tale comes out broken: a page of an accordion has no picture', context => {
+  const folder = copyOfTale(context, mama)
+  rmSync(path.join(folder, 'pictures', '30.webp'))
+  assert.throws(() => readBook(folder), /30\.webp/)
+})
+
+for (const file of ['text.json', 'voice.json'])
+  test(`a tale comes out broken: ${file} of an accordion has a second page`, context => {
+    const folder = copyOfTale(context, mama)
+    const [page] = JSON.parse(readFileSync(path.join(folder, file), 'utf8')) as [Tale['voice'][number]]
+    writeFileSync(path.join(folder, file), JSON.stringify([page, file === 'voice.json' ? {...page, from: page.to, to: page.to + 1} : page]))
+    assert.throws(() => readBook(folder), /mouse-and-mama-nastya needs its whole text on one page/)
+  })
+
+test('a picture arrives after its scene: the pack of an accordion holds the table, the back of the paper and the pages in their order', async () => {
+  const names = (await read(packPictures(readBook(mama)), 65536)).map(([name]) => name)
+  assert.deepEqual(names, ['wood', 'paper', ...Array.from({length: 30}, (_, page) => String(page + 1).padStart(2, '0'))])
 })
