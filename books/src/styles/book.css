@@ -28,7 +28,7 @@
   --thickness: calc(var(--book) * 0.14);
   --swing: cubic-bezier(0.45, 0, 0.25, 1);
   inset: 0;
-  transform: rotateY(var(--half-turn, 0deg));
+  transform: translateY(var(--up, 0px)) rotateY(var(--half-turn, 0deg)) scale(var(--grow, 1));
   transform-style: preserve-3d;
   transition:
     translate 0.35s 0.3s var(--swing),
@@ -199,7 +199,7 @@
 }
 
 @media (hover: hover) {
-  .book:hover:not(.flat) {
+  .book:hover:not(.flat, .books *) {
     z-index: 2;
     transition-delay: 0.14s;
 
@@ -228,6 +228,28 @@
         rotate 0.5s 0.3s;
     }
   }
+
+  #page .books .book:hover:not(.flat) {
+    --half-turn: 0deg;
+    --up: -12px;
+    --grow: 1.08;
+    z-index: 3;
+    transition-delay: 0s;
+
+    & .aura {
+      opacity: 1;
+      scale: 1.12;
+    }
+  }
+
+  .books:has(.book:hover) .book:not(:hover, .lit) {
+    transition-delay: 0s;
+  }
+}
+
+.books .book:focus-visible {
+  z-index: 2;
+  transition-delay: 0s;
 }
 
 .book.flat {
