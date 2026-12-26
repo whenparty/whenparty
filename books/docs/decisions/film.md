@@ -2,7 +2,7 @@
 
 ## Context
 
-A tale can come as a cartoon: «Новое солнце» is a video of 12 minutes with the voice in it, which the model MiniMax H3 made from drawn pictures. The [paper theatre](paper-theatre.md) draws pages of single figures and cannot play it. The cartoon stands on the shelf as a book beside the others, with the same buttons, the pause and the text. At 1280×704 it takes about 109 MB with no loss that an eye sees; the VPS sends at most 1000 GB a month, which is about 9000 whole showings, and had 5.7 GB free on 2026-12-23. The licence of the model [closes some countries](../film-countries.md).
+A tale can come as a cartoon: `new-sun` is a video of 12 minutes with the voice in it, which the model MiniMax H3 made from drawn pictures. The [paper theatre](paper-theatre.md) draws pages of single figures and cannot play it. The cartoon stands on the shelf as a book beside the others, with the same buttons, the pause and the text. At 1280×704 it takes about 109 MB with no loss that an eye sees; the VPS sends at most 1000 GB a month, which is about 9000 whole showings, and had 5.7 GB free on 2026-12-23. The licence of the model [closes some countries](../film-countries.md).
 
 ## Options
 

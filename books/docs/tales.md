@@ -1,6 +1,6 @@
 # Adding a tale
 
-A tale is a folder in `src/andrew/`. The folder’s name, of lowercase letters, digits and hyphens, is the tale’s address: `src/andrew/mouse-and-bird/` becomes `https://books.when.party/andrew/mouse-and-bird/`. The shelf shows the newest tale first. The repository is public, so of a child only the first name stands in a tale.
+A tale is a folder in `src/andrew/`. The folder’s name, of lowercase letters, digits and hyphens, is the tale’s address: `src/andrew/mouse-and-bird/` becomes `https://books.when.party/andrew/mouse-and-bird/`. The tales stand on the shelf in the order in which they came out. The repository is public, so of a child only the first name stands in a tale.
 
 | File              | Holds                                                                                                                                                                                                                                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
