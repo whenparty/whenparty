@@ -7,8 +7,8 @@ The [`codex` skill](/.claude/skills/codex/SKILL.md) runs OpenAI Codex CLI with `
 3. Create `~/.codex/claude.config.toml`:
 
    ```toml
-   model = "gpt-6.1-sol"
-   model_reasoning_effort = "xhigh"
+   model = "gpt-6.2-sol"
+   model_reasoning_effort = "high"
    ```
 
 The skill's commands set the sandbox themselves, so the profile needs no `sandbox_mode`.
