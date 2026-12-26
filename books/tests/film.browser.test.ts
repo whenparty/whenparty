@@ -164,7 +164,7 @@ test('a page is heavy before a press: the shelf asks for nothing of the film', a
   expect(asked.some(path => path.startsWith('/films/'))).toBe(true)
 })
 
-test('an old film stays in a cache: nginx sends a part of it, lets browsers keep it for a year and Cloudflare not at all, and answers for nothing else in its folder', async ({
+test('an old film stays in a cache: nginx sends a part of it, lets browsers and Cloudflare keep it for a year, and answers for nothing else in its folder', async ({
   page,
   request
 }) => {
@@ -173,7 +173,7 @@ test('an old film stays in a cache: nginx sends a part of it, lets browsers keep
   const part = await request.get(address, {headers: {range: 'bytes=100-199'}})
   const {'cache-control': kept, 'cdn-cache-control': keptByCloudflare, 'content-type': type} = part.headers()
   expect([part.status(), (await part.body()).length, type]).toEqual([206, 100, 'video/mp4'])
-  expect([kept, keptByCloudflare]).toEqual(['public, max-age=31536000, immutable', 'no-store'])
+  expect([kept, keptByCloudflare]).toEqual(['public, max-age=31536000, immutable', undefined])
   for (const path of [`${address}?v=1`, address.replace('.mp4', '.mp3'), '/films/', '/films'])
     expect((await request.get(path)).status(), path).toBe(404)
 })

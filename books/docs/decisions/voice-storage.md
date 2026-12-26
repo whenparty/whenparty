@@ -13,7 +13,7 @@ Each tale has a recording of about 7.6 MB, and a [film](film.md) also has a vide
 
 ## Decision
 
-The folder `books/` inside the blog’s audio folder. Against the image, git and the deploys stay free of recordings and films. Against a folder of its own, the VPS needs no new user and no change of its SSH config. The container does not start when the folder is missing, `create_host_path: false`, so a deploy before the folder is made fails at once and leaves no folder that belongs to root. Against R2, films stay on the VPS while they have few viewers: one place for every recording outweighs the risk that Cloudflare limits them.
+The folder `books/` inside the blog’s audio folder. Against the image, git and the deploys stay free of recordings and films. Against a folder of its own, the VPS needs no new user and no change of its SSH config. The container does not start when the folder is missing, `create_host_path: false`, so a deploy before the folder is made fails at once and leaves no folder that belongs to root. Against R2, films stay on the VPS while they have few viewers: one place for every recording outweighs the risk that Cloudflare limits them. Cloudflare keeps the films in its cache like the recordings. Without that, nginx would check the [country](../film-countries.md) of every request, but each showing would take 109 MB of the [1000 GB a month](/games/platform/docs/decisions/turn-traffic-limit.md) that the plan of the VPS includes.
 
 ## Consequences
 
