@@ -1,0 +1,56 @@
+import {existsSync, readFileSync} from 'node:fs'
+import type {Page} from '@playwright/test'
+import {expect, expectAccessible, goNearEnd, isShelfWholeOnScreen, isWholeOnScreen, onPage, sounds, test, theEnd, words} from './visitor.ts'
+
+type Card = {title: string; credits: string; film?: object}
+
+const changedBooks = (process.env.CHANGED_BOOKS ?? '').split(' ').filter(slug => slug && existsSync(`src/andrew/${slug}/book.json`))
+const read = <Content>(slug: string, file: string): Content => JSON.parse(readFileSync(`src/andrew/${slug}/${file}`, 'utf8')) as Content
+
+test.use({drawsBook: true})
+
+for (const slug of changedBooks) {
+  const {title, credits, film} = read<Card>(slug, 'book.json')
+  const pages = read<string[][]>(slug, 'text.json').length
+  const link = (page: Page) => page.getByRole('link', {name: title})
+
+  test(`a reader opens the new or changed book ${slug} from the shelf and goes through all of it`, async ({page}) => {
+    await test.step('its cover on the shelf and its own page fit on a narrow screen and meet WCAG 2.2 AA', async () => {
+      const {width, height} = page.viewportSize()!
+      await page.setViewportSize({width: 320, height: 640})
+      await isShelfWholeOnScreen(page)
+      await page.goto(`/andrew/${slug}/`)
+      await isWholeOnScreen(page)
+      await page.getByText(words.textOfTale).click()
+      await isWholeOnScreen(page)
+      await page.setViewportSize({width: 1280, height: 800})
+      await expectAccessible(page, {'color-contrast': ['h1', '#text > p:nth-child(2)'], 'link-name': [`#${slug}`]})
+      await page.setViewportSize({width, height})
+    })
+
+    await test.step('it opens with its voice', async () => {
+      await page.emulateMedia({reducedMotion: 'reduce'})
+      const pictures = film ? undefined : page.waitForResponse(/pictures-.*\.bin$/)
+      await page.goto('/andrew/')
+      await link(page).click()
+      await sounds(page)
+      await (await pictures)?.finished()
+    })
+
+    if (!film)
+      await test.step('every page is drawn, and the end names who made the tale', async () => {
+        for (let number = 1; number <= pages; number++) {
+          await onPage(page, number, pages)
+          await page.keyboard.press('ArrowRight')
+        }
+        await expect(theEnd(page)).toBeVisible()
+        await expect(page.getByText(credits)).toBeVisible()
+      })
+    else await goNearEnd(page)
+
+    await test.step('it goes back to the shelf', async () => {
+      await page.goBack()
+      await expect(link(page)).toBeFocused()
+    })
+  })
+}

@@ -1,5 +1,5 @@
 import type {CDPSession, Page} from '@playwright/test'
-import {book, expect, test} from './visitor.ts'
+import {expect, test} from './visitor.ts'
 
 declare global {
   interface Window {
@@ -20,7 +20,7 @@ const millisecondsToVoice = async (page: Page, browser: CDPSession, network: Net
   await browser.send('Network.clearBrowserCache')
   await browser.send('Network.emulateNetworkConditions', {offline: false, ...network})
   await page.goto('/andrew/')
-  await book(page).click()
+  await page.locator('#mouse-and-bird').click()
   const sounded = await page.waitForFunction(
     () => {
       const {voice, pressedAt} = window

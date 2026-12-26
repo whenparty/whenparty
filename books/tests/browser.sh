@@ -20,15 +20,17 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-mkdir "$work/next"
-tar --exclude ./node_modules --exclude ./.pages --exclude ./dist -cf - . | tar -xf - -C "$work/next"
+mkdir "$work/this"
+tar --exclude ./node_modules --exclude ./.pages --exclude ./dist --exclude ./tests -cf - . | tar -xf - -C "$work/this"
+cp -R tests/test-book "$work/this/src/andrew/test-book"
+cp -R "$work/this" "$work/next"
 echo "document.documentElement.dataset.theatre = 'next'" >> "$work/next/src/scripts/theatre/theatre.ts"
 echo "RUN find /usr/share/nginx/html -type f -exec touch -d '2000-01-01 00:00:00' {} +" >> "$work/next/Dockerfile"
 sed 's/Fairy tales in Russian/Fairy tales of the next build/' src/andrew/index.njk > "$work/next/src/andrew/index.njk"
-sed -e 's/mouse-and-bird\.[0-9a-f]*\.mp3/mouse-and-bird.00000000.mp3/' -e 's/"disc": "[^"]*"/"disc": "#000000"/' \
-  src/andrew/mouse-and-bird/book.json > "$work/next/src/andrew/mouse-and-bird/book.json"
+sed -e 's/test-book\.[0-9a-f]*\.mp3/test-book.00000000.mp3/' -e 's/"disc": *"[^"]*"/"disc": "#000000"/' \
+  tests/test-book/book.json > "$work/next/src/andrew/test-book/book.json"
 
-docker build --quiet --tag "$site" . >/dev/null &
+docker build --quiet --tag "$site" "$work/this" >/dev/null &
 building=$!
 docker build --quiet --tag "$site-next" "$work/next" >/dev/null &
 building_next=$!
@@ -49,10 +51,10 @@ without_http_cache "$site" "$site-uncached"
 without_http_cache "$site-next" "$site-next"
 
 mkdir "$work/voice" "$work/certs"
-for card in "$PWD"/src/andrew/*/book.json "$work"/next/src/andrew/mouse-and-bird/book.json; do
-  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/books:ro" -v "$card:/book.json:ro" -v "$work/voice:/voice" "$runner" \
-    sh -c 'node /books/tests/silence.ts /book.json /voice && node /books/tests/blank-film.ts /book.json /voice'
-done
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/tests:/tests:ro" -v "$work:/work" "$runner" \
+  sh -c 'for card in /work/this/src/andrew/*/book.json /work/next/src/andrew/test-book/book.json; do
+    node /tests/silence.ts "$card" /work/voice && node /tests/blank-film.ts "$card" /work/voice || exit 1
+  done'
 
 cp -R ../infra/nginx/conf.d "$work/conf.d"
 sed 's/^ssl_verify_client on;$/ssl_verify_client off;/' "$work/conf.d/default.conf" > "$work/default.conf"
@@ -105,7 +107,7 @@ wait "$starting"
 wait "$starting_next"
 wait "$starting_uncached"
 
-docker run --rm --init --ipc=host --network "$network" --network "$network-next" --network "$network-uncached" -e CI \
+docker run --rm --init --ipc=host --network "$network" --network "$network-next" --network "$network-uncached" -e CI -e CHANGED_BOOKS \
   -v "$PWD:/books" -v /books/node_modules -v "$work/voice:/voice:ro" -v books-tests-pnpm:/pnpm-store -w /books "$runner" \
   sh -c '/opt/pnpm/pnpm install --frozen-lockfile --store-dir /pnpm-store >/dev/null &&
     until curl -ksf -o /dev/null https://books.when.party/; do sleep 0.2; done &&

@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test'
 import {installed, openBook, save, test as appTest} from './app.ts'
-import {book, type Box, expect, expectAccessible, holdTheatre, onPage, overlap, sounds, tabTo, test} from './visitor.ts'
+import {book, type Box, expect, expectAccessible, holdTheatre, onPage, overlap, sounds, tabTo, tale, test} from './visitor.ts'
 
 const films = '**/films/*.mp4'
 const film = (page: Page) => page.getByRole('link', {name: 'Мышонок и новое солнце'})
@@ -109,7 +109,7 @@ test('a press is lost: another book opens at once while a film that the reader l
   await film(page).click()
   await expect(page).toHaveURL('/andrew/new-sun/')
   await book(page).click()
-  await expect(page).toHaveURL('/andrew/mouse-and-bird/')
+  await expect(page).toHaveURL(tale.address)
   await expect(page.locator('#stage')).toBeVisible({timeout: 4000})
   await onPage(page, 1)
   await page.goBack()
@@ -174,7 +174,7 @@ test('a press is lost: the film opens at once after a reader went back from a bo
   const letTheatreLoad = await holdTheatre(page)
   await page.goto('/andrew/', {waitUntil: 'domcontentloaded'})
   await book(page).click()
-  await expect(page).toHaveURL('/andrew/mouse-and-bird/')
+  await expect(page).toHaveURL(tale.address)
   await page.goBack({waitUntil: 'commit'})
   await expect(page).toHaveURL('/andrew/')
   await film(page).click()

@@ -2,6 +2,11 @@ name: Check books
 
 on:
   workflow_call:
+    inputs:
+      changed-books:
+        description: The folders of src/andrew/ that the change adds or edits, separated by spaces
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -46,6 +51,8 @@ jobs:
           persist-credentials: false
 
       - name: Test the built image behind the proxy
+        env:
+          CHANGED_BOOKS: ${{ inputs.changed-books }}
         run: sh books/tests/browser.sh ${{ matrix.projects }}
 
       - name: Upload the report

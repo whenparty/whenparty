@@ -1,0 +1,18 @@
+{
+  "published": "2000-01-01",
+  "title": "The lost button",
+  "fullTitle": "The lost button on a blue coat",
+  "description": "A tale for the tests of the books. The site does not have it.",
+  "cover": {
+    "paper": "#2b5d8a",
+    "disc": "#17328a",
+    "peek": "button_happy",
+    "pictures": [
+      {"name": "button", "left": 26, "top": 34, "width": 48},
+      {"name": "star", "left": 8, "top": 36, "width": 15}
+    ]
+  },
+  "voice": {"file": "test-book.00000001.mp3", "bytes": 2875531, "seconds": 240},
+  "author": "Made up for the tests",
+  "credits": "Drawn and written for the tests of the books."
+}
