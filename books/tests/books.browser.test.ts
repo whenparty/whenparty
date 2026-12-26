@@ -9,7 +9,10 @@ declare global {
 }
 
 const openShare = (page: Page) => () =>
-  book(page).evaluate(link => 1 - new DOMMatrix(getComputedStyle(link.querySelector('.front')!).transform).m11)
+  book(page).evaluate(link => {
+    const [front, body] = ['.front', '.body'].map(part => link.querySelector(part)!.getBoundingClientRect())
+    return Math.max(Math.abs(1 - front!.width / body!.width), Math.abs(1 - front!.height / body!.height))
+  })
 
 const testDrawn = test.extend({drawsBook: true})
 
@@ -419,20 +422,20 @@ test('a book stays open on the shelf after the reader closed it: the cover shuts
 }) => {
   await page.goto('/andrew/')
   await book(page).hover()
-  await expect.poll(openShare(page)).toBeGreaterThan(0.3)
+  await expect.poll(openShare(page)).toBeGreaterThan(0.2)
   await page.mouse.move(1, 1)
-  const turns = await book(page).evaluate(link => {
+  const inFront = await book(page).evaluate(link => {
     const front = link.querySelector('.front')!
     const swing = front.getAnimations().find(motion => motion instanceof CSSTransition)!
     swing.pause()
     const end = Number(swing.effect!.getComputedTiming().endTime)
     return Array.from({length: 41}, (_, step) => {
       swing.currentTime = (end * step) / 41
-      return new DOMMatrix(getComputedStyle(front).transform).m13
+      const {right, y, height} = front.getBoundingClientRect()
+      return front.contains(document.elementFromPoint(right - 4, y + height / 2))
     })
   })
-  expect(turns[0]).toBeGreaterThan(0.3)
-  expect(Math.min(...turns)).toBeGreaterThanOrEqual(0)
+  expect(inFront).toEqual(Array(41).fill(true))
 })
 
 test.describe('on a phone', () => {
@@ -611,7 +614,7 @@ test('the open book is cut off: the cover comes out in front of the shelf', asyn
       const lowest = document.elementFromPoint(front.right - 3, front.bottom - 3)
       return {below: front.bottom - whole.bottom, seen: link.contains(lowest)}
     })
-  await expect.poll(openShare(page)).toBeGreaterThan(0.3)
+  await expect.poll(openShare(page)).toBeGreaterThan(0.2)
   await expect.poll(async () => (await cover()).below).toBeGreaterThan(12)
   await expect.poll(async () => (await cover()).seen).toBe(true)
 })
