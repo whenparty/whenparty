@@ -19,6 +19,11 @@ export default defineConfig({
       use: {browserName: 'chromium', launchOptions: {args: ['--ignore-certificate-errors']}}
     },
     {name: 'webkit', testIgnore: `**/${slowNetwork}`, use: {browserName: 'webkit'}},
-    {name: 'slow-network', testMatch: `**/${slowNetwork}`, use: {browserName: 'chromium'}, dependencies: ['chromium', 'webkit']}
+    {
+      name: 'slow-network',
+      testMatch: `**/${slowNetwork}`,
+      use: {browserName: 'chromium'},
+      dependencies: process.env.CI ? ['chromium'] : ['chromium', 'webkit']
+    }
   ]
 })
