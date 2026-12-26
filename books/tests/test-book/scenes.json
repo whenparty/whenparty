@@ -1,0 +1,102 @@
+[
+  {
+    "sky": "day",
+    "cam": [
+      ["and Dot fell", {"x": 1.2, "y": 1.7, "z": 0.7}, 0.6],
+      ["a tall green tree", {"x": 0, "y": 1.95, "z": 1}, 0.6]
+    ],
+    "items": [
+      {"s": "tree", "x": 4, "z": -1.5, "h": 2.8},
+      {"s": "house", "x": -3, "z": -1.2, "h": 2.6, "fx": -1},
+      {"s": "star", "x": 1, "y": 2.6, "z": -1.8, "h": 0.6},
+      {
+        "id": "button",
+        "s": "button",
+        "stick": 1,
+        "x": -4,
+        "z": 0.6,
+        "h": 1.6,
+        "v": 0,
+        "k": [
+          ["Dot the button", {"v": 1}],
+          ["one windy day", {"y": 0.4, "hop": 0.4}],
+          ["rolled", {"x": 2.6, "z": 1.1, "h": 1.8, "r": 0.3, "y": 0}, 1],
+          ["bumped", {"shake": 0.4, "fx": -1}, 0.5],
+          ["a tall green tree", {"s": "button_happy", "r": 0, "hop": 0.3}, 0.4, 0.2]
+        ]
+      }
+    ]
+  },
+  {
+    "sky": "wood",
+    "dusk": [
+      ["The lamp went dim", 0.6, 0.6],
+      ["fell asleep", 0.5, 0.6]
+    ],
+    "cam": [["Dot lay down", {"x": -0.4, "y": 1.4, "z": 0.7}, 0.6]],
+    "items": [
+      {"s": "lamp", "x": 3, "z": -1.8, "h": 2.4, "glow": 1, "k": [["The lamp went dim", {"glow": 0.3}]]},
+      {"s": "star", "x": -2, "y": 2.2, "z": -1.9, "h": 0.8, "k": [["The star began", {"glow": 0.9}]]},
+      {
+        "id": "button",
+        "s": "button",
+        "stick": 1,
+        "x": 1.5,
+        "z": 0.6,
+        "h": 1.6,
+        "k": [["Dot lay down", {"x": -0.6, "s": "button_asleep", "nostick": 1, "y": 0.3}, 0.6]]
+      }
+    ]
+  },
+  {
+    "sky": "night",
+    "roll": [["set off", null]],
+    "cam": [["The cart shook", {"y": 1.2, "z": 0.6}, 0.5]],
+    "items": [
+      {"s": "house", "x": -3.5, "z": -1.7, "h": 3, "roll": 1.2, "lim": 4.4},
+      {"s": "tree", "x": 3, "z": -1.7, "h": 3.4, "roll": 1.2, "lim": 4.4},
+      {"frame": 1, "x": 0, "z": -0.9, "h": 5.2, "w": 11, "k": [["The cart shook", {"shake": 0.3}, 0.8]]},
+      {
+        "id": "button",
+        "s": "button",
+        "stick": 0,
+        "x": -0.5,
+        "z": 0.3,
+        "h": 3.4,
+        "v": 0,
+        "k": [
+          ["Dot climbed", {"v": 1, "hop": 0.1}],
+          ["set off", {"r": 0.06}, 0.5]
+        ]
+      }
+    ]
+  },
+  {
+    "sky": "night",
+    "wide": 1,
+    "cam0": {"z": 1.62},
+    "cam": [
+      ["down a long road", {"f": 1, "z": 0.95}, 1],
+      ["At the end", {"f": 0.4, "z": 1.4}, 1]
+    ],
+    "items": [
+      {"s": "tree", "x": -9, "z": -1.6, "h": 3},
+      {"s": "house", "x": -5, "z": -1.5, "h": 3},
+      {"s": "lamp", "x": -1, "z": -0.6, "h": 2.3},
+      {"s": "house", "x": 4, "z": -1.5, "h": 2.9},
+      {"s": "tree", "x": 9, "z": 2.2, "h": 1.4},
+      {
+        "id": "followed",
+        "s": "cart",
+        "x": -9,
+        "z": 1,
+        "h": 1.6,
+        "k": [
+          ["down a long road", {"x": 2}, 4],
+          ["At the end", {"x": 7, "fx": -1}, 2]
+        ]
+      },
+      {"p": "followed", "s": "button_happy", "x": 0.2, "y": 0.9, "z": -0.1, "h": 1.3, "k": [["held on", {"shake": 0.6}, 0.6]]}
+    ]
+  }
+]

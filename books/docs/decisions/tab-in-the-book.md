@@ -19,5 +19,5 @@ Tab leaves the last button for the browser’s bar. The way there stays the one 
 
 ## Consequences
 
-- [books.browser.test.ts](../../tests/books.browser.test.ts): the test of Tab through the buttons of the open book.
+- [keyboard.browser.test.ts](../../tests/keyboard.browser.test.ts): the step of Tab through the buttons of the open book.
 - `#onKey` in [player.ts](../../src/scripts/player.ts), which leaves Tab to the browser.

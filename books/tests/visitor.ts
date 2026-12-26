@@ -49,7 +49,7 @@ const watchPage = (): void => {
     if (window.voice !== this)
       for (const event of ['play', 'playing', 'volumechange', 'timeupdate'])
         this.addEventListener(event, () => {
-          if (!this.paused && !this.muted) window.firstHeardOn ??= /\d+ из 11/.exec(document.body.innerText)?.[0] ?? 'no page'
+          if (!this.paused && !this.muted) window.firstHeardOn ??= /\d+ из \d+/.exec(document.body.innerText)?.[0] ?? 'no page'
         })
     window.voice = this
     return play.call(this)
@@ -101,8 +101,60 @@ export const test = base.extend<{problems: string[]; drawsBook: boolean}>({
   page: async ({page, problems, drawsBook}, use) => use(await watch(page, {problems, drawsBook}))
 })
 
-export const book = (page: Page) => page.getByRole('link', {name: 'Мышонок и птичка'})
-export const onPage = (page: Page, number: number) => expect(page.getByText(`${number} из 11`, {exact: true})).toBeVisible()
+export const words = {
+  toShelf: 'На полку',
+  sound: 'Звук',
+  text: 'Текст',
+  previous: 'Назад',
+  next: 'Дальше',
+  pause: 'Пауза',
+  listen: 'Слушать',
+  goOn: 'Продолжить',
+  again: 'Ещё раз',
+  theEnd: 'Конец',
+  textOfTale: 'Текст сказки',
+  listenOffline: 'Слушать без интернета',
+  understood: 'Понятно',
+  close: 'Закрыть',
+  save: 'Сохранить',
+  saved: 'Сохранено',
+  cancelSaving: 'Отменить сохранение',
+  savingCancelled: 'Сохранение отменено',
+  taleOnDevice: 'Сказка на этом устройстве',
+  notWorked: 'Сохранить не получилось. Проверьте интернет и нажмите ещё раз.',
+  noRoom: 'На устройстве не хватает места. Освободите его и нажмите ещё раз.',
+  noVoice: 'Голос не загрузился. Сказка идёт с текстом на экране.',
+  noInternet: 'Голос и картинки не загрузились, похоже, нет интернета. Сказку можно прочитать вслух.'
+} as const
+
+export const tale = {
+  link: '#test-book',
+  address: '/andrew/test-book/',
+  title: 'The lost button on a blue coat · When Party books',
+  pages: 4,
+  lastPageFrom: 180,
+  firstWords: 'Dot the button',
+  credits: 'Drawn and written for the tests of the books.'
+} as const
+
+export const button = (page: Page, name: keyof typeof words) => page.getByRole('button', {name: words[name], exact: true})
+export const book = (page: Page) => page.getByRole('link', {name: 'The lost button'})
+export const onPage = (page: Page, number: number, pages: number = tale.pages) =>
+  expect(page.getByText(`${number} из ${pages}`, {exact: true})).toBeVisible()
+export const theEnd = (page: Page) => page.getByRole('heading', {name: words.theEnd})
+
+export const goNearEnd = (page: Page) => page.evaluate(() => (window.voice!.currentTime = window.voice!.duration - 0.5))
+
+export const openShare = (page: Page) => () =>
+  book(page).evaluate(link => {
+    const [front, body] = ['.front', '.body'].map(part => link.querySelector(part)!.getBoundingClientRect())
+    return Math.max(Math.abs(1 - front!.width / body!.width), Math.abs(1 - front!.height / body!.height))
+  })
+export const isShut = (page: Page) => expect.poll(openShare(page), 'the cover is shut').toBeLessThan(0.02)
+
+export const movements = (page: Page) => () =>
+  page.evaluate(() => document.getAnimations().filter(({playState}) => playState === 'running').length)
+
 export const sounds = (page: Page) =>
   expect
     .poll(() =>
@@ -137,6 +189,24 @@ export const holdTheatre = async (page: Page): Promise<() => void> => {
 
 export const overlap = (one: Box, other: Box): boolean =>
   one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height
+
+export const isWholeOnScreen = async (page: Page): Promise<void> => {
+  const beyondTheEdge = await page.locator('a, button, summary, audio, h1, h2, p').evaluateAll(
+    (parts, width) =>
+      parts
+        .filter(part => part.checkVisibility() && !part.closest('[aria-hidden], .visually-hidden'))
+        .filter(part => part.getBoundingClientRect().left < 0 || part.getBoundingClientRect().right > width)
+        .map(part => part.outerHTML.slice(0, 120)),
+    page.viewportSize()!.width
+  )
+  expect.soft(beyondTheEdge, `parts of ${page.url()} beyond the edge of the screen`).toEqual([])
+}
+
+export const isShelfWholeOnScreen = async (page: Page): Promise<void> => {
+  await page.goto('/andrew/')
+  await book(page).evaluate(testBook => testBook.closest('li')!.remove())
+  await isWholeOnScreen(page)
+}
 
 export const tabTo = async (page: Page, target: string, key = 'Tab'): Promise<void> => {
   for (let presses = 0; presses < 12; presses++) {

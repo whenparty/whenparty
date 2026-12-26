@@ -1,6 +1,9 @@
+import {mkdtempSync, rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import path from 'node:path'
 import type {Page} from '@playwright/test'
 import {Network} from './network.ts'
-import {book, expect, onPage, test as base, watch} from './visitor.ts'
+import {book, expect, onPage, test as base, watch, words} from './visitor.ts'
 
 const lostRequest = /^(TypeError: )?Load failed$|\/(assets\/[\w-]+\.js|voice\/[\w.-]+\.mp3(#\d+)?)\.$/
 const closedPage = /^Context is stopped$/
@@ -40,7 +43,7 @@ export const openBook = async (page: Page): Promise<void> => {
 }
 
 export const save = (page: Page) => page.locator('#save')
-export const isSaved = (page: Page) => expect(save(page)).toHaveAccessibleName('Сохранено')
+export const isSaved = (page: Page) => expect(save(page)).toHaveAccessibleName(words.saved)
 
 export const startAfterUpdate = async (startApp: () => Promise<Page>): Promise<Page> => {
   let page: Page | undefined
@@ -48,7 +51,7 @@ export const startAfterUpdate = async (startApp: () => Promise<Page>): Promise<P
     await page?.close()
     await new Promise(resolve => setTimeout(resolve, 1000))
     page = await startApp()
-    await expect(page.getByText('Fairy tales of the next build')).toBeVisible({timeout: 3000})
+    await expect(nextBuild(page)).toBeVisible({timeout: 3000})
   }, 'a start after the update shows the new build').toPass()
   return page!
 }
@@ -57,3 +60,46 @@ export const installed = (page: Page) =>
   expect
     .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state), 'the app has stored the shelf')
     .toBe('activated')
+
+export const nextBuild = (page: Page) => page.getByText('Fairy tales of the next build')
+
+export const loadedWhole = async (page: Page): Promise<void> => {
+  await expect
+    .poll(
+      () => page.evaluate(() => [...document.images].filter(({complete, naturalWidth}) => !complete || !naturalWidth).length),
+      'pictures that have not loaded'
+    )
+    .toBe(0)
+  expect(await page.evaluate(() => document.fonts.load('40px Alice', 'Мышонок').then(fonts => fonts.length))).toBe(1)
+  expect(await page.evaluate(() => [...document.styleSheets].reduce((rules, sheet) => rules + sheet.cssRules.length, 0))).toBeGreaterThan(0)
+}
+
+export const filesOfTale = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const name = '/tale/test-book'
+    if (!(await caches.has(name))) return []
+    return (await (await caches.open(name)).keys())
+      .map(({url}) => new URL(url).pathname.replace(/^(\/assets\/.+)-[\w-]{8}\./, '$1.'))
+      .sort()
+  })
+
+export const playsAfterSeek = async (page: Page): Promise<void> => {
+  const second = 200
+  await expect.poll(() => page.evaluate(() => window.voice!.readyState), 'the voice has loaded').toBeGreaterThan(0)
+  await page.evaluate(to => (window.voice!.currentTime = to), second)
+  await expect
+    .poll(() => page.evaluate(() => !window.voice!.paused && window.voice!.currentTime), 'the voice after a seek')
+    .toBeGreaterThan(second + 0.5)
+}
+
+export const testOfSavedTale = test.extend({
+  httpCache: false,
+  context: async ({playwright, browserName, launchOptions, baseURL, proxy, viewport, extraHTTPHeaders, ignoreHTTPSErrors}, use) => {
+    const profile = mkdtempSync(path.join(tmpdir(), 'app-'))
+    const options = {...launchOptions, baseURL, proxy, viewport, extraHTTPHeaders, ignoreHTTPSErrors}
+    const context = await playwright[browserName].launchPersistentContext(profile, options)
+    await use(context)
+    await context.close()
+    rmSync(profile, {recursive: true, force: true})
+  }
+})

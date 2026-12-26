@@ -23,6 +23,7 @@ jobs:
       www: ${{ steps.changes.outputs.www }}
       blog: ${{ steps.changes.outputs.blog }}
       books: ${{ steps.changes.outputs.books }}
+      changed-books: ${{ steps.changes.outputs.changed-books }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,6 +100,7 @@ jobs:
           if touched '^books/|^games/tsconfig\.base\.json$|^infra/nginx/conf\.d/|^infra/docker-compose\.yml$' || workflow_touched 'check-books'; then
             books=true
           fi
+          changed_books=$(sed -n 's|^books/src/andrew/\([a-z0-9-]*\)/.*|\1|p' <<< "$code" | sort -u | xargs)
 
           {
             echo "games-workflows=$games_workflows"
@@ -110,6 +112,7 @@ jobs:
             echo "www=$www"
             echo "blog=$blog"
             echo "books=$books"
+            echo "changed-books=$changed_books"
           } | tee -a "$GITHUB_OUTPUT"
 
   games-changes:
@@ -162,6 +165,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.books == 'true'
     uses: ./.github/workflows/check-books.yml
+    with:
+      changed-books: ${{ needs.changes.outputs.changed-books }}
 
   docs:
     uses: ./.github/workflows/check-docs.yml
