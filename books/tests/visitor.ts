@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import {test as base, expect, type Page} from '@playwright/test'
 
@@ -109,6 +110,7 @@ export const words = {
   next: 'Дальше',
   pause: 'Пауза',
   listen: 'Слушать',
+  placeInTale: 'Место в сказке',
   goOn: 'Продолжить',
   again: 'Ещё раз',
   theEnd: 'Конец',
@@ -137,8 +139,12 @@ export const tale = {
   credits: 'Drawn and written for the tests of the books.'
 } as const
 
+const cardOfFilm = JSON.parse(readFileSync('src/andrew/new-sun/book.json', 'utf8')) as {film: {file: string}}
+export const fileOfFilm = `/films/${cardOfFilm.film.file}`
+
 export const button = (page: Page, name: keyof typeof words) => page.getByRole('button', {name: words[name], exact: true})
 export const book = (page: Page) => page.getByRole('link', {name: 'The lost button'})
+export const film = (page: Page) => page.getByRole('link', {name: 'Мышонок и новое солнце'})
 export const onPage = (page: Page, number: number, pages: number = tale.pages) =>
   expect(page.getByText(`${number} из ${pages}`, {exact: true})).toBeVisible()
 export const theEnd = (page: Page) => page.getByRole('heading', {name: words.theEnd})
