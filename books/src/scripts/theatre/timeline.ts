@@ -40,7 +40,7 @@ export const planSpread = (paragraphs: string[], voice: SpreadVoice, wide: boole
 }
 
 export const planTale = (tale: Pick<Tale, 'pages' | 'voice' | 'scenes'>): SpreadPlan[] =>
-  tale.pages.map((page, index) => planSpread(page, tale.voice[index]!, !!tale.scenes[index]!.wide))
+  tale.pages.map((page, index) => planSpread(page, tale.voice[index]!, !!tale.scenes[index]?.wide))
 
 const letterOf = (text: string, cue: string): number => {
   const letter = text.indexOf(cue)

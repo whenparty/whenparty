@@ -12,20 +12,22 @@ import {type Built, filesOfTales} from './build/tales.ts'
 const pages = path.resolve('.pages')
 const dist = path.resolve('dist')
 const books = readBooks('src/andrew')
+const stagesOfBooks = new Set(['theatre', 'accordion'])
 
-const theatreEarly = (): Plugin => ({
-  name: 'theatre-early',
+const stagesEarly = (): Plugin => ({
+  name: 'stages-early',
   transformIndexHtml: {
     order: 'post',
     handler: (_, {bundle = {}, chunk}) => {
       const chunks = Object.values(bundle).filter(file => file.type === 'chunk')
-      const theatre = chunks.find(({name}) => name === 'theatre')!
-      const needsTheatre = chunks.some(
-        ({fileName, dynamicImports}) => chunk?.imports.includes(fileName) && dynamicImports.includes(theatre.fileName)
+      const stages = chunks.filter(
+        ({name, fileName}) =>
+          stagesOfBooks.has(name) &&
+          chunks.some(opener => chunk?.imports.includes(opener.fileName) && opener.dynamicImports.includes(fileName))
       )
       const loaded = new Set([chunk?.fileName, ...(chunk?.imports ?? [])])
-      const early = needsTheatre ? [theatre.fileName, ...theatre.imports].filter(file => !loaded.has(file)) : []
-      return early.map(file => ({tag: 'link', attrs: {rel: 'modulepreload', crossorigin: true, href: `/${file}`}, injectTo: 'head'}))
+      const early = new Set(stages.flatMap(({fileName, imports}) => [fileName, ...imports]).filter(file => !loaded.has(file)))
+      return [...early].map(file => ({tag: 'link', attrs: {rel: 'modulepreload', crossorigin: true, href: `/${file}`}, injectTo: 'head'}))
     }
   }
 })
@@ -92,5 +94,5 @@ export default defineConfig({
     license: {fileName: 'licenses/libraries.txt'},
     rollupOptions: {input: globSync('**/*.html', {cwd: pages}).map(page => path.join(pages, page))}
   },
-  plugins: [theatreEarly(), talesOnPages(), offlineShelf(), compressed(), diskCheck()]
+  plugins: [stagesEarly(), talesOnPages(), offlineShelf(), compressed(), diskCheck()]
 })

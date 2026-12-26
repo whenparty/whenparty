@@ -22,7 +22,7 @@ A tale is a folder in `src/andrew/`. The folder’s name, of lowercase letters, 
 - When the VPS has no such folder yet, make it before the upload, because the container does not start without it: run `sftp blog-audio`, then `mkdir books`.
 
 - `scripts/share.ts` takes the share picture from the built page of the tale, in Google Chrome on this machine. From `books/`: `pnpm build && node scripts/share.ts mouse-and-bird`.
-- `src/tests/published.test.ts` records where every figure and the camera of a tale stand, every 5 seconds, so that a change of the theatre for one tale does not move another unnoticed. For a new tale, and for a tale that changes on purpose, `node --test --test-update-snapshots src/tests/published.test.ts` writes the record again. Look at its diff: only the tale that was to change may be in it.
+- `src/tests/published.test.ts` records where every figure and the camera of a tale stand, every 5 seconds, and of an [accordion](#an-accordion) when the camera leaves for each page and what the voice says there, so that a change of the shared code for one tale does not move another unnoticed. For a new tale, and for a tale that changes on purpose, `node --test --test-update-snapshots src/tests/published.test.ts` writes the record again. Look at its diff: only the tale that was to change may be in it.
 - From `books/`, `CHANGED_BOOKS=mouse-and-bird sh tests/browser.sh changed-book` opens the tale in the browsers of the tests, as [The test book](tests.md#the-test-book) says. When `src/tests/test-book.test.ts` fails for a new tale, change the test book and not the tale: add the kind of drawing that it lacks, or make its first sentence, which the test of a phone measures, at least a fifth longer than the longest one of the tale.
 - The page of a tale is found only on its shelf, as [one-way-to-a-tale.md](decisions/one-way-to-a-tale.md) decides. Propose a second way to a tale to the user and show it before building it.
 - Before publishing, go through the checks [by hand](tests.md#by-hand), and look at the shelf with the new cover beside the others. No test sees whether a tale is beautiful, whether a picture shows something that the voice leaves out, or whether the pages turn in the right place.
@@ -40,3 +40,10 @@ A tale that comes as a cartoon is a [movie](decisions/movies.md): one video with
 - Name it after the tale and the first 8 hex digits of its SHA-256, such as `new-sun.23d6a0e2.mp4`. `movie` in `book.json` holds the name, the size and the second at which the movie ends.
 - Upload it before the tale reaches `main` into the folder `movies/` beside the recordings, with the mode 755 for the folder and 644 for the file, which nginx [needs](/blog/docs/audio.md#uploading).
 - When the licence of a model that made the pictures closes other countries than those of [movie-countries.md](movie-countries.md), change that list first: it holds for every movie.
+
+## An accordion
+
+A tale of whole drawings is an [accordion](decisions/accordion.md): its pages stand on a table as one folded strip, and the camera goes from page to page with the voice. Its folder has no `scenes.json`, and `text.json` and `voice.json` have one page with the whole tale, because a sentence can run over a turn.
+
+- `accordion` in `book.json` holds, for each page, the second of the recording at which the voice comes to it, 0 for the first page. A page lasts at least 2.8 s, as long as the camera flies to it; the camera leaves 1.7 s before the voice comes. «Дальше» and «Назад» start the voice 0.1 s before the second, so choose one between two words.
+- `pictures/01.webp` and so on are the pages in their order, 1440×960 px each, with the caption drawn in the picture. The other pictures of the folder are those of the cover.

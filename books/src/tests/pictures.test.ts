@@ -18,7 +18,10 @@ let cutOff = false
 let refusal: number | undefined
 let send: (part: Uint8Array) => Promise<void>
 
-const FakeImageBitmap = async (picture: Blob): Promise<{width: number; height: number}> => sizes[await picture.text()]!
+const FakeImageBitmap = async (picture: Blob, {resizeWidth}: ImageBitmapOptions = {}): Promise<{width: number; height: number}> => {
+  const {width, height} = sizes[await picture.text()]!
+  return resizeWidth ? {width: resizeWidth, height: (height * resizeWidth) / width} : {width, height}
+}
 const FakeFetch = async (_: string, {signal}: {signal: AbortSignal}): Promise<Response> => {
   signal.throwIfAborted()
   requests++
@@ -119,4 +122,14 @@ test('a figure has no picture: a picture that is still unpacked when the theatre
   })
   await reach.here(pictures)
   assert.equal(arrived.length, 1)
+})
+
+test('an iPhone runs out of memory: a picture is unpacked in the width asked for it, and the others in their own', async () => {
+  const pictures = new Pictures(
+    '/pictures.bin',
+    () => {},
+    name => (name === 'truck' ? 2 : undefined)
+  )
+  await reach.here(pictures)
+  assert.deepEqual([pictures.get('fir')!.texture.image, pictures.get('truck')!.texture.image], [sizes.tall, {width: 2, height: 1}])
 })
