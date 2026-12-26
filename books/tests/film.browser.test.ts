@@ -2,7 +2,7 @@ import type {Page, Route} from '@playwright/test'
 import {installed, openBook, save, test as appTest} from './app.ts'
 import {book, type Box, expect, expectAccessible, holdTheatre, overlap, sounds, tabTo, test} from './visitor.ts'
 
-const film = (page: Page) => page.getByRole('link', {name: 'Новое солнце'})
+const film = (page: Page) => page.getByRole('link', {name: 'Мышонок и новое солнце'})
 const slider = (page: Page) => page.getByRole('slider', {name: 'Место в сказке'})
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true})
 const picture = (page: Page) => page.locator('#stage video')

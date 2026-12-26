@@ -165,6 +165,7 @@
   height: 19cqw;
   font: 400 8.4cqw/1 var(--tale);
   text-align: center;
+  text-wrap: balance;
 }
 
 .book.lit {

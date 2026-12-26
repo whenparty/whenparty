@@ -107,4 +107,4 @@ export const readBooks = (shelf: string): Book[] =>
   readdirSync(shelf, {withFileTypes: true})
     .filter(entry => entry.isDirectory())
     .map(entry => readBook(path.join(shelf, entry.name)))
-    .sort((first, second) => second.published.localeCompare(first.published))
+    .sort((first, second) => first.published.localeCompare(second.published))

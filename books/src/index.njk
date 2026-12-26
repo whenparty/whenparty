@@ -10,7 +10,7 @@ description: Fairy tales with pictures and a voice. Choose a book, and it opens,
 ---
 {% import "shelf-parts.njk" as parts %}
 {% include "header.njk" %}
-{% set newest = shelf.books[0] %}
+{% set newest = shelf.books | last %}
 <main class="page-width">
   <section class="intro">
     <p class="eyebrow"><span class="eyebrow-stroke" aria-hidden="true"></span> TALES FOR AFTER THE PARTY</p>

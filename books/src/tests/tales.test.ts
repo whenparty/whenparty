@@ -36,15 +36,15 @@ test('a tale comes out broken: every tale on the shelf passes the checks of the 
   )
 })
 
-test('a tale comes out broken: the shelf starts with the newest tale', context => {
+test('a tale comes out broken: the tales stand on the shelf in the order in which they came out', context => {
   const mouseFolder = copyOfTale(context)
-  const newer = path.join(path.dirname(mouseFolder), 'mouse-and-sun')
+  const newer = path.join(path.dirname(mouseFolder), 'cat')
   cpSync(mouse, newer, {recursive: true})
   change(newer, 'book.json', '2026-12-23', '2026-12-24')
-  change(newer, 'book.json', 'mouse-and-bird.074efdad', 'mouse-and-sun.074efdad')
+  change(newer, 'book.json', 'mouse-and-bird.074efdad', 'cat.074efdad')
   assert.deepEqual(
     readBooks(path.dirname(newer)).map(({slug}) => slug),
-    ['mouse-and-sun', 'mouse-and-bird']
+    ['mouse-and-bird', 'cat']
   )
 })
 

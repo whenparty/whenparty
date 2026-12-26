@@ -7,7 +7,7 @@ if (!slug) throw new Error('usage: node scripts/share.ts <book>')
 
 const mostBytes = 200_000
 const onlyTheShelf = `
-  .site-header, .to-shelf, #page h1, .listen {display: none}
+  .site-header, .to-shelf, #page h1, .mouse, .listen {display: none}
   #page {--book: 330px; min-height: 0; padding: 0}
   .board {margin: 34px auto 0; padding: 0}
 `
