@@ -2,13 +2,19 @@ import {book, button, expect, expectAccessible, goNearEnd, isShut, movements, on
 
 const player = ['#back', '#sound', '#words', '#previous', '#next', '#pause']
 const partOfTale = /\/(pictures|tale)-|\/voice\//
+const onlyInApp = /worker|offline|save|^\/app\//
 
 test('a reader with a mouse opens a book from the shelf, listens, stops it from outside the page and goes back and forward', async ({
   page,
   browserName
 }) => {
   const asked = new Set<string>()
-  page.on('request', request => partOfTale.test(request.url()) && asked.add(request.url()))
+  const askedForApp: string[] = []
+  page.on('request', request => {
+    const {pathname} = new URL(request.url())
+    if (partOfTale.test(pathname)) asked.add(pathname)
+    if (onlyInApp.test(pathname)) askedForApp.push(pathname)
+  })
   const voicePaused = () => page.evaluate(() => window.voice!.paused)
 
   await test.step('a press on the book loads its scenes, pictures and voice, and the voice is first heard on the first page', async () => {
@@ -120,11 +126,12 @@ test('a reader with a mouse opens a book from the shelf, listens, stops it from 
       'document-title': ['html'],
       bypass: ['html']
     })
-    const isPreload = (url: string): boolean => browserName === 'webkit' && url.includes('/voice/')
+    const isPreload = (path: string): boolean => browserName === 'webkit' && path.startsWith('/voice/')
     expect(
-      [...asked].filter(url => !isPreload(url)),
+      [...asked].filter(path => !isPreload(path)),
       'parts of the tale before a press'
     ).toEqual([])
+    expect(askedForApp, 'files that only the app needs').toEqual([])
     await page.goBack()
     await expect(page.getByRole('heading', {name: 'Andrew’s Books'})).toBeVisible()
   })

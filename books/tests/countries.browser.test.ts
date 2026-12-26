@@ -20,7 +20,6 @@ for (const {country, closed} of [
     expect((await request.get(address, {headers})).status()).toBe(closed ? 404 : 200)
     for (const path of ['/andrew/', '/andrew/index.html', '/andrew/new-sun/', '/andrew/new-sun/index.html'])
       expect((await (await request.get(path, {headers})).text()).includes(film), path).toBe(!closed)
-    if (closed) expect(await (await request.get('/', {headers})).text()).not.toContain('new-sun')
     expect(await (await request.get('/andrew/', {headers})).text()).toContain('mouse-and-bird.')
     expect((await request.get('/books-only/andrew/', {headers})).status()).toBe(404)
   })

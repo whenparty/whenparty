@@ -21,7 +21,8 @@ const kindsOfDrawing = ({scenes}: Tale): Set<string> =>
     ])
   )
 
-const longestSentence = (tale: Tale): number => Math.max(...planTale(tale).flatMap(({sentences}) => sentences.map(({text}) => text.length)))
+const russianLettersAreWiderBy = 1.2
+const lengthsOfSentences = (tale: Tale): number[] => planTale(tale).flatMap(({sentences}) => sentences.map(({text}) => text.length))
 
 for (const {slug, tale} of published) {
   test(`the book is drawn with errors that no test in a browser sees: the test book has every kind of drawing of ${slug}`, () => {
@@ -32,7 +33,8 @@ for (const {slug, tale} of published) {
     )
   })
 
-  test(`the text covers the open book, and no test in a browser sees it: no sentence of ${slug} is longer than those of the test book`, () => {
-    assert.ok(longestSentence(tale) <= longestSentence(testBook))
+  test(`the text covers the open book, and no test in a browser sees it: no sentence of ${slug} takes more room than the first one of the test book`, () => {
+    const [first] = lengthsOfSentences(testBook)
+    assert.ok(Math.max(...lengthsOfSentences(tale)) * russianLettersAreWiderBy <= first!)
   })
 }

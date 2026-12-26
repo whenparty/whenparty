@@ -38,15 +38,18 @@ for (const slug of changedBooks) {
     })
 
     if (!film)
-      await test.step('every page is drawn, and the end names who made the tale', async () => {
+      await test.step('every page is drawn', async () => {
         for (let number = 1; number <= pages; number++) {
           await onPage(page, number, pages)
           await page.keyboard.press('ArrowRight')
         }
-        await expect(theEnd(page)).toBeVisible()
-        await expect(page.getByText(credits)).toBeVisible()
       })
-    else await goNearEnd(page)
+
+    await test.step('its end names who made the tale', async () => {
+      if (film) await goNearEnd(page)
+      await expect(theEnd(page)).toBeVisible()
+      await expect(page.getByText(credits)).toBeVisible()
+    })
 
     await test.step('it goes back to the shelf', async () => {
       await page.goBack()
