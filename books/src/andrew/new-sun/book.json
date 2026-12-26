@@ -1,0 +1,43 @@
+{
+  "published": "2026-12-25",
+  "title": "Новое солнце",
+  "fullTitle": "Мышонок Андрюша и новое солнце",
+  "description": "Рисованный мультик с голосом. Мышонок Андрюша красит норку дыней, роняет солнце и делает новое.",
+  "cover": {
+    "paper": "#1c6f8c",
+    "disc": "#ffb12e",
+    "peek": "sun",
+    "pictures": [
+      {
+        "name": "mouse_glad",
+        "left": 25,
+        "top": 34,
+        "width": 50
+      },
+      {
+        "name": "melon",
+        "left": 6.5,
+        "top": 35,
+        "width": 20
+      },
+      {
+        "name": "daisy",
+        "left": 73,
+        "top": 33,
+        "width": 18
+      }
+    ]
+  },
+  "voice": {
+    "file": "new-sun.a4e55376.mp3",
+    "bytes": 8482526,
+    "seconds": 707
+  },
+  "film": {
+    "file": "new-sun.93fcb30a.mp4",
+    "bytes": 108810937,
+    "seconds": 706.6
+  },
+  "author": "Сказку придумал Андрей",
+  "credits": "Мультик собрал Claude Opus 5.6. Пересказ, голос и музыка сделаны в NotebookLM. Картинки нарисовала модель gpt-image-2 через Codex, их оживила модель MiniMax H3."
+}

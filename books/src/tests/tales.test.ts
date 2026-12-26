@@ -27,8 +27,24 @@ const change = (folder: string, file: string, from: string, to: string): void =>
 
 test('a tale comes out broken: every tale on the shelf passes the checks of the build', () => {
   assert.deepEqual(
-    readBooks(shelf).map(({slug}) => slug),
-    readdirSync(shelf, {withFileTypes: true}).flatMap(entry => (entry.isDirectory() ? [entry.name] : []))
+    readBooks(shelf)
+      .map(({slug}) => slug)
+      .sort(),
+    readdirSync(shelf, {withFileTypes: true})
+      .flatMap(entry => (entry.isDirectory() ? [entry.name] : []))
+      .sort()
+  )
+})
+
+test('a tale comes out broken: the shelf starts with the newest tale', context => {
+  const mouseFolder = copyOfTale(context)
+  const newer = path.join(path.dirname(mouseFolder), 'mouse-and-sun')
+  cpSync(mouse, newer, {recursive: true})
+  change(newer, 'book.json', '2026-12-23', '2026-12-24')
+  change(newer, 'book.json', 'mouse-and-bird.074efdad', 'mouse-and-sun.074efdad')
+  assert.deepEqual(
+    readBooks(path.dirname(newer)).map(({slug}) => slug),
+    ['mouse-and-sun', 'mouse-and-bird']
   )
 })
 
@@ -166,4 +182,59 @@ test('the disk of the server fills up: a tale counts with its share picture, its
   assert.equal(grow('text.json'), 200)
   assert.equal(grow('pictures/truck.webp'), 300)
   assert.equal(grow('pictures/star.webp'), 700)
+})
+
+const film = {file: 'mouse-and-bird.12345678.mp4', bytes: 60_000_000, seconds: 636.5}
+
+const copyOfFilm = (context: TestContext, changes: object = {}): string => {
+  const folder = copyOfTale(context)
+  const card = JSON.parse(readFileSync(path.join(folder, 'book.json'), 'utf8')) as object
+  writeFileSync(path.join(folder, 'book.json'), JSON.stringify({...card, film: {...film, ...changes}}))
+  rmSync(path.join(folder, 'scenes.json'))
+  return folder
+}
+
+test('a tale comes out broken: a film needs no scenes', context => {
+  assert.deepEqual(readBook(copyOfFilm(context)).tale.scenes, [])
+})
+
+for (const changes of [
+  {file: 'cat.12345678.mp4'},
+  {file: 'mouse-and-bird.mp4'},
+  {file: 'mouse-and-bird.12345678.mp3'},
+  {bytes: 0},
+  {seconds: 0},
+  {seconds: 637.1}
+])
+  test(`a tale comes out broken: a film with ${JSON.stringify(changes)}`, context => {
+    assert.throws(() => readBook(copyOfFilm(context, changes)), /mouse-and-bird needs film\.file/)
+  })
+
+test('a tale comes out broken: a film that ends with its recording passes', context => {
+  assert.equal(readBook(copyOfFilm(context, {seconds: 637})).film!.seconds, 637)
+})
+
+test('a tale comes out broken: a film has more pages than spreads of voice', context => {
+  const folder = copyOfFilm(context)
+  change(folder, 'text.json', '[', '[["Ещё страница."],')
+  assert.throws(() => readBook(folder), /12 pages and 11 spreads/)
+})
+
+test('the disk of the server fills up: a film counts with its video and not with a pack of pictures', context => {
+  const {pages, voice, film: video} = sizeOf(readBook(copyOfFilm(context)))
+  assert.deepEqual([voice, video], [7639607, 60_000_000])
+  assert.ok(pages < sizeOf(readBook(mouse)).pages)
+})
+
+test('the disk of the server fills up: 20 films have a room of their own and leave that of the tales as it is', () => {
+  const tale = {pages: megabyte, voice: 9.8 * megabyte}
+  const sun = {pages: megabyte, voice: 8 * megabyte, film: 115 * megabyte}
+  assert.match(checkDisk(7 * megabyte, [tale, sun]), /50 tales .* 600 MB .* of 600 MB\. With 20 films .* 2500 MB .* of 2500 MB/)
+  assert.throws(() => checkDisk(7 * megabyte, [tale, {...sun, film: sun.film + 1}]), /20 films .* 2501 MB/)
+})
+
+test('the disk of the server fills up: more than 20 films count as they are', () => {
+  const films = Array.from({length: 25}, () => ({pages: megabyte, voice: 8 * megabyte, film: 90 * megabyte}))
+  const tale = {pages: megabyte, voice: megabyte}
+  assert.match(checkDisk(26 * megabyte, [tale, ...films]), /25 films .* 2500 MB/)
 })

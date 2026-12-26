@@ -12,13 +12,18 @@ const types: {readonly [extension: string]: string} = {
   '.woff2': 'font/woff2'
 }
 export const scenesOfTale = /^assets\/tale-/
+const booksOnly = 'books-only/'
+const pageOfClosedFilm = /^books-only\/andrew\/.+\/index\.html$/
 
-export const offlineFiles = (dist: string): Packed[] =>
-  globSync('**/*.*', {cwd: dist})
-    .filter(file => types[path.extname(file)] && !scenesOfTale.test(file))
-    .sort()
+export const offlineFiles = (dist: string): Packed[] => {
+  const files = globSync('**/*.*', {cwd: dist})
+  return files
+    .filter(file => types[path.extname(file)] && !scenesOfTale.test(file) && !pageOfClosedFilm.test(file))
+    .filter(file => !files.includes(booksOnly + file) || pageOfClosedFilm.test(booksOnly + file))
     .map(file => ({
-      name: `/${file.replace(/(^|\/)index\.html$/, '$1')}`,
+      name: `/${file.replace(booksOnly, '').replace(/(^|\/)index\.html$/, '$1')}`,
       type: types[path.extname(file)],
       content: readFileSync(path.join(dist, file))
     }))
+    .sort((one, other) => (one.name < other.name ? -1 : 1))
+}

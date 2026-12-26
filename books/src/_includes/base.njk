@@ -6,10 +6,10 @@
   <meta name="theme-color" content="{% if look %}#1b1d20{% else %}#f7f7f4{% endif %}">
   <title>{{ title }} · When Party books</title>
   <meta name="description" content="{{ description }}">
-  <link rel="canonical" href="{{ siteUrl }}{{ page.url }}">
+  <link rel="canonical" href="{{ siteUrl }}{{ page.url | publicUrl }}">
   <meta property="og:site_name" content="When Party books">
   <meta property="og:type" content="{% if book %}book{% else %}website{% endif %}">
-  <meta property="og:url" content="{{ siteUrl }}{{ page.url }}">
+  <meta property="og:url" content="{{ siteUrl }}{{ page.url | publicUrl }}">
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
   {%- if book %}
@@ -25,7 +25,7 @@
   <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
   <link rel="manifest" href="/app/manifest.json">
   <link rel="stylesheet" href="/styles/site.css">
-  {%- if look %}
+  {%- if look and scripts != 'none' %}
   <script type="module" src="/scripts/shelf.ts"></script>
   {%- endif %}
 </head>

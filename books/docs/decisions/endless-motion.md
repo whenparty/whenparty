@@ -2,9 +2,9 @@
 
 ## Context
 
-On the shelf and on the page of a tale, some things move by themselves for as long as the page is open: the clouds drift, the cover of a book opens a little every 7 seconds, the sleeping mouse breathes, and snow falls from the book. A press on a book makes it fly from the shelf and open into a paper theatre, where the figures, the camera and the light move with the voice until the tale ends.
+On the shelf and on the page of a tale, some things move by themselves for as long as the page is open: the clouds drift, snow falls from the book, and on the page of a tale the sleeping mouse breathes. A press on a book makes it fly from the shelf and open into a paper theatre or a [film](film.md), where the figures, the camera and the light move with the voice until the tale ends.
 
-WCAG 2.2 success criterion 2.2.2, Pause, Stop, Hide, at level A, asks that motion which starts by itself, lasts more than 5 seconds and is shown beside other content can be paused, stopped or hidden, or ends within 5 seconds. In the open book, the button that pauses the tale stops the voice, the pictures and the clouds, so the open book meets it. A reader who asks the device for reduced motion sees no motion on the shelf, and the book then opens, turns its pages and ends at once, with its figures standing in their places; that setting serves another criterion, 2.3.3, Animation from Interactions.
+WCAG 2.2 success criterion 2.2.2, Pause, Stop, Hide, at level A, asks that motion which starts by itself, lasts more than 5 seconds and is shown beside other content can be paused, stopped or hidden, or ends within 5 seconds. In the open book, the button that pauses the tale stops the voice, the pictures and the clouds, so the open book meets it. A reader who asks the device for reduced motion sees no motion on the shelf, and a paper tale then opens, turns its pages and ends at once, with its figures standing in their places, while a film opens at once and [plays](../site.md#a-film); that setting serves another criterion, 2.3.3, Animation from Interactions.
 
 The main site made the same choice for its balloons, as its [endless-bob.md](/www/docs/decisions/endless-bob.md) records.
 
@@ -19,7 +19,7 @@ The main site made the same choice for its balloons, as its [endless-bob.md](/ww
 
 ## Decision
 
-Move without end, with no control on the shelf. The section is a book of moving pictures: what a reader comes for moves from the press to the last page, so a control over the motion at rest changes little for a reader whom motion troubles, and a control over all motion leaves no tale. Such a reader asks the device for reduced motion, which stops the shelf and stills the book, and in the open book the pause stops everything. That outweighs meeting 2.2.2 on the shelf with a button that stops the least of the motion or with a shelf that stands still.
+Move without end, with no control on the shelf. The section is a book of moving pictures: what a reader comes for moves from the press to the last page, so a control over the motion at rest changes little for a reader whom motion troubles, and a control over all motion leaves no tale. Such a reader asks the device for reduced motion, which stops the shelf and stills a paper tale, and in the open book the pause stops everything. That outweighs meeting 2.2.2 on the shelf with a button that stops the least of the motion or with a shelf that stands still.
 
 ## Consequences
 

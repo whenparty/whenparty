@@ -42,6 +42,10 @@ class FakeRoom implements Room<Book> {
     this.#visited.push(pathname)
   }
 
+  enterInstead({pathname}: Book): void {
+    this.pathname = pathname
+  }
+
   goBack(): void {
     setImmediate(() => {
       this.#visited.pop()
@@ -281,4 +285,23 @@ test('a press is lost: after a theatre that failed, the next press asks for it a
   assert.equal(room.text, true)
   void room.reading.press(book)
   assert.equal(room.onHand, book)
+})
+
+test('the address and the book part: Escape leads to the shelf after the reader pressed one book, took it back, pressed another and then the first again', async () => {
+  const room = new FakeRoom(true)
+  await reach.takenBackForAnother(room)
+  void room.reading.press(book)
+  room.reading.leave()
+  await room.settle()
+  assert.deepEqual({address: room.pathname, standing: room.standing}, {address: '/andrew/', standing: undefined})
+})
+
+test('the address and the book part: a book pressed after Back, while the first one gets ready, leaves one step back to the shelf', async () => {
+  const room = new FakeRoom(true)
+  const {visits} = room
+  await reach.pressed(room)
+  room.goBack()
+  await answered()
+  void room.reading.press(another)
+  assert.deepEqual([room.pathname, room.visits], [another.pathname, visits + 1])
 })

@@ -80,6 +80,10 @@ export class Show {
     return this.spread?.voice === 'silent'
   }
 
+  get isSounding(): boolean {
+    return this.spread?.voice === 'sounding'
+  }
+
   async open(calm: boolean, waited = 0): Promise<void> {
     if (this.state !== 'shut') return
     this.calm = calm

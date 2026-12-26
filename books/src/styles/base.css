@@ -16,6 +16,8 @@
 
 :root {
   color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   --paper: light-dark(#f7f7f4, #1b1d20);
   --card: light-dark(#fbfbf9, #23262a);
   --ink: light-dark(#23262a, #ecede9);
