@@ -2,7 +2,7 @@
 
 This repository holds everything that runs on the WhenParty VPS. Its top-level folders, apart from `docs/`, [`.github/`](/.github/AGENTS.md) (CI workflows) and [`.claude/`](/.claude/AGENTS.md) (Claude Code settings, hooks, skills and subagents), are [projects](/docs/glossary.md#project):
 
-- [`infra/`](/infra/AGENTS.md): the nginx proxy that terminates TLS for every site, and the report of the VPS's state.
+- [`infra/`](/infra/AGENTS.md): the nginx proxy that terminates TLS for every site, the report of the VPS's state, and the balance that keeps the VPS's traffic within its plan.
 - [`www/`](/www/AGENTS.md): the When Party site at `www.when.party`.
 - [`blog/`](/blog/AGENTS.md): the When Party blog at `blog.when.party`.
 - [`books/`](/books/AGENTS.md): the voiced fairy tales of When Party at `books.when.party`.

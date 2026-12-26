@@ -67,7 +67,7 @@ jobs:
           fi
 
           nginx=false
-          if touched '^infra/' || workflow_touched 'check-nginx|infra'; then
+          if touched '^infra/|^games/platform/turn/traffic-limit\.conf$' || workflow_touched 'check-nginx|infra'; then
             nginx=true
           fi
 

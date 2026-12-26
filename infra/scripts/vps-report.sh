@@ -228,6 +228,14 @@ print_users() {
     done
 }
 
+print_traffic() {
+  if has docker && level=$(run docker exec traffic-limit sh /etc/traffic-limit/traffic-limit.sh level); then
+    printf 'traffic %s\n' "$level"
+  else
+    echo 'traffic unavailable'
+  fi
+}
+
 print_system
 print_packages
 print_auto_updates
@@ -240,4 +248,5 @@ print_docker_user ipv6 ip6tables
 print_ssh
 print_fail2ban
 print_users
+print_traffic
 exit 0

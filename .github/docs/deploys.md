@@ -4,7 +4,7 @@ Each deploy workflow runs on a push to `main` that changes a file in its folder 
 
 | Workflow         | Folder                 | Also starts on a change to   | Deploys                                                                                        | Manual run |
 | ---------------- | ---------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- | ---------- |
-| `infra.yml`      | `infra/`               | itself                       | the nginx proxy, as [infra.yml](#infrayml) says                                                | no         |
+| `infra.yml`      | `infra/`               | itself                       | the balance of traffic and the nginx proxy, as [infra.yml](#infrayml) says                     | no         |
 | `www.yml`        | `www/`                 | itself, `site.yml`           | `www/` through `site.yml`                                                                      | no         |
 | `blog.yml`       | `blog/`                | itself, `site.yml`           | `blog/` through `site.yml`                                                                     | no         |
 | `books.yml`      | `books/`               | itself, `site.yml`           | `books/` through `site.yml`                                                                    | no         |
@@ -19,7 +19,7 @@ So merging a change to `site.yml` redeploys all four sites, and a change to `inf
 
 ## infra.yml
 
-`infra.yml` deploys only after `check-nginx.yml` passes. It copies `docker-compose.yml`, `nginx/conf.d/` and `scripts/` to `/opt/services/whenparty/infra/`, runs `docker compose up -d`, checks the configs with `nginx -t` in the running container and reloads nginx. It also keeps the hourly job that refreshes the Cloudflare address list in place, as [cloudflare-ip-list.md](/infra/docs/cloudflare-ip-list.md) says.
+`infra.yml` deploys only after `check-nginx.yml` passes. It deploys `infra/traffic/` through [deploy-project.yml](#deploy-projectyml), and at the same time the proxy: it copies `docker-compose.yml`, `nginx/conf.d/` and `scripts/` to `/opt/services/whenparty/infra/`, runs `docker compose up -d`, checks the configs with `nginx -t` in the running container and reloads nginx. It also keeps the hourly job that refreshes the Cloudflare address list in place, as [cloudflare-ip-list.md](/infra/docs/cloudflare-ip-list.md) says.
 
 What the deploy leaves behind:
 
@@ -33,9 +33,9 @@ What the deploy leaves behind:
 
 ## deploy-project.yml
 
-`deploy-project.yml` deploys one deployment of `games/` or `temp-sites/projects/`. Its callers name the image after the last part of the folder's path.
+`deploy-project.yml` deploys one deployment of `games/` or `temp-sites/projects/`, whose image its callers name after the last part of the folder's path, or `infra/traffic/`, whose image is `traffic-limit`.
 
-- When its caller gives an image by digest, as `games.yml` does, it deploys that image and builds none. Otherwise, when the folder has a `Dockerfile`, it builds the image and pushes it with the tags `latest` and `sha-<commit>`, as for a temporary site. Each image has its own build cache scope, so images built side by side do not evict each other's cache.
+- When its caller gives an image by digest, as `games.yml` does, it deploys that image and builds none. Otherwise, when the folder has a `Dockerfile`, it builds the image and pushes it with the tags `latest` and `sha-<commit>`, as for a temporary site and `infra/traffic/`. Each image has its own build cache scope, so images built side by side do not evict each other's cache.
 - It copies the folder to the same path under `/opt/services/whenparty/` and runs `docker compose up -d --remove-orphans --wait` there, with `IMAGE` set to the given digest or to the `sha-<commit>` image it built. The copy never deletes files, so a file removed from a folder that still exists stays on the VPS.
 - When a container does not run, or does not pass its health check, within 2 minutes, it prints `docker compose ps --all` without the containers' logs, which can hold the addresses of visitors and would show in the public run, and fails. A container without a health check only has to run. The new containers stay in place, also one that does not run: nothing rolls back, as [deploy-checks.md](/docs/decisions/deploy-checks.md) decides.
 - After the containers of a given digest pass, it moves the tag `latest` to that digest, so `latest` is the image that the last successful deploy started.

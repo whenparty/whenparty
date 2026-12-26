@@ -14,7 +14,7 @@ A part of a project, or of another module, that the documentation of the project
 
 ## Deployment
 
-A folder that a [deploy workflow](/.github/docs/deploys.md) deploys on its own with its Compose file, `compose.yml` or `docker-compose.yml`, such as `www/` or `games/platform/signaling/`. A project can hold several deployments: in `games/`, each title, the index page, the signaling server in `platform/signaling/` and the TURN server in `platform/turn/` are deployments. File and variable names in code, such as `deploy-project.yml`, call a deployment a project. In [`temp-sites/`](/temp-sites/AGENTS.md), each subproject is one deployment, and `traefik/` is one more.
+A folder that a [deploy workflow](/.github/docs/deploys.md) deploys on its own with its Compose file, `compose.yml` or `docker-compose.yml`, such as `www/` or `games/platform/signaling/`. A project can hold several deployments: `infra/` holds the proxy and the balance of traffic in `traffic/`, and in `games/`, each title, the index page, the signaling server in `platform/signaling/` and the TURN server in `platform/turn/` are deployments. File and variable names in code, such as `deploy-project.yml`, call a deployment a project. In [`temp-sites/`](/temp-sites/AGENTS.md), each subproject is one deployment, and `traefik/` is one more.
 
 ## Integration test
 

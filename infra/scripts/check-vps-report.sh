@@ -107,6 +107,7 @@ awk -v expected="$expected" -v allowed="$allowed_users" '
   }
   $1 == "fail2ban" { fail2ban = $2 }
   $1 == "fail2ban_jail" && $2 == "sshd" { sshd_jail = 1 }
+  $1 == "traffic" { ok["traffic"] = $2 == "ok" }
   $1 == "user" { if (!($2 in permitted) || value("password") != "no") ok["users"] = 0 }
   END {
     for (port in ports) if (!(port in open_port)) ok["open-ports"] = 0
@@ -120,7 +121,7 @@ awk -v expected="$expected" -v allowed="$allowed_users" '
     ok["ssh"] = !ssh_broken && ssh["permitrootlogin"] ~ /^(no|prohibit-password|without-password)$/ && ssh["passwordauthentication"] == "no" &&
       ssh["kbdinteractiveauthentication"] == "no"
     ok["fail2ban"] = fail2ban == "running" && sshd_jail
-    count = split("security-updates package-lists auto-updates no-reboot memory load disk logs old-images services restarts only-ours open-ports cloudflare ufw users ssh fail2ban", goals, " ")
+    count = split("security-updates package-lists auto-updates no-reboot memory load disk logs old-images services restarts only-ours open-ports cloudflare ufw users ssh fail2ban traffic", goals, " ")
     for (i = 1; i <= count; i++) {
       print (ok[goals[i]] ? "ok" : "failed"), goals[i]
       if (!ok[goals[i]]) failed = 1

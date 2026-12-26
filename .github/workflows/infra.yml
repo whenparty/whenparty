@@ -12,6 +12,17 @@ jobs:
   validate:
     uses: ./.github/workflows/check-nginx.yml
 
+  traffic-limit:
+    needs: validate
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy-project.yml
+    with:
+      path: infra/traffic
+      image: traffic-limit
+    secrets: inherit
+
   deploy:
     needs: validate
     runs-on: ubuntu-latest
