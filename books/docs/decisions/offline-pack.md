@@ -2,7 +2,7 @@
 
 ## Context
 
-The [app](../site.md#the-app-on-the-home-screen) stores the pages of the site and what they load before a press: 20 files with one tale, about 210 with the 50 tales that the build [counts with](../site.md). The proxy lets an address send 31 requests at once and then 10 a second, as `2-4` of [2-headers.md](/infra/docs/specs/2-headers.md) says. The files of a saved tale are not among them: they come one by one, as [saved-tale-files.md](saved-tale-files.md) decides. A stored page must come with the hashed files that it names, and a deploy can happen while an app stores a build.
+The [app](../site.md#the-app-on-the-home-screen) stores the pages of the site and what they load before a press: 20 files with one tale, about 210 with 50 tales. The proxy lets an address send 31 requests at once and then 10 a second, as `2-4` of [2-headers.md](/infra/docs/specs/2-headers.md) says. The files of a saved tale are not among them: they come one by one, as [saved-tale-files.md](saved-tale-files.md) decides. A stored page must come with the hashed files that it names, and a deploy can happen while an app stores a build.
 
 ## Options
 
@@ -15,5 +15,5 @@ One file. Against one request for each file, the pages take one request of the i
 
 ## Consequences
 
-- [offline.ts](../../build/offline.ts), the plugin `offline-shelf` in [vite.config.ts](../../vite.config.ts), [offline-store.ts](../../src/scripts/worker/offline-store.ts) and `copiesInSite` in [disk.ts](../../build/disk.ts).
+- [offline.ts](../../build/offline.ts), the plugin `offline-shelf` in [vite.config.ts](../../vite.config.ts) and [offline-store.ts](../../src/scripts/worker/offline-store.ts).
 - [site.md](../site.md#the-app-on-the-home-screen).

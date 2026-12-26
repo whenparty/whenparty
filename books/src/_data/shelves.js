@@ -1,9 +1,3 @@
-import {readBooks} from '../../build/books.ts'
+import {readShelves} from '../../build/shelves.ts'
 
-export default () => {
-  const books = readBooks('src/andrew')
-  return [
-    {folder: '', books},
-    {folder: '/books-only', books: books.filter(({movie}) => !movie)}
-  ]
-}
+export default () => readShelves('src/andrew')

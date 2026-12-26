@@ -4,7 +4,7 @@ import path from 'node:path'
 import {gzipSync} from 'node:zlib'
 import {build, defineConfig, type Plugin} from 'vite'
 import {readBooks} from './build/books.ts'
-import {bytesIn, checkDisk, sizeOf} from './build/disk.ts'
+import {bytesIn, checkDisk} from './build/disk.ts'
 import {offlineFiles} from './build/offline.ts'
 import {pack} from './build/pack.ts'
 import {type Built, filesOfTales} from './build/tales.ts'
@@ -79,7 +79,7 @@ const compressed = (): Plugin => ({
 const diskCheck = (): Plugin => ({
   name: 'disk-check',
   closeBundle() {
-    this.info(checkDisk(bytesIn(dist), books.map(sizeOf)))
+    this.info(checkDisk(bytesIn(dist), books))
   }
 })
 

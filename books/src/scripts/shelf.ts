@@ -51,16 +51,9 @@ const plainPlayer = listen && isApp() ? new PlainPlayer(listen) : undefined
 const player = new Player(() => reading.leave(), sound)
 
 const isMovie = (book: BookLink): boolean => book.dataset.movie !== undefined
+const isClosed = (book: BookLink): boolean => book.dataset.closed !== undefined
 const hold = new Hold(() => opened!.theatre.show)
-const save = isApp()
-  ? import('./save/save.ts').then(({startSaving}) =>
-      startSaving(
-        books.filter(book => !isMovie(book)),
-        hold,
-        url => void voice.renew(url)
-      )
-    )
-  : undefined
+const save = isApp() ? import('./save/save.ts').then(({startSaving}) => startSaving(books, hold, url => void voice.renew(url))) : undefined
 
 let prepared: {book: BookLink; opened: Promise<OpenedBook>} | undefined
 let opened: Opened | undefined
@@ -117,6 +110,7 @@ const setInert = (inert: boolean): void => {
 }
 
 const getReady = async (book: BookLink, press: AbortSignal): Promise<boolean> => {
+  if (isClosed(book)) return false
   const pressedAt = performance.now()
   ;(isMovie(book) ? movie : voice).prepare(book.dataset.voice!)
   wakeRustle()
@@ -156,10 +150,8 @@ const afterNextFrame = (act: () => void): void => void requestAnimationFrame(() 
 const openText = (): void => {
   text!.open = true
   text!.querySelector('summary')!.focus()
-  const showWhyNoVoice = (): void => {
-    if (plainAudio!.hidden) document.getElementById('no-internet')!.scrollIntoView()
-  }
-  void plainPlayer?.check().then(() => afterNextFrame(showWhyNoVoice))
+  const showReason = (): void => listen!.querySelector(plainAudio!.hidden ? '#no-internet' : '.not-shown')?.scrollIntoView()
+  void Promise.resolve(plainPlayer?.check()).then(() => afterNextFrame(showReason))
 }
 
 const showText = (book: BookLink): void => {

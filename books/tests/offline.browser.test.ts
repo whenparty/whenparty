@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test'
 import {installed, loadedWhole, openBook, test} from './app.ts'
-import {book, expect, expectAccessible, sounds, tabTo, tale, words} from './visitor.ts'
+import {book, expect, expectAccessible, movie, sounds, tabTo, tale, words} from './visitor.ts'
 
 const heading = (page: Page) => page.getByRole('heading', {name: 'Andrew’s Books', level: 1})
 const text = (page: Page) => page.locator('#text p').first()
@@ -48,13 +48,22 @@ test('a reader opens the app without a network, reads a tale, and hears it when 
     expect(await page.evaluate(() => window.focusLosses)).toEqual([])
   })
 
+  await test.step('a cartoon stands on the shelf too, and a press on it leads to its text in the same way', async () => {
+    await page.getByRole('link', {name: words.toShelf}).click()
+    await movie(page).press('Enter')
+    await expect(page).toHaveURL('/andrew/new-sun/#text')
+    await expect(page.getByRole('status')).toHaveText(words.noInternet)
+    await expect(text(page)).toBeInViewport({ratio: 0.9})
+    await focusOnText(page)
+  })
+
   await test.step('when the network is back, the player comes back and the book opens with its voice', async () => {
     network.lead('site')
     await page.evaluate(() => dispatchEvent(new Event('online')))
     await expect(page.locator('audio')).toBeVisible()
     await expect(page.getByRole('status')).toHaveText('')
     await page.getByRole('link', {name: words.toShelf}).click()
-    await expect(book(page)).toBeFocused()
+    await expect(movie(page)).toBeFocused()
     await openBook(page)
     await sounds(page)
     await page.close()

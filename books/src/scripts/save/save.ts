@@ -18,7 +18,9 @@ export const startSaving = async (books: Iterable<HTMLElement>, hold: Hold, onFi
   const savings = new Map<string, Saving>()
   for (const {dataset} of books) {
     const slug = dataset.tale!
-    const saver = new TaleSaver(kept, slug, files[slug]!, {storeShelf, workerAnswers})
+    const filesOfTale = files[slug]
+    if (!filesOfTale) continue
+    const saver = new TaleSaver(kept, slug, filesOfTale, {storeShelf, workerAnswers})
     const saving = new Saving(saver, await saver.isSaved())
     saving.addEventListener('change', () => (saving.news === 'saved' || saving.news === 'removed') && onFilesChange(dataset.voice!))
     savings.set(slug, saving)

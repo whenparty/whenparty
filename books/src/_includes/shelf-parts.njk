@@ -8,7 +8,7 @@
 {% endmacro %}
 
 {% macro bookLink(book) %}
-<a class="book cover-{{ book.slug }}" id="{{ book.slug }}" lang="ru" href="/andrew/{{ book.slug }}/" data-tale="{{ book.slug }}"{% if book.movie %} data-movie data-seconds="{{ book.movie.seconds }}"{% endif %} data-voice="{% if book.movie %}/movies/{{ book.movie.file }}{% else %}/voice/{{ book.voice.file }}{% endif %}" data-title="{{ book.fullTitle }}" data-author="{{ book.author }}" data-credits="{{ book.credits }}">{{ cover(book.slug, book.cover, book.title, "ru", book.cover.peek) }}</a>
+<a class="book cover-{{ book.slug }}" id="{{ book.slug }}" lang="ru" href="/andrew/{{ book.slug }}/" data-tale="{{ book.slug }}"{% if book.movie %} data-movie data-seconds="{{ book.movie.seconds }}"{% endif %}{% if book.isClosed %} data-closed{% endif %} data-voice="{% if book.movie %}/movies/{{ book.movie.file }}{% else %}/voice/{{ book.voice.file }}{% endif %}" data-title="{{ book.fullTitle }}" data-author="{{ book.author }}" data-credits="{{ book.credits }}">{{ cover(book.slug, book.cover, book.title, "ru", book.cover.peek) }}</a>
 {% endmacro %}
 
 {% macro sleepingMouse() %}<img class="asleep" src="/andrew/mouse-and-bird/pictures/mouse_sleep.webp" alt=""><img class="awake" src="/andrew/mouse-and-bird/pictures/mouse_listen.webp" alt="">{% endmacro %}
