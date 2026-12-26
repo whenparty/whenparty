@@ -1,7 +1,8 @@
-import type {Page, Route} from '@playwright/test'
+import type {Page} from '@playwright/test'
 import {installed, openBook, save, test as appTest} from './app.ts'
-import {book, type Box, expect, expectAccessible, holdTheatre, overlap, sounds, tabTo, test} from './visitor.ts'
+import {book, type Box, expect, expectAccessible, holdTheatre, onPage, overlap, sounds, tabTo, test} from './visitor.ts'
 
+const films = '**/films/*.mp4'
 const film = (page: Page) => page.getByRole('link', {name: 'Мышонок и новое солнце'})
 const slider = (page: Page) => page.getByRole('slider', {name: 'Место в сказке'})
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true})
@@ -29,7 +30,9 @@ test('a reader without a mouse gets stuck: from the shelf into the film, to anot
   await isQuiet(page)
   const before = Number(await slider(page).inputValue())
   await page.keyboard.press('ArrowRight')
-  await expect(slider(page), 'one press of an arrow moves the film once').toHaveValue(String(before + 5))
+  const moved = async () => Number(await slider(page).inputValue()) - before
+  await expect.poll(moved, 'one press of an arrow moves the film once').toBeGreaterThanOrEqual(5)
+  expect(await moved(), 'the slider shows whole seconds').toBeLessThanOrEqual(6)
   await page.keyboard.press('Space')
   await sounds(page)
   await tabTo(page, '#words', 'Shift+Tab')
@@ -40,6 +43,9 @@ test('a reader without a mouse gets stuck: from the shelf into the film, to anot
   await expect(film(page)).toBeFocused()
   await isQuiet(page)
   expect(await page.evaluate(() => window.focusLosses)).toEqual([])
+  await page.keyboard.press('Enter')
+  await sounds(page)
+  await expect(page.locator('#stage'), 'the film opens a second time').toBeVisible()
 })
 
 test('a press is lost: a press on the picture stops the film and starts it, and the slider takes the voice along', async ({page}) => {
@@ -71,18 +77,45 @@ test('the picture stays behind: the slider moves it while the film is paused, an
   expect(Math.abs((await page.evaluate(() => window.voice!.currentTime)) - place)).toBeLessThan(5)
 })
 
-for (const {name, answer, timeout} of [
-  {name: 'does not load leads at once', answer: (route: Route) => route.abort(), timeout: 4000},
-  {name: 'sends nothing leads after 8 s', answer: () => {}, timeout: 12_000}
-])
-  test(`the tale gets stuck: a film that ${name} to the text of the tale`, async ({page, problems}) => {
-    await page.route('**/films/*.mp4', answer)
-    await page.goto('/andrew/')
-    await film(page).click()
-    await expect(page).toHaveURL('/andrew/new-sun/#text', {timeout})
-    await expect(page.locator('#text p').first()).toBeVisible()
-    problems.length = 0
-  })
+test('the tale gets stuck: a film that does not load leads at once to the text of the tale', async ({page}) => {
+  await page.route(films, route => route.abort())
+  await page.goto('/andrew/')
+  await film(page).click()
+  await expect(page).toHaveURL('/andrew/new-sun/#text', {timeout: 4000})
+  await expect(page.locator('#text p').first()).toBeVisible()
+})
+
+test('the tale gets stuck: a film that sends nothing leads to its text after 8 s, and the next press asks for it again', async ({page}) => {
+  await page.route(films, () => {})
+  await page.clock.install()
+  await page.goto('/andrew/new-sun/')
+  await film(page).click()
+  await page.clock.fastForward(8000)
+  await expect(page.locator('#text p').first()).toBeVisible()
+  await page.unroute(films)
+  await film(page).click()
+  await sounds(page)
+})
+
+test('a press is lost: another book opens at once while a film that the reader left and pressed again sends nothing', async ({page}) => {
+  await page.route(films, () => {})
+  await page.goto('/andrew/')
+  await film(page).click()
+  await expect(page).toHaveURL('/andrew/new-sun/')
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL('/andrew/')
+  const load = () => picture(page).evaluate(video => (video as HTMLVideoElement).networkState)
+  await expect.poll(load, 'the browser loads the film no more').toBe(0)
+  await film(page).click()
+  await expect(page).toHaveURL('/andrew/new-sun/')
+  await book(page).click()
+  await expect(page).toHaveURL('/andrew/mouse-and-bird/')
+  await expect(page.locator('#stage')).toBeVisible({timeout: 4000})
+  await onPage(page, 1)
+  await page.goBack()
+  await expect(page).toHaveURL('/andrew/')
+  await expect(book(page)).toBeFocused()
+})
 
 test('a page breaks WCAG 2.2 AA: the open film with its text', async ({page}) => {
   await openFilm(page)
@@ -107,7 +140,7 @@ for (const {name, viewport} of [
     await button(page, 'Текст').click()
     await expect(text(page)).toBeVisible()
     const words = await boxOf(page, '#text-of-film')
-    for (const other of ['#reel', '#pause', '#sound', '#words', '#back']) {
+    for (const other of ['#stage video', '#reel', '#pause', '#sound', '#words', '#back']) {
       const box = await boxOf(page, other)
       expect.soft(overlap(words, box), `${other} and the text`).toBe(false)
       expect.soft(box.x >= 0 && box.x + box.width <= viewport.width, `${other} is on the screen`).toBe(true)
@@ -135,7 +168,9 @@ test('the open film is cut off or stretched: it keeps its shape, whole and in th
   await expect.poll(place).toEqual([0, 72, 640, 352])
 })
 
-test('the address and the book part: Escape leads to the shelf after a book, taken back, the film and the book again', async ({page}) => {
+test('a press is lost: the film opens at once after a reader went back from a book that still loads, and the late book changes nothing', async ({
+  page
+}) => {
   const letTheatreLoad = await holdTheatre(page)
   await page.goto('/andrew/', {waitUntil: 'domcontentloaded'})
   await book(page).click()
@@ -144,11 +179,13 @@ test('the address and the book part: Escape leads to the shelf after a book, tak
   await expect(page).toHaveURL('/andrew/')
   await film(page).click()
   await expect(page).toHaveURL('/andrew/new-sun/')
-  await book(page).click()
-  await expect(page).toHaveURL('/andrew/mouse-and-bird/')
-  await page.keyboard.press('Escape')
-  await expect(page).toHaveURL('/andrew/')
+  await sounds(page)
+  const theatre = page.waitForResponse('**/theatre-*.js')
   letTheatreLoad()
+  await theatre
+  await expect(page.locator('#stage canvas')).toHaveCount(0)
+  await sounds(page)
+  await page.keyboard.press('Escape')
   await expect(book(page)).not.toHaveClass(/lit|flat/)
   await expect(page).toHaveURL('/andrew/')
   await expect(page.locator('#stage')).toBeHidden()

@@ -4,20 +4,10 @@ import {mix} from '../theatre/maths.ts'
 import type {Voice} from '../theatre/show.ts'
 import {Reel} from './reel.ts'
 
-const longestWaitForPicture = 8000
-const hasPicture = 2
 const appearsBy = 0.15
 const roundness = 12
 
 type Frame = Pick<DOMRect, 'x' | 'y' | 'width' | 'height'>
-
-const showsPicture = (video: HTMLVideoElement): Promise<void> =>
-  new Promise((resolve, reject) => {
-    if (video.readyState >= hasPicture) return resolve()
-    video.addEventListener('loadeddata', () => resolve(), {once: true})
-    video.addEventListener('error', () => reject(new Error('The film did not load')), {once: true})
-    setTimeout(() => reject(new Error('The film did not come in time')), longestWaitForPicture)
-  })
 
 export class Screen implements Performance {
   readonly show: Reel
@@ -25,16 +15,7 @@ export class Screen implements Performance {
   #placeOnShelf: () => Frame = () => new DOMRect(0, 0, 200, 200)
   #lastFrame = 0
 
-  static async open(host: HTMLElement, video: HTMLVideoElement, voice: Voice, seconds: number, onChange: () => void): Promise<Screen> {
-    if (!video.isConnected) {
-      video.hidden = true
-      host.append(video)
-    }
-    await showsPicture(video)
-    return new Screen(video, voice, seconds, onChange)
-  }
-
-  private constructor(video: HTMLVideoElement, voice: Voice, seconds: number, onChange: () => void) {
+  constructor(video: HTMLVideoElement, voice: Voice, seconds: number, onChange: () => void) {
     this.picture = video
     this.show = new Reel(seconds, voice, {changed: onChange, moved: second => (video.currentTime = second)})
   }
@@ -48,12 +29,6 @@ export class Screen implements Performance {
     requestAnimationFrame(this.#step)
     return opened
   }
-
-  dispose(): void {}
-
-  read(): void {}
-
-  point(): void {}
 
   readonly #step = (now: number): void => {
     this.show.tick(Math.max(0, now - this.#lastFrame) / 1000)

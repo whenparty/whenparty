@@ -23,7 +23,8 @@ class FakeRoom implements Room<Book> {
   reloaded = false
   #visited = ['/', '/andrew/']
   closing = false
-  #answer: ((ready: boolean) => void) | undefined
+  replaced = 0
+  readonly asked: {book: Book; press: AbortSignal; answer: (ready: boolean) => void}[] = []
 
   constructor(hasShelf: boolean, address = '/andrew/') {
     this.reading = new Reading(hasShelf ? books : [book], hasShelf, this)
@@ -43,6 +44,7 @@ class FakeRoom implements Room<Book> {
   }
 
   enterInstead({pathname}: Book): void {
+    this.replaced++
     this.pathname = pathname
   }
 
@@ -57,9 +59,9 @@ class FakeRoom implements Room<Book> {
     this.reloaded = true
   }
 
-  getReady(asked: Book): Promise<boolean> {
-    this.onHand = this.lit = asked
-    return new Promise(answer => (this.#answer = answer))
+  getReady(book: Book, press: AbortSignal): Promise<boolean> {
+    this.onHand = this.lit = book
+    return new Promise(answer => this.asked.push({book, press, answer}))
   }
 
   open(opened: Book): void {
@@ -76,16 +78,11 @@ class FakeRoom implements Room<Book> {
     this.closing = true
   }
 
-  setLit(pressed: Book, lit: boolean): void {
-    this.lit = lit ? pressed : undefined
-  }
-
   putBack(): void {
     this.onHand = this.lit = undefined
   }
 
   showText(): void {
-    this.onHand = undefined
     this.text = true
   }
 
@@ -99,9 +96,8 @@ class FakeRoom implements Room<Book> {
     this.reading.followAddress()
   }
 
-  async theatreAnswers(ready: boolean): Promise<void> {
-    this.#answer?.(ready)
-    this.#answer = undefined
+  async theatreAnswers(ready: boolean, place = -1): Promise<void> {
+    this.asked.at(place)?.answer(ready)
     await answered()
   }
 
@@ -128,14 +124,6 @@ const reach: {readonly [S in State]: (room: FakeRoom) => Promise<void>} = {
     await reach.pressed(room)
     room.reading.leave()
   },
-  takenBack: async room => {
-    await reach.pressed(room)
-    room.go('/andrew/')
-  },
-  takenBackForAnother: async room => {
-    await reach.takenBack(room)
-    void room.reading.press(another)
-  },
   open: async room => {
     await reach.pressed(room)
     await room.theatreAnswers(true)
@@ -147,7 +135,6 @@ const reach: {readonly [S in State]: (room: FakeRoom) => Promise<void>} = {
   },
   restingOnItsPage: async () => {},
   pressedOnItsPage: room => reach.pressed(room),
-  givenUpOnItsPage: room => reach.givenUp(room),
   openOnItsPage: room => reach.open(room),
   leavingOnItsPage: room => reach.leaving(room)
 }
@@ -238,7 +225,8 @@ for (const hasShelf of [true, false])
 
 test('a book stays open on the shelf: its cover shuts at Back, before the theatre is ready, and opens at Forward', async () => {
   const room = new FakeRoom(true)
-  await reach.takenBack(room)
+  await reach.pressed(room)
+  room.go('/andrew/')
   assert.equal(room.lit, undefined)
   room.go(book.pathname)
   assert.equal(room.lit, book)
@@ -267,12 +255,13 @@ test('the address and the book part: an address that stays the same leaves the b
   assert.deepEqual({closing: room.closing, lit: room.lit}, {closing: false, lit: undefined})
 })
 
-test('the address and the book part: two presses on another book after Back leave one step back to the shelf', async () => {
+test('the address and the book part: another book pressed twice, while the first one gets ready, leaves one step back to the shelf', async () => {
   const room = new FakeRoom(true)
-  await reach.takenBackForAnother(room)
+  await reach.pressed(room)
   const {visits} = room
   void room.reading.press(another)
-  assert.equal(room.visits, visits)
+  void room.reading.press(another)
+  assert.deepEqual([room.pathname, room.visits], [another.pathname, visits])
   room.reading.leave()
   await room.settle()
   assert.deepEqual({address: room.pathname, standing: room.standing}, {address: '/andrew/', standing: undefined})
@@ -289,7 +278,9 @@ test('a press is lost: after a theatre that failed, the next press asks for it a
 
 test('the address and the book part: Escape leads to the shelf after the reader pressed one book, took it back, pressed another and then the first again', async () => {
   const room = new FakeRoom(true)
-  await reach.takenBackForAnother(room)
+  await reach.pressed(room)
+  room.go('/andrew/')
+  void room.reading.press(another)
   void room.reading.press(book)
   room.reading.leave()
   await room.settle()
@@ -304,4 +295,64 @@ test('the address and the book part: a book pressed after Back, while the first 
   await answered()
   void room.reading.press(another)
   assert.deepEqual([room.pathname, room.visits], [another.pathname, visits + 1])
+})
+
+const drops: {readonly [way: string]: {readonly hasShelf: boolean; readonly drop: (room: FakeRoom) => void}} = {
+  'Escape on the shelf': {hasShelf: true, drop: ({reading}) => reading.leave()},
+  'Escape on the page of the tale': {hasShelf: false, drop: ({reading}) => reading.leave()},
+  Back: {hasShelf: true, drop: room => room.goBack()},
+  'a press on another book': {hasShelf: true, drop: ({reading}) => void reading.press(another)}
+}
+
+for (const [way, {hasShelf, drop}] of Object.entries(drops))
+  for (const ready of [true, false])
+    test(`a press breaks the tale: a theatre that ${ready ? 'arrives' : 'fails'} after ${way} changes nothing`, async () => {
+      const room = new FakeRoom(hasShelf, hasShelf ? '/andrew/' : book.pathname)
+      await reach.pressed(room)
+      drop(room)
+      await answered()
+      assert.equal(room.asked[0]!.press.aborted, true, 'the room knows that nobody waits for the book')
+      const now = () => ({standing: room.standing, onHand: room.onHand, lit: room.lit, address: room.pathname, text: room.text})
+      const before = now()
+      await room.theatreAnswers(ready, 0)
+      assert.deepEqual(now(), before)
+    })
+
+for (const {state, name, pressed} of [
+  {state: 'pressed', name: 'the same book', pressed: book},
+  {state: 'givenUp', name: 'the same book', pressed: book},
+  {state: 'givenUp', name: 'another book', pressed: another}
+] as const)
+  test(`a press breaks the tale: a press on ${name} when the first one is ${state} asks for no theatre`, async () => {
+    const room = new FakeRoom(true)
+    await reach[state](room)
+    void room.reading.press(pressed)
+    assert.deepEqual(
+      room.asked.map(({book}) => book),
+      [book]
+    )
+  })
+
+test('the address and the book part: a press on the page of a tale leaves its address as it came, with #text', async () => {
+  const room = new FakeRoom(false, book.pathname)
+  await reach.open(room)
+  assert.equal(room.replaced, 0)
+})
+
+test('a press is lost: another book opens although the theatre of the first one never answers', async () => {
+  const room = new FakeRoom(true)
+  await reach.givenUp(room)
+  await answered()
+  void room.reading.press(another)
+  await room.theatreAnswers(true)
+  assert.deepEqual([room.asked.map(({book}) => book), room.standing], [[book, another], another])
+})
+
+test('a press is lost: a book that opens is still wanted, and one whose theatre failed is not', async () => {
+  const room = new FakeRoom(false, book.pathname)
+  await reach.pressed(room)
+  await room.theatreAnswers(false)
+  assert.equal(room.asked[0]!.press.aborted, true)
+  await reach.open(room)
+  assert.equal(room.asked[1]!.press.aborted, false)
 })

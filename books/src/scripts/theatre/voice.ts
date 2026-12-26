@@ -66,7 +66,7 @@ export class RecordedVoice implements Voice {
 
   prepare(url: string): void {
     this.#url = url
-    if (this.#audio.getAttribute('src') !== this.#address) this.#audio.src = this.#address
+    if (this.failed || this.#audio.getAttribute('src') !== this.#address) this.#audio.src = this.#address
     else this.#audio.currentTime = 0
     this.#audio.muted = true
     this.#endedAt = undefined

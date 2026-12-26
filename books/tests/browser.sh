@@ -23,6 +23,7 @@ trap 'exit 130' INT TERM
 mkdir "$work/next"
 tar --exclude ./node_modules --exclude ./.pages --exclude ./dist -cf - . | tar -xf - -C "$work/next"
 echo "document.documentElement.dataset.theatre = 'next'" >> "$work/next/src/scripts/theatre/theatre.ts"
+echo "RUN find /usr/share/nginx/html -type f -exec touch -d '2000-01-01 00:00:00' {} +" >> "$work/next/Dockerfile"
 sed 's/Fairy tales in Russian/Fairy tales of the next build/' src/andrew/index.njk > "$work/next/src/andrew/index.njk"
 sed -e 's/mouse-and-bird\.[0-9a-f]*\.mp3/mouse-and-bird.00000000.mp3/' -e 's/"disc": "[^"]*"/"disc": "#000000"/' \
   src/andrew/mouse-and-bird/book.json > "$work/next/src/andrew/mouse-and-bird/book.json"

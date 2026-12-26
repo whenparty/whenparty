@@ -1,16 +1,5 @@
 export type State =
-  | 'resting'
-  | 'pressed'
-  | 'givenUp'
-  | 'takenBack'
-  | 'takenBackForAnother'
-  | 'open'
-  | 'leaving'
-  | 'restingOnItsPage'
-  | 'pressedOnItsPage'
-  | 'givenUpOnItsPage'
-  | 'openOnItsPage'
-  | 'leavingOnItsPage'
+  'resting' | 'pressed' | 'givenUp' | 'open' | 'leaving' | 'restingOnItsPage' | 'pressedOnItsPage' | 'openOnItsPage' | 'leavingOnItsPage'
 
 export type Event =
   | 'press'
@@ -64,7 +53,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
   },
   pressed: {
     press: {risk: 'a press breaks the tale', later: bookOpen},
-    pressAnother: {risk: 'a press breaks the tale', later: bookOpen},
+    pressAnother: {risk: 'a press is lost', later: anotherOpen},
     leave: {risk: 'a press is lost', later: onShelf},
     addressOfShelf: follows(onShelf),
     addressOfBook: follows(bookOpen),
@@ -82,28 +71,6 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     addressOfAnother: follows(onShelf),
     theatreArrives: {risk: 'a press is lost', later: onShelf},
     theatreFails: {risk: 'a press is lost', later: onShelf},
-    bookShuts: notClosing
-  },
-  takenBack: {
-    press: {risk: 'a press is lost', later: bookOpen},
-    pressAnother: {risk: 'a press is lost', later: anotherOpen},
-    leave: {risk: 'a press breaks the tale', later: onShelf},
-    addressOfShelf: follows(onShelf),
-    addressOfBook: follows(bookOpen),
-    addressOfAnother: follows(anotherOpen),
-    theatreArrives: follows(onShelf),
-    theatreFails: follows(onShelf),
-    bookShuts: notClosing
-  },
-  takenBackForAnother: {
-    press: {risk: 'a press is lost', later: bookOpen},
-    pressAnother: {risk: 'a press breaks the tale', later: anotherOpen},
-    leave: {risk: 'a press is lost', later: onShelf},
-    addressOfShelf: follows(onShelf),
-    addressOfBook: follows(bookOpen),
-    addressOfAnother: follows(anotherOpen),
-    theatreArrives: follows(anotherOpen),
-    theatreFails: follows(anotherOpen),
     bookShuts: notClosing
   },
   open: {
@@ -144,15 +111,6 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     addressOfBook: follows(bookOpen),
     theatreArrives: {risk: 'a press is lost', later: bookOpen},
     theatreFails: withText,
-    bookShuts: notClosing
-  },
-  givenUpOnItsPage: {
-    ...awayFromItsPage,
-    press: {risk: 'a press is lost', later: bookOpen},
-    leave: {risk: 'a press breaks the tale', later: onItsPage},
-    addressOfBook: follows(onItsPage),
-    theatreArrives: {risk: 'a press is lost', later: onItsPage},
-    theatreFails: {risk: 'a press is lost', later: onItsPage},
     bookShuts: notClosing
   },
   openOnItsPage: {

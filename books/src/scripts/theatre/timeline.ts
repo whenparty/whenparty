@@ -67,14 +67,14 @@ export type TimedSentence = {second: number; text: string}
 
 export const timeSentences = (pages: string[][], voice: SpreadVoice[]): TimedSentence[][] =>
   pages.flatMap((paragraphs, page) => {
-    const {from, words} = planSpread(paragraphs, voice[page]!, false)
+    const {from, to, words} = planSpread(paragraphs, voice[page]!, false)
     let start = 0
     return paragraphs.map(paragraph => {
       const before = start
       start += paragraph.length + 1
       return sentencesOf(paragraph).map(({letter, text}) => {
-        const word = words.findLast(word => word.letter <= before + letter)
-        return {second: from + (word?.second ?? 0), text}
+        const word = words.find(word => word.letter >= before + letter)
+        return {second: word ? from + word.second : to, text}
       })
     })
   })
