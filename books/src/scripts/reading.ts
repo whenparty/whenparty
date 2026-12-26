@@ -3,6 +3,7 @@ export type Shelved = {readonly pathname: string}
 export type Room<Book extends Shelved> = {
   readonly pathname: string
   enter(book: Book): void
+  enterInstead(book: Book): void
   goBack(): void
   reload(): void
   getReady(book: Book): Promise<boolean>
@@ -30,7 +31,8 @@ export class Reading<Book extends Shelved> {
   async press(book: Book): Promise<void> {
     if (this.#state === 'givenUp' && !this.#hasShelf) this.#state = 'pressed'
     if (this.#state === 'pressed') {
-      if (![this.#book!.pathname, book.pathname].includes(this.#room.pathname)) this.#room.enter(book)
+      if (!this.#wanted) this.#room.enter(book)
+      else if (![this.#book, book].includes(this.#wanted)) this.#room.enterInstead(book)
       this.#lightPressed()
     }
     if (this.#state !== 'resting') return

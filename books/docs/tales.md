@@ -23,5 +23,19 @@ A tale is a folder in `src/andrew/`. The folder’s name, of lowercase letters, 
 
 - `scripts/share.ts` takes the share picture from the built page of the tale, in Google Chrome on this machine. From `books/`: `pnpm build && node scripts/share.ts mouse-and-bird`.
 - `src/tests/published.test.ts` records where every figure and the camera of a tale stand, every 5 seconds, so that a change of the theatre for one tale does not move another unnoticed. For a new tale, and for a tale that changes on purpose, `node --test --test-update-snapshots src/tests/published.test.ts` writes the record again. Look at its diff: only the tale that was to change may be in it.
-- The page of a tale is found only on its shelf, as [one-way-to-a-tale.md](decisions/one-way-to-a-tale.md) decides for a section with one tale. With the second tale, propose a second way to a tale to the user and show it before building it.
+- The page of a tale is found only on its shelf, as [one-way-to-a-tale.md](decisions/one-way-to-a-tale.md) decides. Propose a second way to a tale to the user and show it before building it.
 - Before publishing, go through the checks [by hand](tests.md#by-hand), and look at the shelf with the new cover beside the others. No test sees whether a tale is beautiful, whether a picture shows something that the voice leaves out, or whether the pages turn in the right place.
+
+## A film
+
+A tale that comes as a cartoon is a [film](decisions/film.md): one video with the voice in it. Its folder has no `scenes.json`, `pictures/` holds only the pictures of the cover, and `text.json` and `voice.json` have one page with the whole tale. The recording of its voice alone is an MP3 like that of any tale, for the plain player on its page.
+
+- Make the file for the site with `ffmpeg` from Homebrew. One H.264 file serves every browser; a key frame every 2 s makes a move on the slider quick, and `+faststart` lets the film start before the whole file has come:
+
+  ```bash
+  ffmpeg -i cartoon.mp4 -map 0:v -map 0:a -map_metadata -1 -c:v libx264 -preset slow -crf 25 -maxrate 2500k -bufsize 5000k -profile:v high -pix_fmt yuv420p -g 48 -c:a copy -movflags +faststart new-sun.mp4
+  ```
+
+- Name it after the tale and the first 8 hex digits of its SHA-256, such as `new-sun.23d6a0e2.mp4`. `film` in `book.json` holds the name, the size and the second at which the film ends.
+- Upload it before the tale reaches `main` into the folder `films/` beside the recordings, with the mode 755 for the folder and 644 for the file, which nginx [needs](/blog/docs/audio.md#uploading).
+- When the licence of a model that made the pictures closes other countries than those of [film-countries.md](film-countries.md), change that list first: it holds for every film.

@@ -11,7 +11,7 @@ const writeTales = pages => {
     const folder = path.join(pages, 'andrew', book.slug)
     mkdirSync(folder, {recursive: true})
     writeFileSync(path.join(folder, 'tale.json'), JSON.stringify(book.tale))
-    writeFileSync(path.join(folder, 'pictures.bin'), packPictures(book))
+    if (!book.film) writeFileSync(path.join(folder, 'pictures.bin'), packPictures(book))
     cpSync(path.join(book.folder, 'share.jpg'), path.join(pages, 'public', 'andrew', book.slug, 'share.jpg'))
   }
 }
@@ -29,6 +29,7 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy('src/andrew/*/pictures/*.webp')
   eleventyConfig.addPassthroughCopy({'src/app/*.png': 'public/app'})
   eleventyConfig.addFilter('shareUrl', book => `/andrew/${book.slug}/share.jpg?v=${contentHash(path.join(book.folder, 'share.jpg'))}`)
+  eleventyConfig.addFilter('publicUrl', url => url.replace(/^\/books-only/, ''))
   eleventyConfig.on('eleventy.after', ({directories}) => writeTales(directories.output))
 
   return {

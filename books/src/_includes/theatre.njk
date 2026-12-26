@@ -7,12 +7,19 @@
     <button type="button" id="sound" aria-pressed="true">Звук</button>
     <button type="button" id="words" aria-pressed="false">Текст</button>
   </div>
+  <div id="text-of-film" role="region" aria-label="Текст сказки" tabindex="0" hidden></div>
   <div id="foot">
     <p id="sentence" hidden></p>
     <div id="bar" role="group" aria-label="Листать и слушать">
-      <button type="button" id="previous">Назад</button>
-      <span id="where"></span>
-      <button type="button" id="next">Дальше</button>
+      <div id="pages" hidden>
+        <button type="button" id="previous">Назад</button>
+        <span id="where"></span>
+        <button type="button" id="next">Дальше</button>
+      </div>
+      <div id="reel" hidden>
+        <input type="range" id="seek" min="0" step="1" value="0" aria-label="Место в сказке">
+        <span id="clock" aria-hidden="true"></span>
+      </div>
       <button type="button" id="pause">
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path class="stops" d="M5 3h3v14H5zM12 3h3v14h-3z" />

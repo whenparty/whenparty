@@ -1,6 +1,11 @@
 ---
 layout: base.njk
 look: shelf
+pagination:
+  data: shelves
+  size: 1
+  alias: shelf
+permalink: "{{ shelf.folder }}/andrew/"
 title: Andrew’s Books
 description: Fairy tales made up by Andrew, told aloud in Russian. Choose a book, and it opens into a paper theatre.
 ---
@@ -12,12 +17,9 @@ description: Fairy tales made up by Andrew, told aloud in Russian. Choose a book
   <p class="tagline">Fairy tales in Russian</p>
   <div class="board">
     <ul class="row" aria-label="Books">
-      {%- for book in books %}
+      {%- for book in shelf.books %}
       <li>{{ parts.bookLink(book) }}</li>
       {%- endfor %}
-      {%- if books.length < 4 %}
-      <li class="mouse" aria-hidden="true">{{ parts.sleepingMouse() }}</li>
-      {%- endif %}
     </ul>
     {{ parts.plank() }}
     {% include "offline-hint.njk" %}

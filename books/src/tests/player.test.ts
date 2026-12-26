@@ -3,7 +3,6 @@ import {readFileSync} from 'node:fs'
 import {afterEach, test} from 'node:test'
 import {fireEvent, getByRole, queryByRole} from '@testing-library/dom'
 import {JSDOM} from 'jsdom'
-import type {Theatre} from '../scripts/theatre/theatre.ts'
 import {type Event, type State, table} from './player.states.ts'
 import {frame, last, middle, pageSeconds} from './plan.ts'
 import {FakeVoice, newStage, readAt, type Stage, stateOf} from './stage.ts'
@@ -14,10 +13,12 @@ const {document} = window
 Object.assign(globalThis, {
   window,
   document,
+  AbortController: window.AbortController,
   HTMLButtonElement: window.HTMLButtonElement,
   requestAnimationFrame: window.requestAnimationFrame.bind(window)
 })
 const {Player} = await import('../scripts/player.ts')
+const {PageGuide} = await import('../scripts/page-guide.ts')
 
 class FakeTheatre {
   says = 'Мышь вышла.'
@@ -59,7 +60,7 @@ const nextFrame = (): Promise<void> => new Promise(resolve => window.requestAnim
 const raise = (): Stage & {theatre: FakeTheatre} => {
   const stage = newStage({changed: () => player.refresh()})
   const theatre = new FakeTheatre(stage)
-  player.raise(theatre as unknown as Theatre, book)
+  player.raise(theatre, new PageGuide(theatre), book)
   return {...stage, theatre}
 }
 
@@ -469,4 +470,25 @@ test('the focus gets lost: it stays on the button that was pressed, also in a br
     await stage.until('playing')
     assert.equal(focused(), name === 'Дальше' ? 'next' : 'previous')
   }
+})
+
+test('a press breaks the tale: the buttons of a book turn only its own pages, also after another book was shut', async () => {
+  const shut = raise()
+  player.lower()
+  assert.equal(queryByRole(screen, 'button', {name: 'Дальше'}), null)
+  await reach.withoutText(shut)
+  const steps: string[] = []
+  shut.theatre.show.turn = () => steps.push('the shut book') > 0
+  const {theatre} = raise()
+  theatre.show.turn = direction => steps.push(`the open book by ${direction}`) > 0
+  fireEvent.click(button('Дальше'))
+  fireEvent.click(button('Назад'))
+  assert.deepEqual(steps, ['the open book by 1', 'the open book by -1'])
+  assert.ok(getByRole(screen, 'group', {name: 'Листать и слушать'}))
+})
+
+test('a button promises what it does not do: a shut book leaves neither its page buttons nor its sentence', () => {
+  raise()
+  player.lower()
+  assert.deepEqual([document.getElementById('pages')!.hidden, sentenceShown()], [true, false])
 })

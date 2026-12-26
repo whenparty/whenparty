@@ -1,0 +1,160 @@
+:is(#pages, #reel) {
+  display: contents;
+}
+
+#stage.film {
+  & video {
+    position: absolute;
+    inset: 0 var(--beside, 0px) 0 0;
+    width: min(100% - var(--beside, 0px), 100dvh * 1280 / 704);
+    height: auto;
+    aspect-ratio: 1280 / 704;
+    margin: auto;
+    transform-origin: 0 0;
+    cursor: pointer;
+  }
+
+  & #save {
+    display: none;
+  }
+
+  & #bar {
+    flex-wrap: nowrap;
+    width: min(740px, 100%);
+  }
+
+  & #pause {
+    flex: none;
+    min-width: 108px;
+  }
+
+  & #reel {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    background: #1b1d20e0;
+    border-radius: 22px;
+  }
+}
+
+#seek {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+#clock {
+  min-width: 2.6em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#text-of-film {
+  position: absolute;
+  z-index: 1;
+  inset: 80px 0 24px auto;
+  width: 440px;
+  padding: 6px 38px 6px 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font: 400 21px/1.5 var(--tale);
+  scrollbar-color: #7d838a #0000;
+  opacity: 0;
+  transition: opacity 0.5s;
+
+  & p {
+    margin: 0 0 0.7em;
+  }
+
+  & span {
+    border-radius: 4px;
+    box-decoration-break: clone;
+  }
+
+  & .spoken {
+    color: var(--night);
+    background: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold);
+  }
+}
+
+.away #text-of-film {
+  opacity: 1;
+}
+
+#stage.reads {
+  --beside: 440px;
+  background: linear-gradient(90deg, #0000 calc(100% - var(--beside)), var(--night) 0);
+
+  & #foot {
+    right: var(--beside);
+  }
+}
+
+@media (max-width: 1000px) {
+  #text-of-film {
+    width: 320px;
+    padding-inline: 20px;
+    font-size: 19px;
+  }
+
+  #stage.reads {
+    --beside: 320px;
+  }
+}
+
+@media (max-width: 480px), (max-height: 500px) {
+  #stage.film #pause {
+    min-width: 0;
+  }
+}
+
+@media (max-height: 500px) {
+  #text-of-film {
+    inset-block: 70px 8px;
+    width: 260px;
+    padding-inline: 14px;
+    font-size: 17px;
+  }
+
+  #stage.reads {
+    --beside: 260px;
+  }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  #stage.film {
+    --under-picture: calc(80px + 100vw * 704 / 1280);
+  }
+
+  #text-of-film {
+    inset: calc(var(--under-picture) + 74px) 0 0;
+    width: auto;
+    padding: 6px 20px 24px;
+  }
+
+  #stage.reads {
+    --beside: 0px;
+    background: linear-gradient(#0000 var(--under-picture), var(--night) 0);
+
+    & video {
+      inset: 72px 0 auto;
+      margin: 0;
+    }
+
+    & #foot {
+      inset: var(--under-picture) 0 auto;
+    }
+
+    & #bar {
+      padding-bottom: 6px;
+    }
+  }
+}

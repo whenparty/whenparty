@@ -19,11 +19,13 @@ const theatreEarly = (): Plugin => ({
     order: 'post',
     handler: (_, {bundle = {}, chunk}) => {
       const chunks = Object.values(bundle).filter(file => file.type === 'chunk')
-      const theatre = chunks.find(({name}) => name === 'theatre')!.fileName
+      const theatre = chunks.find(({name}) => name === 'theatre')!
       const needsTheatre = chunks.some(
-        ({fileName, dynamicImports}) => chunk?.imports.includes(fileName) && dynamicImports.includes(theatre)
+        ({fileName, dynamicImports}) => chunk?.imports.includes(fileName) && dynamicImports.includes(theatre.fileName)
       )
-      return needsTheatre ? [{tag: 'link', attrs: {rel: 'modulepreload', crossorigin: true, href: `/${theatre}`}, injectTo: 'head'}] : []
+      const loaded = new Set([chunk?.fileName, ...(chunk?.imports ?? [])])
+      const early = needsTheatre ? [theatre.fileName, ...theatre.imports].filter(file => !loaded.has(file)) : []
+      return early.map(file => ({tag: 'link', attrs: {rel: 'modulepreload', crossorigin: true, href: `/${file}`}, injectTo: 'head'}))
     }
   }
 })
@@ -33,7 +35,7 @@ const talesOnPages = (): Plugin => ({
   transformIndexHtml: {
     order: 'post',
     handler: (_, {bundle, path}) =>
-      path.startsWith('/andrew/')
+      path.includes('/andrew/')
         ? [
             {
               tag: 'script',

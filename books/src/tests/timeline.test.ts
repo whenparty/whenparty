@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {planSpread, secondOfCue, sentenceAt} from '../scripts/theatre/timeline.ts'
+import {planSpread, secondOfCue, sentenceAt, timeSentences} from '../scripts/theatre/timeline.ts'
 
 const plan = planSpread(['Мышь вышла. — Кто там?', 'Никого!'], {from: 10, to: 20, words: [0, 1, 5, 3, 14, 5]}, false)
 
@@ -44,4 +44,24 @@ test('the text on the screen differs from the voice: every word is in a sentence
     [0.5, 1.5, 2.5].map(second => sentenceAt(spread, spread.lead + second)),
     ['«Кто там?!»', '— спросил он.', 'Конец']
   )
+})
+
+test('the text on the screen differs from the voice: each sentence of a film has the second of its first word', () => {
+  const pages = [['Мышь вышла. Кто там?', 'Никого!'], ['Конец.']]
+  const voice = [
+    {from: 10, to: 20, words: [0, 1, 5, 2, 12, 4, 21, 6]},
+    {from: 20, to: 30, words: [0, 3]}
+  ]
+  assert.deepEqual(timeSentences(pages, voice), [
+    [
+      {second: 11, text: 'Мышь вышла.'},
+      {second: 14, text: 'Кто там?'}
+    ],
+    [{second: 16, text: 'Никого!'}],
+    [{second: 23, text: 'Конец.'}]
+  ])
+})
+
+test('the text on the screen differs from the voice: a sentence before the first known word starts with its page', () => {
+  assert.deepEqual(timeSentences([['Мышь вышла.']], [{from: 7, to: 9, words: [5, 1]}]), [[{second: 7, text: 'Мышь вышла.'}]])
 })

@@ -50,13 +50,21 @@ without_http_cache "$site-next" "$site-next"
 mkdir "$work/voice" "$work/certs"
 for card in "$PWD"/src/andrew/*/book.json "$work"/next/src/andrew/mouse-and-bird/book.json; do
   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/books:ro" -v "$card:/book.json:ro" -v "$work/voice:/voice" "$runner" \
-    node /books/tests/silence.ts /book.json /voice
+    sh -c 'node /books/tests/silence.ts /book.json /voice && node /books/tests/blank-film.ts /book.json /voice'
 done
 
 cp -R ../infra/nginx/conf.d "$work/conf.d"
 sed 's/^ssl_verify_client on;$/ssl_verify_client off;/' "$work/conf.d/default.conf" > "$work/default.conf"
 mv "$work/default.conf" "$work/conf.d/default.conf"
 echo 'set_real_ip_from 0.0.0.0/0;' > "$work/conf.d/cloudflare_real_ip.conf"
+cat > "$work/conf.d/country.conf" <<'END'
+map $http_cf_ipcountry $country {
+    default $http_cf_ipcountry;
+    '' AU;
+    none '';
+}
+proxy_set_header CF-IPCountry $country;
+END
 for domain in when.party nii.au; do
   openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$domain" \
     -keyout "$work/certs/$domain.key" -out "$work/certs/$domain.crt" 2>/dev/null

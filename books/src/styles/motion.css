@@ -1,18 +1,4 @@
 .shelf {
-  & #page .front {
-    animation: breathe 7s 2.2s ease-in-out infinite;
-  }
-
-  & #page .book.lit .front {
-    animation: none;
-  }
-
-  @media (hover: hover) {
-    & #page .book:hover .front {
-      animation: none;
-    }
-  }
-
   & #page .asleep {
     animation: sleep 3.6s ease-in-out infinite;
     transform-origin: 50% 100%;
@@ -29,19 +15,6 @@
 
 .paused * {
   animation-play-state: paused !important;
-}
-
-@keyframes breathe {
-  0%,
-  52%,
-  100% {
-    transform: none;
-  }
-
-  66%,
-  80% {
-    transform: rotateY(-24deg);
-  }
 }
 
 @keyframes sleep {
