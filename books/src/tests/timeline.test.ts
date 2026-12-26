@@ -47,21 +47,36 @@ test('the text on the screen differs from the voice: every word is in a sentence
 })
 
 test('the text on the screen differs from the voice: each sentence of a film has the second of its first word', () => {
-  const pages = [['Мышь вышла. Кто там?', 'Никого!'], ['Конец.']]
+  const pages = [['Мышь вышла. Кто я', 'Никого!'], ['Конец.']]
   const voice = [
-    {from: 10, to: 20, words: [0, 1, 5, 2, 12, 4, 21, 6]},
+    {from: 10, to: 20, words: [0, 1, 5, 2, 12, 4, 16, 5, 18, 6]},
     {from: 20, to: 30, words: [0, 3]}
   ]
   assert.deepEqual(timeSentences(pages, voice), [
     [
       {second: 11, text: 'Мышь вышла.'},
-      {second: 14, text: 'Кто там?'}
+      {second: 14, text: 'Кто я'}
     ],
     [{second: 16, text: 'Никого!'}],
     [{second: 23, text: 'Конец.'}]
   ])
 })
 
-test('the text on the screen differs from the voice: a sentence before the first known word starts with its page', () => {
-  assert.deepEqual(timeSentences([['Мышь вышла.']], [{from: 7, to: 9, words: [5, 1]}]), [[{second: 7, text: 'Мышь вышла.'}]])
+for (const {name, words, second} of [
+  {name: 'before the first known word starts with that word', words: [5, 1], second: 8},
+  {name: 'of a page without known words waits for the end of the page', words: [], second: 9}
+])
+  test(`the text on the screen differs from the voice: a sentence ${name}`, () => {
+    assert.deepEqual(timeSentences([['Мышь вышла.']], [{from: 7, to: 9, words}]), [[{second, text: 'Мышь вышла.'}]])
+  })
+
+test('the text on the screen differs from the voice: a sentence whose first word has no second starts with its next known word, and one with no known word after it waits for the end of the page', () => {
+  const words = [0, 1, 6, 2, 21, 4]
+  assert.deepEqual(timeSentences([['Мышь вышла. Кто там был? Никого.']], [{from: 10, to: 20, words}]), [
+    [
+      {second: 11, text: 'Мышь вышла.'},
+      {second: 14, text: 'Кто там был?'},
+      {second: 20, text: 'Никого.'}
+    ]
+  ])
 })

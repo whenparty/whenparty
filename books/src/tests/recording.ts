@@ -7,6 +7,7 @@ export class FakeAudio {
   paused = true
   heard = false
   asked = 0
+  loaded = 0
   readyState = enoughData
   error: object | null = null
   length = 80
@@ -65,6 +66,7 @@ export class FakeAudio {
   }
 
   load(): void {
+    this.loaded++
     this.error = null
     this.#second = 0
     this.#breakOff('AbortError')

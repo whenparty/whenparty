@@ -54,11 +54,12 @@ export class FilmGuide implements Guide {
 
   refresh(): void {
     seek.disabled = this.#show.state !== 'telling'
+    if (!text.hidden && !this.#tells) this.#showText(false)
   }
 
   follow(reading: boolean): void {
-    const {second, state} = this.#show
-    const reads = reading && (state === 'opening' || state === 'telling')
+    const {second} = this.#show
+    const reads = reading && this.#tells
     if (text.hidden === reads) this.#showText(reads)
     const whole = Math.floor(second)
     if (whole !== this.#shown) this.#showTime(whole)
@@ -70,6 +71,10 @@ export class FilmGuide implements Guide {
     stage.classList.remove('film', 'reads')
     reelBox.hidden = text.hidden = true
     text.replaceChildren()
+  }
+
+  get #tells(): boolean {
+    return this.#show.state === 'opening' || this.#show.state === 'telling'
   }
 
   #write(sentences: TimedSentence[]): HTMLElement {
@@ -90,6 +95,7 @@ export class FilmGuide implements Guide {
   }
 
   #showText(shown: boolean): void {
+    if (text.contains(document.activeElement)) stage.focus()
     text.hidden = !shown
     stage.classList.toggle('reads', shown)
     this.#spoken = undefined

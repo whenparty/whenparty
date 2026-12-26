@@ -11,8 +11,8 @@ export type Performance = {
     togglePause(): void
     again(): Promise<void>
   }
-  read(reading: boolean): void
-  point(share: number): void
+  read?(reading: boolean): void
+  point?(share: number): void
 }
 
 export type Guide = {
@@ -56,14 +56,14 @@ export class Player {
     pause.addEventListener('click', () => this.#theatre?.show.togglePause())
     again.addEventListener('click', () => void this.#theatre?.show.again())
     stage.addEventListener('keydown', event => this.#onKey(event))
-    stage.addEventListener('pointermove', event => this.#theatre?.point(event.clientX / stage.clientWidth - 0.5))
+    stage.addEventListener('pointermove', event => this.#theatre?.point?.(event.clientX / stage.clientWidth - 0.5))
   }
 
   raise(theatre: Performance, guide: Guide, {title, author, credits}: Book): void {
     this.#setSilent(false)
     this.#theatre = theatre
     this.#guide = guide
-    theatre.read(this.#reading)
+    theatre.read?.(this.#reading)
     this.#toldOfSilence = this.#voiceLost = false
     stage.setAttribute('aria-label', title)
     news.textContent = ''
@@ -90,8 +90,8 @@ export class Player {
     pause.classList.toggle('paused', paused)
     pauseName.textContent = !paused ? 'Пауза' : show.isSilent || this.#voice.silent ? 'Продолжить' : 'Слушать'
     pause.ariaDisabled = String(state !== 'telling')
-    this.#place(state, barStates.has(state))
     this.#guide!.refresh()
+    this.#place(state, barStates.has(state))
   }
 
   #holdFocus(target: Element): void {
@@ -129,7 +129,7 @@ export class Player {
 
   #setReading(reading: boolean): void {
     this.#reading = reading
-    this.#theatre?.read(reading)
+    this.#theatre?.read?.(reading)
     words.ariaPressed = String(reading)
   }
 

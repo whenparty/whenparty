@@ -213,7 +213,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     storeChanges: keeps(told)
   },
   broken: {
-    prepare: early({...lost, second: 0}),
+    prepare: early({...quiet, second: 0}),
     play: speaks({...heard, second: pageStart}),
     resume: onlyAfterPause,
     pause: onlyOutsidePage,

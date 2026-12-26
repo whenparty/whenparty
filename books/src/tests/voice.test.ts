@@ -146,6 +146,14 @@ test('the voice sounds before the first page: the press asks for the recording o
   assert.equal(audio.heard, true)
 })
 
+test('a tale starts again from its first words: a book opened a second time takes its recording from the start and does not load it again', async () => {
+  const recording = newVoice()
+  const {audio, voice} = recording
+  await reach.stopped(recording)
+  voice.prepare(url)
+  assert.deepEqual({loaded: audio.loaded, second: audio.currentTime}, {loaded: 1, second: 0})
+})
+
 test('the voice sounds before the first page: the sound that the reader turns on while the book opens is not heard until the page starts', async () => {
   const recording = newVoice()
   const {audio, voice} = recording

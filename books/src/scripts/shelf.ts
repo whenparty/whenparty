@@ -4,6 +4,7 @@ import {isCalm} from './motion.ts'
 import {offerOffline} from './offline-hint.ts'
 import {PlainPlayer} from './plain-player.ts'
 import {FilmGuide} from './film/film-guide.ts'
+import {awaitFirstPicture} from './film/first-picture.ts'
 import {Screen} from './film/screen.ts'
 import {PageGuide} from './page-guide.ts'
 import {type Guide, Player} from './player.ts'
@@ -18,6 +19,7 @@ import {RecordedVoice} from './theatre/voice.ts'
 
 type BookLink = HTMLAnchorElement
 type Opened = {theatre: Theatre | Screen; guide: () => Guide}
+type OpenedBook = Opened & {theatre: Theatre}
 
 const tales = import.meta.glob<Tale>('/andrew/*/tale.json', {import: 'default'})
 const packs = import.meta.glob<string>('/andrew/*/pictures.bin', {import: 'default', query: '?url', eager: true})
@@ -32,7 +34,7 @@ const pageTitle = document.title
 const audio = new Audio()
 const voice = new RecordedVoice(audio)
 const video = document.createElement('video')
-video.playsInline = true
+video.playsInline = video.hidden = true
 const film = new RecordedVoice(video)
 const sound = {
   get silent(): boolean {
@@ -60,20 +62,19 @@ const save = isApp()
     )
   : undefined
 
-let prepared: {book: BookLink; opened: Promise<Opened>} | undefined
+let prepared: {book: BookLink; opened: Promise<OpenedBook>} | undefined
 let opened: Opened | undefined
 let waited = 0
 let usesKeys = false
 
-const buildFilm = async (book: BookLink): Promise<Opened> => {
-  const [tale, theatre] = await Promise.all([
-    tales[`/andrew/${book.dataset.tale}/tale.json`]!(),
-    Screen.open(stage, video, film, Number(book.dataset.seconds), follow)
-  ])
+const buildFilm = async (book: BookLink, press: AbortSignal): Promise<Opened> => {
+  if (!video.isConnected) stage.append(video)
+  const [tale] = await Promise.all([tales[`/andrew/${book.dataset.tale}/tale.json`]!(), awaitFirstPicture(video, press)])
+  const theatre = new Screen(video, film, Number(book.dataset.seconds), follow)
   return {theatre, guide: () => new FilmGuide(theatre, timeSentences(tale.pages, tale.voice))}
 }
 
-const buildBook = async (book: BookLink): Promise<Opened> => {
+const buildBook = async (book: BookLink): Promise<OpenedBook> => {
   const folder = `/andrew/${book.dataset.tale}`
   const coverPictures = [...book.querySelectorAll<HTMLImageElement>('.art img')]
   const [{Theatre}, tale] = await Promise.all([
@@ -86,13 +87,15 @@ const buildBook = async (book: BookLink): Promise<Opened> => {
   return {theatre, guide: () => new PageGuide(theatre)}
 }
 
-const prepare = (book: BookLink): Promise<Opened> => {
+const prepare = (book: BookLink, press: AbortSignal): Promise<Opened> => {
   if (prepared?.book === book) return prepared.opened
   void prepared?.opened.then(
     ({theatre}) => theatre.dispose(),
     () => {}
   )
-  const built = isFilm(book) ? buildFilm(book) : buildBook(book)
+  prepared = undefined
+  if (isFilm(book)) return buildFilm(book, press)
+  const built = buildBook(book)
   prepared = {book, opened: built}
   built.catch(() => {
     if (prepared?.opened === built) prepared = undefined
@@ -113,19 +116,17 @@ const setInert = (inert: boolean): void => {
   document.documentElement.classList.toggle('reading', inert)
 }
 
-const getReady = async (book: BookLink): Promise<boolean> => {
+const getReady = async (book: BookLink, press: AbortSignal): Promise<boolean> => {
   const pressedAt = performance.now()
   ;(isFilm(book) ? film : voice).prepare(book.dataset.voice!)
   wakeRustle()
   book.classList.add('lit')
-  opened = await prepare(book).catch(() => undefined)
-  const wanted = book.classList.contains('lit')
-  if (opened && wanted && isFilm(book)) return true
-  book.classList.remove('lit')
-  if (!opened) return false
-  if (!wanted) return true
+  const ready = await prepare(book, press).catch(() => undefined)
+  if (!ready || press.aborted) return false
+  opened = ready
+  if (isFilm(book)) return true
   waited = (performance.now() - pressedAt) / 1000
-  book.classList.add('flat')
+  book.classList.replace('lit', 'flat')
   await new Promise(resolve => setTimeout(resolve, isCalm() ? 0 : flatteningMilliseconds))
   return true
 }
@@ -162,7 +163,6 @@ const openText = (): void => {
 }
 
 const showText = (book: BookLink): void => {
-  putBack(book)
   if (isBookPage) return openText()
   history.replaceState(null, '', `${book.href}#text`)
   history.scrollRestoration = 'manual'
@@ -190,7 +190,6 @@ const reading = new Reading(books, !isBookPage, {
   reload: () => location.reload(),
   close: () => opened!.theatre.show.close(),
   getReady,
-  setLit: (book, lit) => void book.classList.toggle('lit', lit && !book.classList.contains('flat')),
   open: openBook,
   putBack,
   showText,

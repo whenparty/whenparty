@@ -42,7 +42,7 @@ const nextFrame = (): Promise<void> => new Promise(resolve => window.requestAnim
 const raise = async (state: ReelState = 'telling'): Promise<{reel: Reel; picture: HTMLElement}> => {
   const picture = document.createElement('video')
   const reel = new RealReel(65, voice, {changed: () => player.refresh(), moved: () => {}})
-  player.raise({show: reel, read: () => {}, point: () => {}}, new FilmGuide({show: reel, picture}, paragraphs), book)
+  player.raise({show: reel}, new FilmGuide({show: reel, picture}, paragraphs), book)
   void reel.open(true)
   while (state !== 'opening' && reel.voiceState !== 'sounding') {
     reel.tick(0.05)
@@ -171,6 +171,10 @@ const reach: {readonly [S in State]: (text: HTMLElement) => void} = {follows: ()
 
 const happen: {readonly [E in Event]: (reel: Reel, text: HTMLElement) => Promise<void>} = {
   nextSentence: reel => stand(reel, 15),
+  filmStops: async reel => {
+    reel.togglePause()
+    await stand(reel, 9)
+  },
   readerScrolls: async (reel, text) => {
     scroll(text)
     await stand(reel, 15)
@@ -263,16 +267,45 @@ test('a press breaks the film: the slider and the picture of a shut film move no
   assert.deepEqual([reel.second, reel.paused], [second, paused])
 })
 
-test('the focus gets lost: it goes from the slider to «Ещё раз» at the end, where the text is gone', async () => {
-  const {reel} = await raise()
-  fireEvent.click(button('Текст'))
-  slider().focus()
-  voice.second = 65
-  reel.tick(0.05)
-  await nextFrame()
-  assert.equal(document.activeElement!.id, 'again')
-  assert.equal(byId('text-of-film').hidden, true)
+test('the focus gets lost: a press on «Текст» leaves it on the button', async () => {
+  await raise()
+  const words = button('Текст')
+  words.focus()
+  for (const press of ['shows', 'hides']) {
+    fireEvent.click(words)
+    await nextFrame()
+    assert.equal(document.activeElement, words, `the press that ${press} the text`)
+  }
 })
+
+test('a press breaks the film: a pointer that passes over the film breaks nothing, though only a paper theatre follows it', async () => {
+  await raise()
+  const errors: string[] = []
+  const note = (event: ErrorEvent): void => {
+    event.preventDefault()
+    errors.push(event.message)
+  }
+  window.addEventListener('error', note)
+  fireEvent.pointerMove(byId('stage'), {clientX: 10})
+  window.removeEventListener('error', note)
+  assert.deepEqual(errors, [])
+})
+
+for (const [name, part] of [
+  ['the slider', slider],
+  ['the text', () => byId('text-of-film')]
+] as const)
+  test(`the focus gets lost: it goes from ${name} to «Ещё раз» at the end, where the text is gone`, async () => {
+    const {reel} = await raise()
+    fireEvent.click(button('Текст'))
+    await nextFrame()
+    part().focus()
+    assert.equal(document.activeElement, part())
+    voice.second = 65
+    reel.tick(0.05)
+    assert.equal(document.activeElement!.id, 'again')
+    assert.equal(byId('text-of-film').hidden, true)
+  })
 
 test('a book stays open on the shelf: the shut film leaves no text, no slider and no presses behind', async () => {
   const {reel, picture} = await raise()
