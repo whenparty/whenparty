@@ -1,26 +1,32 @@
 name: Health
+run-name: ${{ github.event.schedule == '17 */3 * * *' && 'Health, traffic' || 'Health' }}
 
 on:
   schedule:
     - cron: '0 4 * * 1'
+    - cron: '17 */3 * * *'
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   health:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_REPORT_KEY: ${{ secrets.VPS_REPORT_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event.schedule != '17 */3 * * *'
         with:
           persist-credentials: false
 
       - name: Check the VPS
+        if: github.event.schedule != '17 */3 * * *'
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_REPORT_KEY: ${{ secrets.VPS_REPORT_KEY }}
           VPS_REPORT_USERS: ${{ secrets.VPS_REPORT_USERS }}
         run: |
           set -eu
@@ -31,3 +37,25 @@ jobs:
           ssh -i "$work/key" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new \
             -o UserKnownHostsFile="$work/known_hosts" "whenparty-report@$VPS_HOST" > "$work/report" 2>/dev/null
           sh infra/scripts/check-vps-report.sh . "$VPS_REPORT_USERS" "$work/ranges" < "$work/report" > /dev/null 2>&1
+
+      - name: Check the traffic of the VPS
+        if: github.event.schedule == '17 */3 * * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          failed=$(gh run list --workflow health.yml --status failure --created ">=$(date -u +%F)" \
+            --json displayTitle --jq 'map(select(.displayTitle == "Health, traffic")) | length' 2>/dev/null || echo 0)
+          if [ "$failed" != 0 ]; then exit 0; fi
+          umask 077
+          work=$(mktemp -d)
+          printf '%s\n' "$VPS_REPORT_KEY" > "$work/key"
+          for pause in 60 60 0; do
+            ssh -i "$work/key" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new \
+              -o UserKnownHostsFile="$work/known_hosts" "whenparty-report@$VPS_HOST" 2>/dev/null > "$work/report" || true
+            if grep -qx 'traffic ok' "$work/report"; then exit 0; fi
+            if grep -qx 'traffic low' "$work/report"; then exit 1; fi
+            sleep "$pause"
+          done
+          exit 1

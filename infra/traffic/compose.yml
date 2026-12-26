@@ -1,0 +1,20 @@
+name: infra-traffic
+
+services:
+  traffic-limit:
+    image: ${IMAGE:-ghcr.io/whenparty/traffic-limit:latest}
+    container_name: traffic-limit
+    restart: unless-stopped
+    mem_limit: 16m
+    memswap_limit: 16m
+    network_mode: host
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./state:/state

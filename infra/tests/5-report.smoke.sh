@@ -6,6 +6,7 @@ spec=$repo/infra/docs/specs/5-report.md
 questions=$repo/infra/docs/vps-report.md
 label=whenparty.report-test
 image=whenparty-report-test
+traffic=traffic-limit
 host=report-test-host
 canary=report-test-canary
 exited=report-test-exited
@@ -58,6 +59,8 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 EOF
 
+docker build -q -t "$image-traffic" "$repo/infra/traffic" >/dev/null
+docker run -d --name "$traffic" --label "$label" --cap-drop ALL --cap-add NET_ADMIN --tmpfs /state "$image-traffic" >/dev/null
 docker run -d --name "$canary" --label "$label" -e SECRET=env-canary-container "$image" \
   sh -c 'echo log-canary; exec sleep 600' arg-canary-container >/dev/null
 docker run -d --name "$exited" --label "$label" --log-driver none "$image" true >/dev/null
@@ -169,7 +172,8 @@ ssh (port|permitrootlogin|passwordauthentication|kbdinteractiveauthentication) [
 fail2ban (running|stopped)
 fail2ban_jail [^ ]+ banned=[0-9]+
 user [^ ]+ password=(yes|no|empty) keys=[0-9]+
-(packages|auto_updates|docker_disk|port|ufw|ssh|fail2ban) unavailable
+traffic (ok|low)
+(packages|auto_updates|docker_disk|port|ufw|ssh|fail2ban|traffic) unavailable
 docker_user (ipv4|ipv6) unavailable
 EOF
 
@@ -177,7 +181,7 @@ check '5-1 the report exits with 0' "$(cat "$work/full.exit")" 0
 check '5-1 each line has a key of the table and its fields' "$(grep -Evx -f "$work/formats" "$work/full" || true)" ''
 check '5-1 the report prints every key of the table' "$(comm -23 "$work/spec-keys" "$work/report-keys" | tr '\n' ' ')" ''
 check '5-1 the report prints no key outside the table' "$(comm -13 "$work/spec-keys" "$work/report-keys" | tr '\n' ' ')" ''
-for key in os uptime_days reboot_required packages auto_updates load memory swap disk ufw ufw_default ufw_blocked_sources fail2ban; do
+for key in os uptime_days reboot_required packages auto_updates load memory swap disk ufw ufw_default ufw_blocked_sources fail2ban traffic; do
   check "5-1 $key prints one line" "$(has_line full "$key .*")" 1
 done
 check '5-1 docker_disk prints one line for each type' "$(has_line full 'docker_disk (images|containers|local_volumes|build_cache) .*')" 4
@@ -220,6 +224,7 @@ check '5-1 password login over SSH' "$(has_line full 'ssh passwordauthentication
 check '5-1 keyboard-interactive login over SSH' "$(has_line full 'ssh kbdinteractiveauthentication [a-z]+')" 1
 check '5-1 fail2ban runs' "$(has_line full 'fail2ban running')" 1
 check '5-1 a jail gives the number it bans' "$(has_line full 'fail2ban_jail sshd banned=1')" 1
+check '5-1 a balance of traffic that has just started is low' "$(has_line full 'traffic low')" 1
 check '5-1 a user with keys in both files can log in' "$(has_line full 'user deployer password=no keys=3')" 1
 check '5-1 a user with a password can log in' "$(has_line full 'user withpassword password=yes keys=0')" 1
 check '5-1 a user with an empty password can log in' "$(has_line full 'user nopassword password=empty keys=0')" 1
@@ -245,7 +250,7 @@ on_host '
     mv "$program" "$program.off"
   done
   mv /usr/local/bin/docker /usr/local/bin/docker.off
-  printf "#!/bin/sh\nif [ \"\$1 \$2\" = \"system df\" ]; then exec docker.off \"\$@\"; fi\nexec sleep 60\n" >/usr/local/bin/docker
+  printf "#!/bin/sh\nif [ \"\$1 \$2\" = \"system df\" ]; then exec docker.off \"\$@\"; fi\nif [ \"\$1\" = exec ]; then exit 1; fi\nexec sleep 60\n" >/usr/local/bin/docker
   mv /usr/sbin/sshd /usr/sbin/sshd.off
   printf "#!/bin/sh\necho stderr-canary >&2\nexit 1\n" >/usr/sbin/sshd
   mv /usr/bin/fail2ban-client /usr/bin/fail2ban-client.off
@@ -256,7 +261,7 @@ start=$(date +%s)
 report missing
 check '5-3 the report exits with 0 when programs are missing, fail or hang' "$(cat "$work/missing.exit")" 0
 check '5-3 a program that hangs is given up within 10 seconds' "$(test $(($(date +%s) - start)) -lt 25 && echo yes)" yes
-for group in packages auto_updates docker_disk port ufw ssh fail2ban; do
+for group in packages auto_updates docker_disk port ufw ssh fail2ban traffic; do
   check "5-3 $group is unavailable without its program" "$(has_line missing "$group unavailable")" 1
 done
 check '5-3 docker_user is unavailable for each family without its program' \
@@ -283,7 +288,9 @@ on_host '
   printf "#!/bin/sh\necho Listing...\necho \"app-security-tools/noble-updates 2.0 amd64 [upgradable from: 1.0]\"\necho \"openssl/noble-updates,noble-security 3.0 amd64 [upgradable from: 2.0]\"\n" >/usr/bin/apt
   chmod +x /usr/bin/apt
 '
+docker exec "$traffic" sed -i "s/^[^ ]*/$((200 * 1073741824))/" /state/balance
 report stopped
+check '5-1 a balance of traffic of 200 GB is not low' "$(has_line stopped 'traffic ok')" 1
 check '5-1 each line has a key of the table and its fields when services stop' \
   "$(grep -Evx -f "$work/formats" "$work/stopped" || true)" ''
 check '5-1 no port is listed when nothing listens' "$(has_line stopped 'port .*')" 0
@@ -355,6 +362,7 @@ fail2ban running
 fail2ban_jail sshd banned=2
 user deployer password=no keys=1
 user whenparty-report password=no keys=2
+traffic ok
 EOF
 
 goals() {
@@ -371,9 +379,12 @@ goal() {
 goals "$work/goals/report" >"$work/goals/all"
 check '5-6 a report that meets every goal gives ok for each goal, in the order of the table, and exit 0' "$(cat "$work/goals/all")" \
   "$(printf 'ok %s\n' security-updates package-lists auto-updates no-reboot memory load disk logs old-images services restarts \
-    only-ours open-ports cloudflare ufw users ssh fail2ban; echo 'exit 0')"
+    only-ours open-ports cloudflare ufw users ssh fail2ban traffic; echo 'exit 0')"
 check '5-6 a goal that fails gives exit 1' \
   "$(sed 's/security=0/security=1/' "$work/goals/report" >"$work/goals/variant"; goals "$work/goals/variant" | tail -n 1)" 'exit 1'
+check '5-6 a low balance fails traffic' "$(goal traffic 's/^traffic ok/traffic low/')" 'failed traffic'
+check '5-6 a balance that nobody counts fails traffic' "$(goal traffic 's/^traffic ok/traffic unavailable/')" 'failed traffic'
+check '5-6 a report without the balance fails traffic' "$(goal traffic '/^traffic/d')" 'failed traffic'
 check '5-6 a security update fails security-updates' "$(goal security-updates 's/security=0/security=1/')" 'failed security-updates'
 check '5-6 lists of 3 days fail package-lists' "$(goal package-lists 's/lists_age_days=2/lists_age_days=3/')" 'failed package-lists'
 check '5-6 lists of unknown age fail package-lists' "$(goal package-lists 's/lists_age_days=2/lists_age_days=none/')" 'failed package-lists'

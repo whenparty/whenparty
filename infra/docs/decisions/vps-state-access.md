@@ -22,7 +22,7 @@ Agents need the state of the VPS, such as its updates, firewall, open ports, con
 
 ## Decision
 
-A user whose key runs only the script. It is the only option in which what leaves the VPS is a fixed list that a test checks, and in which a prompt injection can at worst print that list. The list is reviewed on a date, as [vps-report.md](../vps-report.md#review-of-the-list) says, so a question that it lacks costs a change of the script, not a wider access. The report runs only when an agent asks for it, because the history that a monitoring agent would keep already exists outside the VPS.
+A user whose key runs only the script. It is the only option in which what leaves the VPS is a fixed list that a test checks, and in which a prompt injection can at worst print that list. The list is reviewed on a date, as [vps-report.md](../vps-report.md#review-of-the-list) says, so a question that it lacks costs a change of the script, not a wider access. The report runs only when an agent or [Health](../vps-report.md#weekly-check) reads it, because the history that a monitoring agent would keep already exists outside the VPS.
 
 ## Consequences
 
