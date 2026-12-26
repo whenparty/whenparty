@@ -10,7 +10,7 @@ description: Fairy tales with pictures and a voice. Choose a book, and it opens,
 ---
 {% import "shelf-parts.njk" as parts %}
 {% include "header.njk" %}
-{% set newest = shelf.books | last %}
+{% set first = shelf.books[0] %}
 <main class="page-width">
   <section class="intro">
     <p class="eyebrow"><span class="eyebrow-stroke" aria-hidden="true"></span> TALES FOR AFTER THE PARTY</p>
@@ -25,11 +25,10 @@ description: Fairy tales with pictures and a voice. Choose a book, and it opens,
           {{ parts.clouds(3) }}
           <span class="mini">
             <span class="row">
-              <span class="pile"><span class="book cover-{{ newest.slug }}">{{ parts.cover(newest.slug, newest.cover, "Andrew’s Books", "en", newest.cover.peek) }}</span></span>
+              <span class="pile"><span class="book cover-{{ first.slug }}">{{ parts.cover(first.slug, first.cover, "Andrew’s Books", "en") }}</span></span>
               {%- for back in pile %}
               <span class="pile"><span class="book cover-{{ back.slug }}">{{ parts.cover("mouse-and-bird", back.cover) }}</span></span>
               {%- endfor %}
-              <span class="mouse">{{ parts.sleepingMouse() }}</span>
             </span>
             {{ parts.plank() }}
           </span>
