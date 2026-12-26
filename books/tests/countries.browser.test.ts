@@ -27,9 +27,10 @@ for (const {country, closed} of [
 
 test('a viewer loses the books: the address of a film in a closed country says why it is not shown and leads to the shelf', async ({
   context,
+  extraHTTPHeaders,
   page
 }) => {
-  await context.route('**/*', route => route.continue({headers: {...route.request().headers(), 'cf-ipcountry': 'US'}}))
+  await context.setExtraHTTPHeaders({...extraHTTPHeaders, 'CF-IPCountry': 'US'})
   await page.goto('/andrew/new-sun/')
   await expect(page.getByText('Этот мультик в вашей стране не показывается.')).toBeVisible()
   await expectAccessible(page, {'link-name': ['a[href$="andrew/"]']})
