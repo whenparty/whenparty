@@ -209,11 +209,31 @@ export const isWholeOnScreen = async (page: Page): Promise<void> => {
   expect.soft(beyondTheEdge, `parts of ${page.url()} beyond the edge of the screen`).toEqual([])
 }
 
-export const isShelfWholeOnScreen = async (page: Page): Promise<void> => {
-  await page.goto('/andrew/')
-  await book(page).evaluate(testBook => testBook.closest('li')!.remove())
-  await isWholeOnScreen(page)
-}
+export const showBooks = (page: Page, count: number): Promise<void> =>
+  page.getByRole('list', {name: 'Books'}).evaluate((shelf, count) => {
+    while (shelf.children.length > count) shelf.lastElementChild!.remove()
+    while (shelf.children.length < count) shelf.append(shelf.lastElementChild!.cloneNode(true))
+  }, count)
+
+export const booksOnBoards = (page: Page): Promise<number[]> =>
+  page.locator('.plank').evaluateAll(boards => {
+    const books = [...document.querySelectorAll('.book')].map(book => book.getBoundingClientRect())
+    return boards
+      .filter(board => board.checkVisibility())
+      .map(board => {
+        const {left, right, top} = board.getBoundingClientRect()
+        const {bottom} = board.querySelector('.plank-top')!.getBoundingClientRect()
+        return books.filter(book => book.left >= left && book.right <= right && book.bottom > top && book.bottom < bottom).length
+      })
+  })
+
+export const coveredBooks = (page: Page): Promise<number[]> =>
+  page.locator('.book').evaluateAll(books =>
+    books.flatMap((book, index) => {
+      const {left, top, width, height} = book.querySelector('.front')!.getBoundingClientRect()
+      return book.contains(document.elementFromPoint(left + width * 0.9, top + height / 2)) ? [] : [index + 1]
+    })
+  )
 
 export const tabTo = async (page: Page, target: string, key = 'Tab'): Promise<void> => {
   for (let presses = 0; presses < 12; presses++) {

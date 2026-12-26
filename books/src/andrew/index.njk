@@ -15,13 +15,12 @@ description: Fairy tales made up by Andrew, told aloud in Russian. Choose a book
 <main id="page">
   <h1>Andrew’s <em>Books</em></h1>
   <p class="tagline">Fairy tales in Russian</p>
-  <div class="board">
-    <ul class="row" aria-label="Books">
+  <div class="board boards">
+    <ul class="books" aria-label="Books">
       {%- for book in shelf.books %}
-      <li>{{ parts.bookLink(book) }}</li>
+      <li>{{ parts.bookLink(book) }}<span class="tier">{{ parts.plank() }}</span></li>
       {%- endfor %}
     </ul>
-    {{ parts.plank() }}
     {% include "offline-hint.njk" %}
   </div>
 </main>

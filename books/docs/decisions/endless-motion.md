@@ -20,7 +20,7 @@ The main site made the same choice for its balloons, as its [endless-bob.md](/ww
 
 ## Decision
 
-Move without end, with no control on the shelf, and with covers that open only under the pointer and at a press, because a cover that opens by itself looks like a fault of the page sooner than like a hint. The section is a book of moving pictures: what a reader comes for moves from the press to the last page, so a control over the motion at rest changes little for a reader whom motion troubles, and a control over all motion leaves no tale. Such a reader asks the device for reduced motion, which stops the shelf and stills a paper tale, and in the open book the pause stops everything. That outweighs meeting 2.2.2 on the shelf with a button that stops the least of the motion or with a shelf that stands still.
+Move without end, with no control on the shelf, and with covers that never open by themselves, because a cover that does looks like a fault of the page sooner than like a hint. The section is a book of moving pictures: what a reader comes for moves from the press to the last page, so a control over the motion at rest changes little for a reader whom motion troubles, and a control over all motion leaves no tale. Such a reader asks the device for reduced motion, which stops the shelf and stills a paper tale, and in the open book the pause stops everything. That outweighs meeting 2.2.2 on the shelf with a button that stops the least of the motion or with a shelf that stands still.
 
 ## Consequences
 

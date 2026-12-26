@@ -1,4 +1,19 @@
-import {book, button, expect, expectAccessible, goNearEnd, isShut, movements, onPage, sounds, tale, test, theEnd, words} from './visitor.ts'
+import {
+  book,
+  button,
+  expect,
+  expectAccessible,
+  goNearEnd,
+  isShut,
+  movements,
+  onPage,
+  openShare,
+  sounds,
+  tale,
+  test,
+  theEnd,
+  words
+} from './visitor.ts'
 
 const player = ['#back', '#sound', '#words', '#previous', '#next', '#pause']
 const partOfTale = /\/(pictures|tale)-|\/voice\//
@@ -108,7 +123,7 @@ test('a reader with a mouse opens a book from the shelf, listens, stops it from 
     await expectAccessible(page, {'button-name': ['#back', '#again'], 'target-size': ['#back', '#again']})
   })
 
-  await test.step('the page of the tale loads by its own address, meets WCAG 2.2 AA with its text open, and Back leads to the shelf', async () => {
+  await test.step('the page of the tale loads by its own address and meets WCAG 2.2 AA with its text open', async () => {
     await page.emulateMedia({reducedMotion: 'no-preference'})
     await page.setViewportSize({width: 1280, height: 800})
     asked.clear()
@@ -132,6 +147,37 @@ test('a reader with a mouse opens a book from the shelf, listens, stops it from 
       'parts of the tale before a press'
     ).toEqual([])
     expect(askedForApp, 'files that only the app needs').toEqual([])
+  })
+
+  await test.step('on the page of the tale, the cover under the pointer opens in front of the shelf, and shuts in one swing in front of the pages', async () => {
+    await book(page).hover()
+    await expect.poll(openShare(page)).toBeGreaterThan(0.2)
+    const cover = () =>
+      book(page).evaluate(link => {
+        const front = link.querySelector('.front')!.getBoundingClientRect()
+        const lowest = document.elementFromPoint(front.right - 3, front.bottom - 3)
+        return front.bottom - link.getBoundingClientRect().bottom > 12 && link.contains(lowest)
+      })
+    await expect.poll(cover, 'the lower corner of the cover hangs over the shelf').toBe(true)
+    await page.mouse.move(1, 1)
+    const inFront = await book(page).evaluate(link => {
+      const front = link.querySelector('.front')!
+      const swing = front.getAnimations().find(motion => motion instanceof CSSTransition)!
+      swing.pause()
+      const end = Number(swing.effect!.getComputedTiming().endTime)
+      const seen = Array.from({length: 41}, (_, step) => {
+        swing.currentTime = (end * step) / 41
+        const {right, y, height} = front.getBoundingClientRect()
+        return front.contains(document.elementFromPoint(right - 4, y + height / 2))
+      })
+      swing.finish()
+      return seen
+    })
+    expect(inFront).toEqual(Array(41).fill(true))
+    await isShut(page)
+  })
+
+  await test.step('Back leads from the page of the tale to the shelf', async () => {
     await page.goBack()
     await expect(page.getByRole('heading', {name: 'Andrew’s Books'})).toBeVisible()
   })
