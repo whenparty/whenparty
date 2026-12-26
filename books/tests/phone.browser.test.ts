@@ -1,15 +1,17 @@
 import type {Page} from '@playwright/test'
 import {
   book,
+  booksOnBoards,
   type Box,
   button,
+  coveredBooks,
   expect,
   expectAccessible,
-  isShelfWholeOnScreen,
   isShut,
   isWholeOnScreen,
   onPage,
   overlap,
+  showBooks,
   tale,
   test,
   words
@@ -40,7 +42,25 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
     await isWholeOnScreen(page)
     await page.goto(tale.address)
     await isWholeOnScreen(page)
-    await isShelfWholeOnScreen(page)
+    await page.goto('/andrew/')
+    await isWholeOnScreen(page)
+  })
+
+  await test.step('three books stand whole on a board, the fourth on the next one, and a tablet has four on a board', async () => {
+    for (const {width, height, boards} of [
+      {width: 320, height: 1000, boards: [3]},
+      {width: 320, height: 1000, boards: [3, 1]},
+      {width: 820, height: 1180, boards: [4, 1]}
+    ]) {
+      const books = boards.reduce((sum, onBoard) => sum + onBoard)
+      await page.setViewportSize({width, height})
+      await page.goto('/andrew/')
+      await showBooks(page, books)
+      await isWholeOnScreen(page)
+      expect.soft(await booksOnBoards(page), `${books} books on their boards at ${width} px`).toEqual(boards)
+      expect.soft(await coveredBooks(page), `books under another one of ${books} at ${width} px`).toEqual([])
+    }
+    await page.setViewportSize(narrow)
   })
 
   await test.step('the steps of «Слушать без интернета» fit on the screen', async () => {
@@ -107,16 +127,18 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
       expect.soft(overlap(await boxOf(page, name), text), `«${words[name]}» lies on the text`).toBe(false)
   })
 
-  await test.step('the touch that opened the book leaves its cover shut', async () => {
+  await test.step('the touch that opened the book leaves it shut and as large as the others', async () => {
     await page.goBack()
     await expect(book(page)).toBeFocused()
     await book(page).hover()
     await isShut(page)
+    const widths = await page.locator('.front').evaluateAll(covers => covers.map(cover => Math.round(cover.getBoundingClientRect().width)))
+    expect(new Set(widths).size, `widths of the covers: ${widths}`).toBe(1)
   })
 
   await test.step('on an upright iPad, «Слушать без интернета» stands right under the shelf', async () => {
     await page.setViewportSize({width: 820, height: 1180})
-    const shelf = (await page.locator('.plank').boundingBox())!
+    const shelf = (await page.locator('.plank:visible').last().boundingBox())!
     expect((await button(page, 'listenOffline').boundingBox())!.y - shelf.y - shelf.height).toBeLessThan(44)
   })
 })

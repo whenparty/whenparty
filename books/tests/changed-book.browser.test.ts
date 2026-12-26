@@ -1,6 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs'
 import type {Page} from '@playwright/test'
-import {expect, expectAccessible, goNearEnd, isShelfWholeOnScreen, isWholeOnScreen, onPage, sounds, test, theEnd, words} from './visitor.ts'
+import {expect, expectAccessible, goNearEnd, isWholeOnScreen, onPage, sounds, test, theEnd, words} from './visitor.ts'
 
 type Card = {title: string; credits: string; movie?: object}
 
@@ -18,7 +18,8 @@ for (const slug of changedBooks) {
     await test.step('its cover on the shelf and its own page fit on a narrow screen and meet WCAG 2.2 AA', async () => {
       const {width, height} = page.viewportSize()!
       await page.setViewportSize({width: 320, height: 640})
-      await isShelfWholeOnScreen(page)
+      await page.goto('/andrew/')
+      await isWholeOnScreen(page)
       await page.goto(`/andrew/${slug}/`)
       await isWholeOnScreen(page)
       await page.getByText(words.textOfTale).click()

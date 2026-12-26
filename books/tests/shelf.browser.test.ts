@@ -1,6 +1,20 @@
 import type {Page, Request} from '@playwright/test'
 import {installed} from './app.ts'
-import {book, button, expect, expectAccessible, isShut, movements, openShare, tabTo, tale, test, words} from './visitor.ts'
+import {
+  book,
+  booksOnBoards,
+  button,
+  coveredBooks,
+  expect,
+  expectAccessible,
+  isShut,
+  movements,
+  showBooks,
+  tabTo,
+  tale,
+  test,
+  words
+} from './visitor.ts'
 
 declare global {
   interface Window {
@@ -120,32 +134,38 @@ test('a reader comes from the front page to the shelf, looks at the books and pu
     expect(flakes, 'about 7 flakes in 3 s at rest, about 100 from an open cover').toBeLessThan(40)
   })
 
-  await test.step('the cover under the pointer comes out in front of the shelf, and shuts in one swing in front of the pages', async () => {
-    await book(page).hover()
-    await expect.poll(openShare(page)).toBeGreaterThan(0.2)
-    const cover = () =>
-      book(page).evaluate(link => {
-        const front = link.querySelector('.front')!.getBoundingClientRect()
-        const lowest = document.elementFromPoint(front.right - 3, front.bottom - 3)
-        return front.bottom - link.getBoundingClientRect().bottom > 12 && link.contains(lowest)
-      })
-    await expect.poll(cover, 'the lower corner of the cover hangs over the shelf').toBe(true)
-    await page.mouse.move(1, 1)
-    const inFront = await book(page).evaluate(link => {
-      const front = link.querySelector('.front')!
-      const swing = front.getAnimations().find(motion => motion instanceof CSSTransition)!
-      swing.pause()
-      const end = Number(swing.effect!.getComputedTiming().endTime)
-      const seen = Array.from({length: 41}, (_, step) => {
-        swing.currentTime = (end * step) / 41
-        const {right, y, height} = front.getBoundingClientRect()
-        return front.contains(document.elementFromPoint(right - 4, y + height / 2))
-      })
-      swing.finish()
-      return seen
-    })
-    expect(inFront).toEqual(Array(41).fill(true))
+  await test.step('with a pointer, five books stand close on a board and the sixth on the next one, and up to 640 px there are three on a board', async () => {
+    const {width, height} = page.viewportSize()!
+    await book(page).blur()
+    for (const {at, boards, covered} of [
+      {at: width, boards: [4], covered: []},
+      {at: width, boards: [5, 1], covered: [1, 2, 3, 4]},
+      {at: 640, boards: [3, 2], covered: []},
+      {at: 641, boards: [5], covered: [1, 2, 3, 4]}
+    ]) {
+      await page.setViewportSize({width: at, height: 1200})
+      await showBooks(
+        page,
+        boards.reduce((sum, onBoard) => sum + onBoard)
+      )
+      expect.soft(await booksOnBoards(page), `books on their boards at ${at} px`).toEqual(boards)
+      await expect.poll(() => coveredBooks(page), `books under another one on ${boards} at ${at} px`).toEqual(covered)
+    }
+    await page.setViewportSize({width, height})
+  })
+
+  await test.step('a book that another one covers comes out whole and shut under the pointer and at the focus, and goes back', async () => {
+    const width = () => book(page).evaluate(link => link.querySelector('.front')!.getBoundingClientRect().width)
+    const inPlace = await width()
+    await book(page).hover({position: {x: 40, y: 100}})
+    await expect.poll(() => coveredBooks(page), 'the first book is out').not.toContain(1)
+    await expect.poll(width, 'the book under the pointer is larger').toBeGreaterThan(inPlace * 1.05)
     await isShut(page)
+    await page.mouse.move(1, 1)
+    await expect.poll(() => coveredBooks(page), 'the first book is back').toContain(1)
+    await tabTo(page, '#offline-line button')
+    await tabTo(page, tale.link, 'Shift+Tab')
+    await expect.poll(() => coveredBooks(page), 'the first book is out at the focus').not.toContain(1)
   })
 
   await test.step('the keyboard opens the steps of «Слушать без интернета» and comes back to the line', async () => {
