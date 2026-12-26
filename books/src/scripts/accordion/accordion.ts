@@ -32,6 +32,7 @@ import {type Folds, foldsAt, pageHeight, pageWidth, placeAt, risenAt} from './fo
 import {Gaze} from './gaze.ts'
 import {Lens} from './lens.ts'
 import {LeafLight} from './light.ts'
+import {Quality} from './quality.ts'
 import {isEndBeside} from './room.ts'
 import {Slope} from './slope.ts'
 
@@ -40,10 +41,10 @@ const driftToJump = 0.3
 const settling = 2.6
 const settled = 0.0005
 const sharpestPixels = 1.6
-const slowFrame = 0.024
-const framesToJudge = 40
 const widestPhone = 500
 const pageWidthOnPhone = 960
+const samplesOnPhone = {fewest: 10, first: 12, most: 16}
+const samplesOnComputer = {fewest: 10, first: 20, most: 26}
 
 type Page = {front: Slope<MeshLambertMaterial>; back: Slope<MeshLambertMaterial>; rib: Mesh; name: string; inSight: boolean}
 export type Staging = {tale: Tale; picturesUrl: string}
@@ -73,12 +74,7 @@ export class Accordion implements Performance {
   readonly #table: Mesh<BufferGeometry, MeshLambertMaterial>
   readonly #paper: MeshLambertMaterial
   readonly #blank = plain(251, 236, 212)
-  readonly #fewestSamples = 10
-  readonly #mostSamples: number
-  #samples: number
-  #scale = 1
-  #slow = 0
-  #judged = 0
+  readonly #quality: Quality
   #placeOnShelf: () => Frame = () => new DOMRect(0, 0, 200, 200)
   #lastFrame = 0
   #second = 0
@@ -95,8 +91,7 @@ export class Accordion implements Performance {
     this.#turns = tale.turns!
     this.#plan = planTale(tale)[0]!
     const onPhone = matchMedia('(pointer: coarse)').matches
-    this.#samples = onPhone ? 12 : 20
-    this.#mostSamples = onPhone ? 16 : 26
+    this.#quality = new Quality(onPhone ? samplesOnPhone : samplesOnComputer)
     this.#renderer = new WebGLRenderer({antialias: false, powerPreference: 'high-performance'})
     this.#renderer.autoClear = false
     this.#renderer.shadowMap.enabled = true
@@ -148,6 +143,7 @@ export class Accordion implements Performance {
     this.#ahead = calm ? 0 : -1
     this.#breath = 0
     this.#gaze.makeRoom(this.#size, 1)
+    this.#quality.try(() => this.#secondsToDraw())
     this.#draw(0)
     this.#lastFrame = performance.now()
     requestAnimationFrame(this.#step)
@@ -180,9 +176,18 @@ export class Accordion implements Performance {
     const seconds = Math.min(longestFrame, Math.max(0, now - this.#lastFrame) / 1000)
     this.#lastFrame = now
     this.show.tick(seconds)
-    if (this.#hasDrawn) this.#judge(seconds)
+    if (this.#hasDrawn && document.visibilityState === 'visible' && this.show.flight === 1) this.#quality.judge(seconds)
     this.#draw(seconds)
     requestAnimationFrame(this.#step)
+  }
+
+  #secondsToDraw(): number {
+    const startedAt = performance.now()
+    this.#drawn = ''
+    this.#draw(0)
+    const gl = this.#renderer.getContext()
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    return (performance.now() - startedAt) / 1000
   }
 
   #moveTo(second: number): void {
@@ -218,7 +223,8 @@ export class Accordion implements Performance {
     const breath = this.show.calm ? 0 : this.#breath
     const ridge = this.#gaze.look(place, folds, this.#pages.length, breath, !this.show.calm, {width, height})
     const {camera, focus} = this.#gaze
-    const drawn = [place, breath, this.#arrived, width, height, this.#samples, this.#scale, ...camera.projectionMatrix.elements].join()
+    const {samples, scale} = this.#quality
+    const drawn = [place, breath, this.#arrived, width, height, samples, scale, ...camera.projectionMatrix.elements].join()
     this.#hasDrawn = drawn !== this.#drawn
     if (!this.#hasDrawn) return
     this.#drawn = drawn
@@ -228,29 +234,18 @@ export class Accordion implements Performance {
     const {uniforms} = this.#light
     uniforms.second.value = breath
     uniforms.focus.value = focus
-    uniforms.confusion.value = this.#lens.confusionOf(camera, this.#samples)
-    this.#lens.take(this.#world, camera, focus, this.#samples, breath)
+    uniforms.confusion.value = this.#lens.confusionOf(camera, samples)
+    this.#lens.take(this.#world, camera, focus, samples, breath)
     this.#dust.sharpen(this.canvas.height)
     this.#renderer.render(this.#dust.world, camera)
   }
 
   #resize(width: number, height: number): void {
-    const ratio = Math.min(devicePixelRatio, sharpestPixels) * this.#scale
+    const ratio = Math.min(devicePixelRatio, sharpestPixels) * this.#quality.scale
     const [across, down] = [Math.round(width * ratio), Math.round(height * ratio)]
     if (this.canvas.width === across && this.canvas.height === down) return
     this.#renderer.setSize(across, down, false)
     this.#lens.resize(across, down)
-  }
-
-  #judge(seconds: number): void {
-    if (document.visibilityState !== 'visible' || this.show.flight < 1) return
-    if (seconds > slowFrame) this.#slow++
-    if (++this.#judged < framesToJudge) return
-    if (this.#slow > 14) {
-      if (this.#samples > this.#fewestSamples) this.#samples = Math.max(this.#fewestSamples, this.#samples - 3)
-      else if (this.#scale > 0.6) this.#scale -= 0.12
-    } else if (this.#slow < 2 && this.#samples < this.#mostSamples) this.#samples++
-    this.#slow = this.#judged = 0
   }
 
   #askForPictures(): void {

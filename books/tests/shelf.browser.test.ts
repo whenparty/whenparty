@@ -114,6 +114,8 @@ test('a reader comes from the front page to the shelf, looks at the books and pu
       listitem: ['ul > li:nth-child(1)']
     })
     expect(asked.filter(path => ofTales.test(path))).toEqual([])
+    const besideItsStyle = asked.slice(asked.indexOf('/andrew/') + 1).filter(path => !path.endsWith('.css'))
+    expect(besideItsStyle.length, `the proxy refuses the 16th request in progress: ${besideItsStyle}`).toBeLessThanOrEqual(15)
     await expect(page.locator('#stage canvas')).toHaveCount(0)
   })
 

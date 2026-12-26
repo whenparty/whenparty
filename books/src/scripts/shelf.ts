@@ -11,10 +11,9 @@ import {type Guide, Player} from './player.ts'
 import {Reading} from './reading.ts'
 import {Hold} from './save/hold.ts'
 import {type SnowSource, startSnow} from './snow.ts'
-import type {Accordion} from './accordion/accordion.ts'
+import type {Accordion, Theatre} from './theatre.ts'
 import {wakeRustle} from './theatre/rustle.ts'
 import type {Tale} from './theatre/tale.ts'
-import type {Theatre} from './theatre/theatre.ts'
 import {timeSentences} from './theatre/timeline.ts'
 import {RecordedVoice} from './theatre/voice.ts'
 
@@ -72,7 +71,7 @@ const buildMovie = async (book: BookLink, press: AbortSignal): Promise<Opened> =
 
 const buildAccordion = async (book: BookLink): Promise<OpenedBook> => {
   const folder = `/andrew/${book.dataset.tale}`
-  const [{Accordion}, tale] = await Promise.all([import('./accordion/accordion.ts'), tales[`${folder}/tale.json`]!()])
+  const [{Accordion}, tale] = await Promise.all([import('./theatre.ts'), tales[`${folder}/tale.json`]!()])
   const theatre = new Accordion(stage, voice, {tale, picturesUrl: packs[`${folder}/pictures.bin`]!}, follow)
   return {theatre, guide: () => new PageGuide(theatre), snows: false}
 }
@@ -81,7 +80,7 @@ const buildBook = async (book: BookLink): Promise<OpenedBook> => {
   const folder = `/andrew/${book.dataset.tale}`
   const coverPictures = [...book.querySelectorAll<HTMLImageElement>('.art img')]
   const [{Theatre}, tale] = await Promise.all([
-    import('./theatre/theatre.ts'),
+    import('./theatre.ts'),
     tales[`${folder}/tale.json`]!(),
     document.fonts.load('40px Alice', book.textContent),
     ...coverPictures.map(picture => picture.decode())
