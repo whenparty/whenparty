@@ -18,4 +18,4 @@ flowchart LR
   proxy --> container
 ```
 
-A tale is a folder with its text, its scenes and its pictures, as [tales.md](docs/tales.md) says. The theatre, the shelf and the buttons are the same for every tale, as [site.md](docs/site.md) says. A cartoon is a video in place of the paper theatre, and some countries do not get it, as [film-countries.md](docs/film-countries.md) says. The recordings and the cartoons are not in the repository: they lie in a folder on the VPS that the container reads, as [voice-storage.md](docs/decisions/voice-storage.md) explains.
+A tale is a folder with its text, its scenes and its pictures, as [tales.md](docs/tales.md) says. The theatre, the shelf and the buttons are the same for every tale, as [site.md](docs/site.md) says. A cartoon is a video in place of the paper theatre, and some countries do not get it, as [movie-countries.md](docs/movie-countries.md) says. The recordings and the cartoons are not in the repository: they lie in a folder on the VPS that the container reads, as [voice-storage.md](docs/decisions/voice-storage.md) explains.

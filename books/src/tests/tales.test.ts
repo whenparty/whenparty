@@ -184,18 +184,18 @@ test('the disk of the server fills up: a tale counts with its share picture, its
   assert.equal(grow('pictures/star.webp'), 700)
 })
 
-const film = {file: 'mouse-and-bird.12345678.mp4', bytes: 60_000_000, seconds: 636.5}
+const movie = {file: 'mouse-and-bird.12345678.mp4', bytes: 60_000_000, seconds: 636.5}
 
-const copyOfFilm = (context: TestContext, changes: object = {}): string => {
+const copyOfMovie = (context: TestContext, changes: object = {}): string => {
   const folder = copyOfTale(context)
   const card = JSON.parse(readFileSync(path.join(folder, 'book.json'), 'utf8')) as object
-  writeFileSync(path.join(folder, 'book.json'), JSON.stringify({...card, film: {...film, ...changes}}))
+  writeFileSync(path.join(folder, 'book.json'), JSON.stringify({...card, movie: {...movie, ...changes}}))
   rmSync(path.join(folder, 'scenes.json'))
   return folder
 }
 
-test('a tale comes out broken: a film needs no scenes', context => {
-  assert.deepEqual(readBook(copyOfFilm(context)).tale.scenes, [])
+test('a tale comes out broken: a movie needs no scenes', context => {
+  assert.deepEqual(readBook(copyOfMovie(context)).tale.scenes, [])
 })
 
 for (const changes of [
@@ -206,35 +206,35 @@ for (const changes of [
   {seconds: 0},
   {seconds: 637.1}
 ])
-  test(`a tale comes out broken: a film with ${JSON.stringify(changes)}`, context => {
-    assert.throws(() => readBook(copyOfFilm(context, changes)), /mouse-and-bird needs film\.file/)
+  test(`a tale comes out broken: a movie with ${JSON.stringify(changes)}`, context => {
+    assert.throws(() => readBook(copyOfMovie(context, changes)), /mouse-and-bird needs movie\.file/)
   })
 
-test('a tale comes out broken: a film that ends with its recording passes', context => {
-  assert.equal(readBook(copyOfFilm(context, {seconds: 637})).film!.seconds, 637)
+test('a tale comes out broken: a movie that ends with its recording passes', context => {
+  assert.equal(readBook(copyOfMovie(context, {seconds: 637})).movie!.seconds, 637)
 })
 
-test('a tale comes out broken: a film has more pages than spreads of voice', context => {
-  const folder = copyOfFilm(context)
+test('a tale comes out broken: a movie has more pages than spreads of voice', context => {
+  const folder = copyOfMovie(context)
   change(folder, 'text.json', '[', '[["Ещё страница."],')
   assert.throws(() => readBook(folder), /12 pages and 11 spreads/)
 })
 
-test('the disk of the server fills up: a film counts with its video and not with a pack of pictures', context => {
-  const {pages, voice, film: video} = sizeOf(readBook(copyOfFilm(context)))
+test('the disk of the server fills up: a movie counts with its video and not with a pack of pictures', context => {
+  const {pages, voice, movie: video} = sizeOf(readBook(copyOfMovie(context)))
   assert.deepEqual([voice, video], [7639607, 60_000_000])
   assert.ok(pages < sizeOf(readBook(mouse)).pages)
 })
 
-test('the disk of the server fills up: 20 films have a room of their own and leave that of the tales as it is', () => {
+test('the disk of the server fills up: 20 movies have a room of their own and leave that of the tales as it is', () => {
   const tale = {pages: megabyte, voice: 9.8 * megabyte}
-  const sun = {pages: megabyte, voice: 8 * megabyte, film: 115 * megabyte}
-  assert.match(checkDisk(7 * megabyte, [tale, sun]), /50 tales .* 600 MB .* of 600 MB\. With 20 films .* 2500 MB .* of 2500 MB/)
-  assert.throws(() => checkDisk(7 * megabyte, [tale, {...sun, film: sun.film + 1}]), /20 films .* 2501 MB/)
+  const sun = {pages: megabyte, voice: 8 * megabyte, movie: 115 * megabyte}
+  assert.match(checkDisk(7 * megabyte, [tale, sun]), /50 tales .* 600 MB .* of 600 MB\. With 20 movies .* 2500 MB .* of 2500 MB/)
+  assert.throws(() => checkDisk(7 * megabyte, [tale, {...sun, movie: sun.movie + 1}]), /20 movies .* 2501 MB/)
 })
 
-test('the disk of the server fills up: more than 20 films count as they are', () => {
-  const films = Array.from({length: 25}, () => ({pages: megabyte, voice: 8 * megabyte, film: 90 * megabyte}))
+test('the disk of the server fills up: more than 20 movies count as they are', () => {
+  const movies = Array.from({length: 25}, () => ({pages: megabyte, voice: 8 * megabyte, movie: 90 * megabyte}))
   const tale = {pages: megabyte, voice: megabyte}
-  assert.match(checkDisk(26 * megabyte, [tale, ...films]), /25 films .* 2500 MB/)
+  assert.match(checkDisk(26 * megabyte, [tale, ...movies]), /25 movies .* 2500 MB/)
 })

@@ -11,7 +11,7 @@ const screen = {width: 1200, height: 800}
 const shelfPlace = {left: 500, top: 340, width: 200, height: 216}
 const numbers = (...values: number[]): string => values.map(value => (Math.round(value * 100) / 100 || 0).toString()).join(' ')
 
-for (const {slug, tale} of readBooks('src/andrew').filter(({film}) => !film))
+for (const {slug, tale} of readBooks('src/andrew').filter(({movie}) => !movie))
   for (const [index, plan] of planTale(tale).entries())
     test(`a published tale changes: ${slug}, page ${index + 1}`, context => {
       const play = rehearse(tale.scenes[index]!, plan, false)

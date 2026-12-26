@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {Reel} from '../scripts/film/reel.ts'
+import {Reel} from '../scripts/movie/reel.ts'
 import {type Event, type Seen, type State, table} from './reel.states.ts'
 import {answered, FakeVoice} from './stage.ts'
 
@@ -44,7 +44,7 @@ const newProjector = (): Projector => {
     },
     until: async state => {
       for (let frames = 0; seen(reel) !== state; frames++) {
-        assert.ok(frames < 400, `the film stays ${seen(reel)} and does not become ${state}`)
+        assert.ok(frames < 400, `the movie stays ${seen(reel)} and does not become ${state}`)
         await step()
       }
     }
@@ -117,7 +117,7 @@ const happen: {readonly [E in Event]: (projector: Projector) => Promise<void> | 
   voiceIsBlocked: ({voice}) => voice.answer('NotAllowedError'),
   voiceFails: ({voice}) => voice.fail(),
   voiceBreaksOff: ({voice}) => voice.breakOff(),
-  filmEnds: async ({reel, voice, pass}) => {
+  movieEnds: async ({reel, voice, pass}) => {
     if (voice.sounding) voice.second = seconds
     else await pass(seconds - reel.second)
   },
@@ -129,7 +129,7 @@ const places = {first: 0, same: started, wound, last: seconds}
 const needsTick = new Set<Event>([
   'voiceFails',
   'voiceBreaksOff',
-  'filmEnds',
+  'movieEnds',
   'voiceIsPausedOutside',
   'voiceIsPlayedOutside',
   'voiceStarts',
@@ -139,7 +139,7 @@ const needsTick = new Set<Event>([
 for (const [state, row] of Object.entries(table) as [State, (typeof table)[State]][])
   for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
     if ('impossible' in cell) continue
-    test(`${cell.risk}: ${event} when the film is ${state}`, async () => {
+    test(`${cell.risk}: ${event} when the movie is ${state}`, async () => {
       const projector = newProjector()
       const {reel, voice, pass} = projector
       await reach[state](projector)
@@ -151,16 +151,16 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
       if (reel.state === 'telling') assert.equal(reel.isSilent, ['silent', 'pausedWithoutVoice'].includes(seen(reel)))
       assert.equal(seen(reel), next)
       const expected = places[place]
-      assert.ok(Math.abs(reel.second - expected) < 0.3, `the film stands at ${reel.second} s and not at ${expected} s`)
+      assert.ok(Math.abs(reel.second - expected) < 0.3, `the movie stands at ${reel.second} s and not at ${expected} s`)
       await pass(3)
       assert.equal(seen(reel), later)
       assert.equal(voice.sounding ? 'sounds' : 'is quiet', sound)
-      assert.equal(projector.told(), shownBy(reel), 'the buttons know the state of the film')
-      if (sound === 'sounds') assert.ok(Math.abs(reel.second - voice.second) < 0.1, 'the film keeps to the voice')
+      assert.equal(projector.told(), shownBy(reel), 'the buttons know the state of the movie')
+      if (sound === 'sounds') assert.ok(Math.abs(reel.second - voice.second) < 0.1, 'the movie keeps to the voice')
     })
   }
 
-test('the voice and the film part: a voice moved back from outside takes the slider and the text along', async () => {
+test('the voice and the movie part: a voice moved back from outside takes the slider and the text along', async () => {
   const projector = newProjector()
   await reach.playing(projector)
   projector.voice.second = 5
@@ -187,7 +187,7 @@ for (const {left, state} of [
   {left: 0.9, state: 'ended'},
   {left: 1.1, state: 'silent'}
 ] as const)
-  test(`the film gets stuck: a recording that ends ${left} s before the film leaves it ${state}`, async () => {
+  test(`the movie gets stuck: a recording that ends ${left} s before the movie leaves it ${state}`, async () => {
     const projector = newProjector()
     await reach.playing(projector)
     projector.voice.second = seconds - left
@@ -200,14 +200,14 @@ for (const {to, stands} of [
   {to: -3, stands: 0},
   {to: 103, stands: seconds}
 ])
-  test(`a press breaks the film: wound to ${to} s it stands at ${stands} s`, async () => {
+  test(`a press breaks the movie: wound to ${to} s it stands at ${stands} s`, async () => {
     const projector = newProjector()
     await reach.playing(projector)
     projector.reel.wind(to)
     assert.equal(projector.reel.second, stands)
   })
 
-test('the film flies although the reader asked for less motion: it is open and shut at once', async () => {
+test('the movie flies although the reader asked for less motion: it is open and shut at once', async () => {
   const {reel} = newProjector()
   void reel.open(true)
   reel.tick(0)
@@ -219,7 +219,7 @@ test('the film flies although the reader asked for less motion: it is open and s
   assert.deepEqual([reel.flight, reel.state], [0, 'shut'])
 })
 
-test('the open film jumps: closed while it opens, it turns back from where it is', async () => {
+test('the open movie jumps: closed while it opens, it turns back from where it is', async () => {
   const {reel, pass} = newProjector()
   void reel.open(false)
   await pass(0.5)
@@ -232,7 +232,7 @@ test('the open film jumps: closed while it opens, it turns back from where it is
   assert.equal(reel.flight, 0)
 })
 
-test('the film jumps after a hidden tab: a long frame moves a silent film by 0.05 s', async () => {
+test('the movie jumps after a hidden tab: a long frame moves a silent movie by 0.05 s', async () => {
   const projector = newProjector()
   await reach.silent(projector)
   const reached = projector.reel.second
@@ -240,7 +240,7 @@ test('the film jumps after a hidden tab: a long frame moves a silent film by 0.0
   assert.equal((projector.reel.second - reached).toFixed(3), '0.050')
 })
 
-test('a press breaks the film: shut in a pause and opened again, it tells from the start', async () => {
+test('a press breaks the movie: shut in a pause and opened again, it tells from the start', async () => {
   const projector = newProjector()
   await reach.pausedInVoice(projector)
   projector.reel.close()
@@ -252,7 +252,7 @@ test('a press breaks the film: shut in a pause and opened again, it tells from t
   assert.ok(projector.reel.second < 1)
 })
 
-test('a press is lost: a second press on «На полку» does not hold the film up', async () => {
+test('a press is lost: a second press on «На полку» does not hold the movie up', async () => {
   const {reel, pass} = newProjector()
   void reel.open(true)
   reel.tick(0)
@@ -265,7 +265,7 @@ test('a press is lost: a second press on «На полку» does not hold the f
   assert.equal(reel.state, 'shut')
 })
 
-test('a press is lost: a pause taken back at once, while the voice starts, lets the film go on', async () => {
+test('a press is lost: a pause taken back at once, while the voice starts, lets the movie go on', async () => {
   const projector = newProjector()
   await reach.starting(projector)
   projector.voice.holdsStart = false
@@ -276,7 +276,7 @@ test('a press is lost: a pause taken back at once, while the voice starts, lets 
   assert.equal(seen(projector.reel), 'playing')
 })
 
-test('the voice and the film part: moved in a pause, the film goes on from there when headphones play it', async () => {
+test('the voice and the movie part: moved in a pause, the movie goes on from there when headphones play it', async () => {
   const projector = newProjector()
   await reach.pausedInVoice(projector)
   projector.reel.wind(wound)
@@ -295,14 +295,14 @@ test('a press is lost: headphones play a paused voice at once, before the next f
   assert.equal(projector.voice.sounding, true)
 })
 
-test('the voice sounds when the film did not ask for it: paused before its voice, the film keeps it quiet', async () => {
+test('the voice sounds when the movie did not ask for it: paused before its voice, the movie keeps it quiet', async () => {
   const projector = newProjector()
   await reach.pausedBeforeVoice(projector)
   projector.voice.playFromOutside()
   assert.equal(projector.voice.sounding, false)
 })
 
-test('the film gets stuck: it goes on without a voice that cannot start at this place', async () => {
+test('the movie gets stuck: it goes on without a voice that cannot start at this place', async () => {
   const projector = newProjector()
   projector.voice.neverLoads = true
   void projector.reel.open(false)
@@ -311,7 +311,7 @@ test('the film gets stuck: it goes on without a voice that cannot start at this 
   assert.ok(projector.reel.second > 0.9)
 })
 
-test('the voice and the film part: while the voice waits for the network, the film stands with it', async () => {
+test('the voice and the movie part: while the voice waits for the network, the movie stands with it', async () => {
   const projector = newProjector()
   await reach.playing(projector)
   projector.voice.sounding = false

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {test} from 'node:test'
 
-test('a new tale changes the picture of the front page: its first book is mouse-and-bird, also where films are closed', context => {
+test('a new tale changes the picture of the front page: its first book is mouse-and-bird, also where movies are closed', context => {
   const output = mkdtempSync(path.join(tmpdir(), 'books-'))
   context.after(() => rmSync(output, {recursive: true}))
   const pages = JSON.parse(

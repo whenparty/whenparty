@@ -14,13 +14,13 @@ const bar = element('bar')
 const reelBox = element('reel')
 const seek = element<HTMLInputElement>('seek')
 const clock = element('clock')
-const text = element('text-of-film')
+const text = element('text-of-movie')
 
 const timeOf = (second: number): string => `${Math.floor(second / 60)}:${String(Math.floor(second % 60)).padStart(2, '0')}`
 
 type Screen = {readonly show: Reel; readonly picture: HTMLElement}
 
-export class FilmGuide implements Guide {
+export class MovieGuide implements Guide {
   readonly #show: Reel
   readonly #presses = new AbortController()
   readonly #sentences: {second: number; span: HTMLElement}[] = []
@@ -33,7 +33,7 @@ export class FilmGuide implements Guide {
     const {signal} = this.#presses
     reelBox.hidden = false
     bar.ariaLabel = 'Перематывать и слушать'
-    stage.classList.add('film')
+    stage.classList.add('movie')
     seek.max = String(Math.floor(show.seconds))
     text.replaceChildren(...paragraphs.map(sentences => this.#write(sentences)))
     text.scrollTop = 0
@@ -68,7 +68,7 @@ export class FilmGuide implements Guide {
 
   leave(): void {
     this.#presses.abort()
-    stage.classList.remove('film', 'reads')
+    stage.classList.remove('movie', 'reads')
     reelBox.hidden = text.hidden = true
     text.replaceChildren()
   }

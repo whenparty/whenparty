@@ -2,7 +2,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import type {Page} from '@playwright/test'
 import {expect, expectAccessible, goNearEnd, isShelfWholeOnScreen, isWholeOnScreen, onPage, sounds, test, theEnd, words} from './visitor.ts'
 
-type Card = {title: string; credits: string; film?: object}
+type Card = {title: string; credits: string; movie?: object}
 
 const changedBooks = (process.env.CHANGED_BOOKS ?? '').split(' ').filter(slug => slug && existsSync(`src/andrew/${slug}/book.json`))
 const read = <Content>(slug: string, file: string): Content => JSON.parse(readFileSync(`src/andrew/${slug}/${file}`, 'utf8')) as Content
@@ -10,7 +10,7 @@ const read = <Content>(slug: string, file: string): Content => JSON.parse(readFi
 test.use({drawsBook: true})
 
 for (const slug of changedBooks) {
-  const {title, credits, film} = read<Card>(slug, 'book.json')
+  const {title, credits, movie} = read<Card>(slug, 'book.json')
   const pages = read<string[][]>(slug, 'text.json').length
   const link = (page: Page) => page.getByRole('link', {name: title})
 
@@ -30,14 +30,14 @@ for (const slug of changedBooks) {
 
     await test.step('it opens with its voice', async () => {
       await page.emulateMedia({reducedMotion: 'reduce'})
-      const pictures = film ? undefined : page.waitForResponse(/pictures-.*\.bin$/)
+      const pictures = movie ? undefined : page.waitForResponse(/pictures-.*\.bin$/)
       await page.goto('/andrew/')
       await link(page).click()
       await sounds(page)
       await (await pictures)?.finished()
     })
 
-    if (!film)
+    if (!movie)
       await test.step('every page is drawn', async () => {
         for (let number = 1; number <= pages; number++) {
           await onPage(page, number, pages)
@@ -46,7 +46,7 @@ for (const slug of changedBooks) {
       })
 
     await test.step('its end names who made the tale', async () => {
-      if (film) await goNearEnd(page)
+      if (movie) await goNearEnd(page)
       await expect(theEnd(page)).toBeVisible()
       await expect(page.getByText(credits)).toBeVisible()
     })

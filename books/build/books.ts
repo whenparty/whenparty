@@ -12,14 +12,14 @@ export type BookCard = {
   description: string
   cover: Cover
   voice: Recording
-  film?: Recording
+  movie?: Recording
   author: string
   credits: string
 }
 export type Book = BookCard & {slug: string; folder: string; tale: Tale}
 
 const recordingName = /^([a-z0-9-]+)\.[0-9a-f]{8}\.mp3$/
-const filmName = /^([a-z0-9-]+)\.[0-9a-f]{8}\.mp4$/
+const movieName = /^([a-z0-9-]+)\.[0-9a-f]{8}\.mp4$/
 const day = /^\d{4}-\d\d-\d\d$/
 const isWholePositive = (value: unknown): boolean => Number.isInteger(value) && (value as number) > 0
 
@@ -37,17 +37,17 @@ export const picturesInOrder = ({cover, scenes}: Pick<Tale, 'cover' | 'scenes'>)
 
 export const pictureFile = (folder: string, name: string): string => path.join(folder, 'pictures', `${name}.webp`)
 
-const checkCard = ({slug, published, title, fullTitle, description, author, credits, cover, voice, film}: Book): void => {
+const checkCard = ({slug, published, title, fullTitle, description, author, credits, cover, voice, movie}: Book): void => {
   const fields = {title, fullTitle, description, author, credits, 'cover.paper': cover.paper, 'cover.disc': cover.disc}
   const missing = Object.entries(fields).flatMap(([name, value]) => (value ? [] : [name]))
   if (!day.test(published)) missing.unshift('published')
   if (missing.length > 0) throw new Error(`${slug} needs ${missing.join(', ')} in book.json`)
   if (voice.file.match(recordingName)?.[1] !== slug || !isWholePositive(voice.bytes) || !isWholePositive(voice.seconds))
     throw new Error(`${slug} needs voice.file named ${slug}.<8 hex digits>.mp3 and whole numbers above 0 in voice.bytes and voice.seconds`)
-  if (!film) return
-  if (film.file.match(filmName)?.[1] !== slug || !isWholePositive(film.bytes) || !(film.seconds > 0 && film.seconds <= voice.seconds))
+  if (!movie) return
+  if (movie.file.match(movieName)?.[1] !== slug || !isWholePositive(movie.bytes) || !(movie.seconds > 0 && movie.seconds <= voice.seconds))
     throw new Error(
-      `${slug} needs film.file named ${slug}.<8 hex digits>.mp4, a whole number above 0 in film.bytes, and film.seconds above 0 and within voice.seconds`
+      `${slug} needs movie.file named ${slug}.<8 hex digits>.mp4, a whole number above 0 in movie.bytes, and movie.seconds above 0 and within voice.seconds`
     )
 }
 
@@ -73,16 +73,16 @@ const checkScenes = ({slug, tale}: Book): void => {
   })
 }
 
-const checkFilm = ({slug, tale}: Book): void => {
+const checkMovie = ({slug, tale}: Book): void => {
   if (tale.pages.length !== tale.voice.length)
     throw new Error(`${slug} has ${tale.pages.length} pages and ${tale.voice.length} spreads of voice`)
 }
 
 const check = (book: Book): Book => {
-  const {folder, tale, film} = book
+  const {folder, tale, movie} = book
   checkCard(book)
   checkVoice(book)
-  ;(film ? checkFilm : checkScenes)(book)
+  ;(movie ? checkMovie : checkScenes)(book)
   for (const name of picturesInOrder(tale)) statSync(pictureFile(folder, name))
   return book
 }
@@ -97,7 +97,7 @@ export const readBook = (folder: string): Book => {
       title: card.title,
       cover: card.cover,
       pages: read<string[][]>(folder, 'text.json'),
-      scenes: card.film ? [] : read<SceneDefinition[]>(folder, 'scenes.json'),
+      scenes: card.movie ? [] : read<SceneDefinition[]>(folder, 'scenes.json'),
       voice: read<SpreadVoice[]>(folder, 'voice.json')
     }
   })

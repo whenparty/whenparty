@@ -53,7 +53,7 @@ without_http_cache "$site-next" "$site-next"
 mkdir "$work/voice" "$work/certs"
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/tests:/tests:ro" -v "$work:/work" "$runner" \
   sh -c 'for card in /work/this/src/andrew/*/book.json /work/next/src/andrew/test-book/book.json; do
-    node /tests/silence.ts "$card" /work/voice && node /tests/blank-film.ts "$card" /work/voice || exit 1
+    node /tests/silence.ts "$card" /work/voice && node /tests/blank-movie.ts "$card" /work/voice || exit 1
   done'
 
 cp -R ../infra/nginx/conf.d "$work/conf.d"

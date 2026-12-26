@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {test, type TestContext} from 'node:test'
-import {awaitFirstPicture} from '../scripts/film/first-picture.ts'
+import {awaitFirstPicture} from '../scripts/movie/first-picture.ts'
 import {type Event, type State, table} from './first-picture.states.ts'
 import {answered} from './recording.ts'
 
-const url = '/films/tale.mp4'
+const url = '/movies/tale.mp4'
 
 class FakeVideo extends EventTarget {
   readyState = 0
@@ -68,7 +68,7 @@ const reach: {readonly [S in State]: (wait: Wait) => void} = {
 
 const happen: {readonly [E in Event]: (wait: Wait) => void} = {
   pictureComes: ({video}) => video.come(),
-  filmFails: ({video}) => video.fail(),
+  movieFails: ({video}) => video.fail(),
   waitAlmostEnds: ({pass}) => pass(7999),
   waitEnds: ({pass}) => pass(8000),
   readerLeaves: ({press}) => press.abort()
@@ -76,15 +76,15 @@ const happen: {readonly [E in Event]: (wait: Wait) => void} = {
 
 for (const [state, row] of Object.entries(table) as [State, (typeof table)[State]][])
   for (const [event, {risk, outcome}] of Object.entries(row) as [Event, (typeof row)[Event]][])
-    test(`${risk}: ${event} when the film is ${state}`, async context => {
+    test(`${risk}: ${event} when the movie is ${state}`, async context => {
       const wait = startWait(context)
       reach[state](wait)
       happen[event](wait)
       await answered()
-      assert.deepEqual({wait: wait.ended(), film: wait.video.isAsked ? 'keeps loading' : 'is let go'}, outcome)
+      assert.deepEqual({wait: wait.ended(), movie: wait.video.isAsked ? 'keeps loading' : 'is let go'}, outcome)
     })
 
-test('the film gets stuck or waits without end: a film that has its picture already, as at a second press, opens at once', async context => {
+test('the movie gets stuck or waits without end: a movie that has its picture already, as at a second press, opens at once', async context => {
   const video = new FakeVideo()
   video.readyState = 2
   const {ended} = startWait(context, video)
@@ -92,7 +92,7 @@ test('the film gets stuck or waits without end: a film that has its picture alre
   assert.equal(ended(), 'ends with a picture')
 })
 
-test('the film gets stuck or waits without end: a film opened a second time, which goes back to its start, opens once its picture is there again', async context => {
+test('the movie gets stuck or waits without end: a movie opened a second time, which goes back to its start, opens once its picture is there again', async context => {
   const video = new FakeVideo()
   video.come()
   video.goBackToStart()
@@ -102,7 +102,7 @@ test('the film gets stuck or waits without end: a film opened a second time, whi
   assert.equal(ended(), 'ends with a picture')
 })
 
-test('the film gets stuck or waits without end: a film that knows only its length has no picture yet', async context => {
+test('the movie gets stuck or waits without end: a movie that knows only its length has no picture yet', async context => {
   const video = new FakeVideo()
   video.readyState = 1
   const {ended} = startWait(context, video)

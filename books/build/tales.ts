@@ -21,14 +21,14 @@ const fileOf = (built: Built, fileName: string): TaleFile => {
   return {url: `/${fileName}`, bytes: Buffer.byteLength(file.type === 'chunk' ? file.code : file.source)}
 }
 
-export const filesOfTales = (built: Built, books: readonly Pick<Book, 'slug' | 'voice' | 'film'>[]): Tales => {
+export const filesOfTales = (built: Built, books: readonly Pick<Book, 'slug' | 'voice' | 'movie'>[]): Tales => {
   const files = Object.values(built)
   const find = (slug: string, part: string, comesFrom: (file: Built[string]) => boolean): string => {
     const found = files.find(comesFrom)
     if (!found) throw new Error(`${slug} has no ${part} in the built site`)
     return found.fileName
   }
-  const savable = books.filter(({film}) => !film)
+  const savable = books.filter(({movie}) => !movie)
   return Object.fromEntries(
     savable.map(({slug, voice}) => {
       const scenes = find(

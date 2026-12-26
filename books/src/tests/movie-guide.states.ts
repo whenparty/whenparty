@@ -1,11 +1,11 @@
 export type State = 'follows' | 'scrolledByReader'
 export type Event =
   | 'nextSentence'
-  | 'filmStops'
+  | 'movieStops'
   | 'readerScrolls'
   | 'readerDragsScrollbar'
   | 'readerPassesWithTab'
-  | 'filmMoves'
+  | 'movieMoves'
   | 'textShownAgain'
   | 'windowChanges'
 
@@ -18,21 +18,21 @@ const atReader = {risk: 'the text moves away from the reader', textStandsAt: 'th
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
   follows: {
     nextSentence: atVoice,
-    filmStops: atVoice,
+    movieStops: atVoice,
     readerScrolls: atReader,
     readerDragsScrollbar: atReader,
     readerPassesWithTab: atVoice,
-    filmMoves: atVoice,
+    movieMoves: atVoice,
     textShownAgain: atVoice,
     windowChanges: atVoice
   },
   scrolledByReader: {
     nextSentence: atReader,
-    filmStops: atReader,
+    movieStops: atReader,
     readerScrolls: atReader,
     readerDragsScrollbar: atReader,
     readerPassesWithTab: atReader,
-    filmMoves: atVoice,
+    movieMoves: atVoice,
     textShownAgain: atVoice,
     windowChanges: atReader
   }

@@ -11,7 +11,7 @@ const writeTales = pages => {
     const folder = path.join(pages, 'andrew', book.slug)
     mkdirSync(folder, {recursive: true})
     writeFileSync(path.join(folder, 'tale.json'), JSON.stringify(book.tale))
-    if (!book.film) writeFileSync(path.join(folder, 'pictures.bin'), packPictures(book))
+    if (!book.movie) writeFileSync(path.join(folder, 'pictures.bin'), packPictures(book))
     cpSync(path.join(book.folder, 'share.jpg'), path.join(pages, 'public', 'andrew', book.slug, 'share.jpg'))
   }
 }

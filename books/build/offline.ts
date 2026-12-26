@@ -13,13 +13,13 @@ const types: {readonly [extension: string]: string} = {
 }
 export const scenesOfTale = /^assets\/tale-/
 const booksOnly = 'books-only/'
-const pageOfClosedFilm = /^books-only\/andrew\/.+\/index\.html$/
+const pageOfClosedMovie = /^books-only\/andrew\/.+\/index\.html$/
 
 export const offlineFiles = (dist: string): Packed[] => {
   const files = globSync('**/*.*', {cwd: dist})
   return files
-    .filter(file => types[path.extname(file)] && !scenesOfTale.test(file) && !pageOfClosedFilm.test(file))
-    .filter(file => !files.includes(booksOnly + file) || pageOfClosedFilm.test(booksOnly + file))
+    .filter(file => types[path.extname(file)] && !scenesOfTale.test(file) && !pageOfClosedMovie.test(file))
+    .filter(file => !files.includes(booksOnly + file) || pageOfClosedMovie.test(booksOnly + file))
     .map(file => ({
       name: `/${file.replace(booksOnly, '').replace(/(^|\/)index\.html$/, '$1')}`,
       type: types[path.extname(file)],

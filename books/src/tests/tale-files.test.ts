@@ -39,7 +39,7 @@ for (const [name, missing] of [
     assert.throws(() => filesOfTales(rest, [mouse]), new RegExp(`mouse .*${name}`))
   })
 
-test('«Сохранено» lies: a film has no list of files, because the app does not save it', () => {
-  const film = {file: 'sun.12345678.mp4', bytes: 1, seconds: 1}
-  assert.deepEqual(filesOfTales(site, [{...mouse, slug: 'sun', film}]), {})
+test('«Сохранено» lies: a movie has no list of files, because the app does not save it', () => {
+  const movie = {file: 'sun.12345678.mp4', bytes: 1, seconds: 1}
+  assert.deepEqual(filesOfTales(site, [{...mouse, slug: 'sun', movie}]), {})
 })
