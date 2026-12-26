@@ -1,16 +1,11 @@
 ---
 layout: base.njk
-pagination:
-  data: shelves
-  size: 1
-  alias: shelf
-permalink: "{{ shelf.folder }}/"
 title: Voiced fairy tales
 description: Fairy tales with pictures and a voice. Choose a book, and it opens, sets up its paper stage and tells you the tale aloud.
 ---
 {% import "shelf-parts.njk" as parts %}
 {% include "header.njk" %}
-{% set first = shelf.books[0] %}
+{% set first = books[0] %}
 <main class="page-width">
   <section class="intro">
     <p class="eyebrow"><span class="eyebrow-stroke" aria-hidden="true"></span> TALES FOR AFTER THE PARTY</p>
@@ -34,7 +29,7 @@ description: Fairy tales with pictures and a voice. Choose a book, and it opens,
           </span>
         </span>
         <h2>Andrew’s Books</h2>
-        <p>Fairy tales made up by Andrew, told aloud in Russian. {% if shelf.books.length > 1 %}The first ones are out{% else %}The first one is out{% endif %}, more are on the way.</p>
+        <p>Fairy tales made up by Andrew, told aloud in Russian. {% if books.length > 1 %}The first ones are out{% else %}The first one is out{% endif %}, more are on the way.</p>
         <span class="go">Open</span>
       </a>
     </li>

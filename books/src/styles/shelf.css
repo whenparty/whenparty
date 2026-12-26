@@ -375,7 +375,7 @@
   margin: 90px auto 0;
 }
 
-#no-internet {
+:is(.not-shown, #no-internet) {
   margin: 0;
   max-width: 52ch;
   color: #d3d6d7;
@@ -460,17 +460,4 @@
     height: 52px;
     background-size: 62px 52px;
   }
-}
-
-.not-shown {
-  position: relative;
-  max-width: 34rem;
-  margin: 28px auto 0;
-  font: 400 22px/1.5 var(--tale);
-  text-align: center;
-}
-
-.not-shown a {
-  display: block;
-  margin-top: 18px;
 }

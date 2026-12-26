@@ -6,11 +6,10 @@ import {test} from 'node:test'
 import {offlineFiles} from '../../build/offline.ts'
 
 const built = {
-  'index.html': undefined,
-  'andrew/index.html': undefined,
-  'books-only/index.html': ['/', 'text/html; charset=utf-8'],
-  'books-only/andrew/index.html': ['/andrew/', 'text/html; charset=utf-8'],
-  'books-only/andrew/new-sun/index.html': undefined,
+  'index.html': ['/', 'text/html; charset=utf-8'],
+  'andrew/index.html': ['/andrew/', 'text/html; charset=utf-8'],
+  'movies-closed/andrew/index.html': undefined,
+  'movies-closed/andrew/new-sun/index.html': undefined,
   'andrew/new-sun/index.html': ['/andrew/new-sun/', 'text/html; charset=utf-8'],
   'andrew/mouse-and-bird/index.html': ['/andrew/mouse-and-bird/', 'text/html; charset=utf-8'],
   'assets/site-aaaaaaaa.css': ['/assets/site-aaaaaaaa.css', 'text/css'],
@@ -26,7 +25,7 @@ const built = {
   'licenses/alice.txt': undefined
 } as const
 
-test('the app takes a tale without a press, promises a movie that it cannot show, or lacks a file of a page: of the built site, it stores the shelf without movies, the other pages and what they load before a press', context => {
+test('the app takes a tale without a press, says that a movie is closed in a country where it is open, or lacks a file of a page: of the built site, it stores the pages of the open countries and what they load before a press', context => {
   const dist = mkdtempSync(path.join(tmpdir(), 'books-'))
   context.after(() => rmSync(dist, {recursive: true}))
   for (const file of Object.keys(built)) {

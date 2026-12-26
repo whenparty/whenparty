@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {test, type TestContext} from 'node:test'
 import {picturesInOrder, readBook, readBooks} from '../../build/books.ts'
-import {bytesIn, checkDisk, sizeOf} from '../../build/disk.ts'
+import {bytesIn, checkDisk} from '../../build/disk.ts'
 import {pack, packPictures} from '../../build/pack.ts'
 import {readPack} from '../scripts/pack.ts'
 import type {Tale} from '../scripts/theatre/tale.ts'
@@ -151,16 +151,12 @@ test('a picture arrives after its scene: the pack holds the pictures in the orde
 
 const megabyte = 1_000_000
 
-test('the disk of the server fills up: the size of 50 tales is checked from the size of one', () => {
-  const fits = {pages: megabyte, voice: 9.8 * megabyte}
-  assert.match(checkDisk(6 * megabyte, [fits]), /50 tales .* 600 MB .* of 600 MB/)
-  assert.throws(() => checkDisk(6 * megabyte + 1, [fits]), /601 MB .* of 600 MB/)
-})
-
-test('the disk of the server fills up: more than 50 tales count as they are', () => {
-  const tales = Array.from({length: 60}, () => ({pages: megabyte, voice: 8 * megabyte}))
-  assert.match(checkDisk(60 * megabyte, tales), /60 tales .* 600 MB/)
-  assert.throws(() => checkDisk(60 * megabyte + 1, tales), /60 tales/)
+test('the disk of the server fills up, or a movie of an hour stops the build: the books count as they are, the site twice for the deploy', () => {
+  const tale = {voice: {bytes: 8 * megabyte}}
+  const movieOfAnHour = {voice: {bytes: 44 * megabyte}, movie: {bytes: 600 * megabyte}}
+  const books = [tale, movieOfAnHour, {voice: {bytes: 8 * megabyte}, movie: {bytes: 2380 * megabyte}}]
+  assert.match(checkDisk(30 * megabyte, books), /3100 MB .* of 3100 MB/)
+  assert.throws(() => checkDisk(30 * megabyte + 1, books), /3101 MB .* of 3100 MB/)
 })
 
 test('the disk of the server fills up: files in folders count too', context => {
@@ -168,20 +164,6 @@ test('the disk of the server fills up: files in folders count too', context => {
   const before = bytesIn(folder)
   writeFileSync(path.join(folder, 'pictures', 'new.webp'), 'x'.repeat(100))
   assert.equal(bytesIn(folder) - before, 100)
-})
-
-test('the disk of the server fills up: a tale counts with its share picture, its text and the pictures of its cover', context => {
-  const folder = copyOfTale(context)
-  const {pages, voice} = sizeOf(readBook(folder))
-  assert.equal(voice, 7639607)
-  const grow = (file: string): number => {
-    writeFileSync(path.join(folder, file), Buffer.concat([readFileSync(path.join(folder, file)), Buffer.alloc(100, ' ')]))
-    return sizeOf(readBook(folder)).pages - pages
-  }
-  assert.equal(grow('share.jpg'), 100)
-  assert.equal(grow('text.json'), 200)
-  assert.equal(grow('pictures/truck.webp'), 300)
-  assert.equal(grow('pictures/star.webp'), 700)
 })
 
 const movie = {file: 'mouse-and-bird.12345678.mp4', bytes: 60_000_000, seconds: 636.5}
@@ -218,23 +200,4 @@ test('a tale comes out broken: a movie has more pages than spreads of voice', co
   const folder = copyOfMovie(context)
   change(folder, 'text.json', '[', '[["Ещё страница."],')
   assert.throws(() => readBook(folder), /12 pages and 11 spreads/)
-})
-
-test('the disk of the server fills up: a movie counts with its video and not with a pack of pictures', context => {
-  const {pages, voice, movie: video} = sizeOf(readBook(copyOfMovie(context)))
-  assert.deepEqual([voice, video], [7639607, 60_000_000])
-  assert.ok(pages < sizeOf(readBook(mouse)).pages)
-})
-
-test('the disk of the server fills up: 20 movies have a room of their own and leave that of the tales as it is', () => {
-  const tale = {pages: megabyte, voice: 9.8 * megabyte}
-  const sun = {pages: megabyte, voice: 8 * megabyte, movie: 115 * megabyte}
-  assert.match(checkDisk(7 * megabyte, [tale, sun]), /50 tales .* 600 MB .* of 600 MB\. With 20 movies .* 2500 MB .* of 2500 MB/)
-  assert.throws(() => checkDisk(7 * megabyte, [tale, {...sun, movie: sun.movie + 1}]), /20 movies .* 2501 MB/)
-})
-
-test('the disk of the server fills up: more than 20 movies count as they are', () => {
-  const movies = Array.from({length: 25}, () => ({pages: megabyte, voice: 8 * megabyte, movie: 90 * megabyte}))
-  const tale = {pages: megabyte, voice: megabyte}
-  assert.match(checkDisk(26 * megabyte, [tale, ...movies]), /25 movies .* 2500 MB/)
 })

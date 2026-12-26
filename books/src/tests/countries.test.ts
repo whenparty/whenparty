@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {globSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
-import {test} from 'node:test'
+import {test, type TestContext} from 'node:test'
+import {JSDOM} from 'jsdom'
 
 const closedIn = (text: string, country: RegExp): string[] => [...text.matchAll(country)].map(([, code]) => code!).sort()
 
@@ -14,15 +15,35 @@ test('a viewer gets a movie in a country where its licence forbids it: nginx and
   assert.deepEqual(nginx, cloudflare)
 })
 
-test('a viewer loses the books where movies are closed: the front page there speaks of the books alone', context => {
+const builtPages = (context: TestContext): Map<string, Document> => {
   const output = mkdtempSync(path.join(tmpdir(), 'books-'))
   context.after(() => rmSync(output, {recursive: true}))
-  const pages = JSON.parse(
-    execFileSync('node_modules/.bin/eleventy', ['--input=src/index.njk', `--output=${output}`, '--to=json'], {encoding: 'utf8'})
-  ) as {url: string; content: string}[]
-  const saysThatOneIsOut = pages.map(({url, content}) => [url, content.includes('The first one is out')])
-  assert.deepEqual(saysThatOneIsOut, [
-    ['/', false],
-    ['/books-only/', true]
-  ])
+  execFileSync('node_modules/.bin/eleventy', [`--output=${output}`, '--quiet'])
+  const files = globSync('**/index.html', {cwd: output})
+  return new Map(files.map(file => [`/${path.dirname(file)}/`, new JSDOM(readFileSync(path.join(output, file))).window.document]))
+}
+
+test('a viewer loses the voice or the text of a movie where its picture is closed, or gets a page that asks for the movie', context => {
+  const pages = builtPages(context)
+  const books = (address: string): string[] => [...(pages.get(address)?.querySelectorAll('.book') ?? [])].map(({id}) => id)
+  assert.deepEqual(books('/movies-closed/andrew/'), ['mouse-and-bird', 'new-sun'])
+
+  const texts = (address: string): string[] =>
+    [...(pages.get(address)?.querySelectorAll('#text p') ?? [])].map(({textContent}) => textContent)
+  assert.ok(texts('/andrew/new-sun/').length > 10)
+  assert.deepEqual(texts('/movies-closed/andrew/new-sun/'), texts('/andrew/new-sun/'))
+
+  const page = pages.get('/movies-closed/andrew/new-sun/')!
+  assert.match(page.querySelector('audio')!.getAttribute('src')!, /^\/voice\/new-sun\./)
+  assert.equal(page.querySelector('details')!.open, true)
+  assert.equal(
+    page.querySelector('.not-shown')!.textContent,
+    'Мультик в вашей стране не показывается. Сказку можно послушать и прочитать здесь.'
+  )
+
+  const closed = [...pages].filter(([address]) => address.startsWith('/movies-closed/'))
+  assert.deepEqual(
+    closed.filter(([, {documentElement}]) => documentElement.outerHTML.includes('/movies/')).map(([address]) => address),
+    []
+  )
 })

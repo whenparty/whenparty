@@ -227,7 +227,7 @@ test('a reader who does not get the cartoon, or goes from it to a book and back,
 })
 
 testOfApp(
-  'a reader of the app gets the cartoon while there is a network, its text when the network is lost, and then only the books',
+  'a reader of the app gets the cartoon while there is a network, and its text when the network is lost or was not there at the start',
   async ({startApp, network}) => {
     await test.step('«Сохранить» stands in a book and not in the movie', async () => {
       const page = await startApp()
@@ -253,10 +253,13 @@ testOfApp(
       await page.close()
     })
 
-    await test.step('a start without a network shows the books and not the movie', async () => {
+    await test.step('a start without a network shows the movie beside the books, and a press on it leads to its text and says why it has no voice', async () => {
       const page = await startApp()
       await expect(book(page)).toBeVisible()
-      await expect(movie(page)).toHaveCount(0)
+      await movie(page).click()
+      await expect(page).toHaveURL(`${address}#text`)
+      await expect(textOnItsPage(page)).toBeInViewport()
+      await expect(page.getByRole('status')).toHaveText(words.noInternet)
     })
   }
 )

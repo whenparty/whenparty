@@ -139,8 +139,9 @@ export const tale = {
   credits: 'Drawn and written for the tests of the books.'
 } as const
 
-const cardOfMovie = JSON.parse(readFileSync('src/andrew/new-sun/book.json', 'utf8')) as {movie: {file: string}}
+const cardOfMovie = JSON.parse(readFileSync('src/andrew/new-sun/book.json', 'utf8')) as {movie: {file: string}; voice: {file: string}}
 export const fileOfMovie = `/movies/${cardOfMovie.movie.file}`
+export const voiceOfMovie = `/voice/${cardOfMovie.voice.file}`
 
 export const button = (page: Page, name: keyof typeof words) => page.getByRole('button', {name: words[name], exact: true})
 export const book = (page: Page) => page.getByRole('link', {name: 'The lost button'})

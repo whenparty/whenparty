@@ -3,10 +3,10 @@ layout: base.njk
 look: shelf single
 lang: ru
 pagination:
-  data: books
+  data: tales
   size: 1
   alias: book
-permalink: "/andrew/{{ book.slug }}/"
+permalink: "{{ book.shelf }}/andrew/{{ book.slug }}/"
 eleventyComputed:
   title: "{{ book.fullTitle }}"
   description: "{{ book.description }}"
@@ -25,9 +25,12 @@ eleventyComputed:
     {{ parts.plank() }}
   </div>
   <section class="listen" aria-label="Послушать без картинок">
+    {%- if book.isClosed %}
+    <p class="not-shown">Мультик в вашей стране не показывается. Сказку можно послушать и прочитать здесь.</p>
+    {%- endif %}
     <p id="no-internet" role="status"></p>
     <audio controls preload="none" src="/voice/{{ book.voice.file }}"></audio>
-    <details id="text">
+    <details id="text"{% if book.isClosed %} open{% endif %}>
       <summary>Текст сказки</summary>
       {%- for spread in book.tale.pages %}
       {%- for paragraph in spread %}
