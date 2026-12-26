@@ -17,7 +17,11 @@ export class Screen implements Performance {
 
   constructor(video: HTMLVideoElement, voice: Voice, seconds: number, onChange: () => void) {
     this.picture = video
-    this.show = new Reel(seconds, voice, {changed: onChange, moved: second => (video.currentTime = second)})
+    const putAwayOnceShut = (): void => {
+      if (this.show.state === 'shut') video.hidden = true
+      onChange()
+    }
+    this.show = new Reel(seconds, voice, {changed: putAwayOnceShut, moved: second => (video.currentTime = second)})
   }
 
   open(placeOnShelf: () => Frame, calm: boolean): Promise<void> {
@@ -31,11 +35,11 @@ export class Screen implements Performance {
   }
 
   readonly #step = (now: number): void => {
+    if (this.show.state === 'shut') return
     this.show.tick(Math.max(0, now - this.#lastFrame) / 1000)
     this.#lastFrame = now
     this.#fly()
-    if (this.show.state !== 'shut') requestAnimationFrame(this.#step)
-    else this.picture.hidden = true
+    requestAnimationFrame(this.#step)
   }
 
   #fly(): void {
