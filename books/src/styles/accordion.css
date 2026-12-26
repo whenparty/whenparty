@@ -1,0 +1,17 @@
+#stage canvas.accordion {
+  transform-origin: 0 0;
+  cursor: pointer;
+}
+
+#stage.end-beside #end {
+  inset: 0 0 0 auto;
+  align-content: center;
+  width: 320px;
+}
+
+#stage.end-beside #end::before {
+  inset: 0;
+  width: auto;
+  mask: linear-gradient(90deg, #0000, #000 14%);
+  translate: none;
+}

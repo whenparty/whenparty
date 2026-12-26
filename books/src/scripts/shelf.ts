@@ -11,15 +11,15 @@ import {type Guide, Player} from './player.ts'
 import {Reading} from './reading.ts'
 import {Hold} from './save/hold.ts'
 import {type SnowSource, startSnow} from './snow.ts'
+import type {Accordion, Theatre} from './theatre.ts'
 import {wakeRustle} from './theatre/rustle.ts'
 import type {Tale} from './theatre/tale.ts'
-import type {Theatre} from './theatre/theatre.ts'
 import {timeSentences} from './theatre/timeline.ts'
 import {RecordedVoice} from './theatre/voice.ts'
 
 type BookLink = HTMLAnchorElement
-type Opened = {theatre: Theatre | Screen; guide: () => Guide}
-type OpenedBook = Opened & {theatre: Theatre}
+type Opened = {theatre: Theatre | Screen | Accordion; guide: () => Guide; snows: boolean}
+type OpenedBook = Opened & {theatre: Theatre | Accordion}
 
 const tales = import.meta.glob<Tale>('/andrew/*/tale.json', {import: 'default'})
 const packs = import.meta.glob<string>('/andrew/*/pictures.bin', {import: 'default', query: '?url', eager: true})
@@ -51,6 +51,8 @@ const plainPlayer = listen && isApp() ? new PlainPlayer(listen) : undefined
 const player = new Player(() => reading.leave(), sound)
 
 const isMovie = (book: BookLink): boolean => book.dataset.movie !== undefined
+const isAccordion = (book: BookLink): boolean => book.dataset.accordion !== undefined
+const fliesItself = (book: BookLink): boolean => !isMovie(book) && !isAccordion(book)
 const isClosed = (book: BookLink): boolean => book.dataset.closed !== undefined
 const hold = new Hold(() => opened!.theatre.show)
 const save = isApp() ? import('./save/save.ts').then(({startSaving}) => startSaving(books, hold, url => void voice.renew(url))) : undefined
@@ -64,20 +66,27 @@ const buildMovie = async (book: BookLink, press: AbortSignal): Promise<Opened> =
   if (!video.isConnected) stage.append(video)
   const [tale] = await Promise.all([tales[`/andrew/${book.dataset.tale}/tale.json`]!(), awaitFirstPicture(video, press)])
   const theatre = new Screen(video, movie, Number(book.dataset.seconds), follow)
-  return {theatre, guide: () => new MovieGuide(theatre, timeSentences(tale.pages, tale.voice))}
+  return {theatre, guide: () => new MovieGuide(theatre, timeSentences(tale.pages, tale.voice)), snows: false}
+}
+
+const buildAccordion = async (book: BookLink): Promise<OpenedBook> => {
+  const folder = `/andrew/${book.dataset.tale}`
+  const [{Accordion}, tale] = await Promise.all([import('./theatre.ts'), tales[`${folder}/tale.json`]!()])
+  const theatre = new Accordion(stage, voice, {tale, picturesUrl: packs[`${folder}/pictures.bin`]!}, follow)
+  return {theatre, guide: () => new PageGuide(theatre), snows: false}
 }
 
 const buildBook = async (book: BookLink): Promise<OpenedBook> => {
   const folder = `/andrew/${book.dataset.tale}`
   const coverPictures = [...book.querySelectorAll<HTMLImageElement>('.art img')]
   const [{Theatre}, tale] = await Promise.all([
-    import('./theatre/theatre.ts'),
+    import('./theatre.ts'),
     tales[`${folder}/tale.json`]!(),
     document.fonts.load('40px Alice', book.textContent),
     ...coverPictures.map(picture => picture.decode())
   ])
   const theatre = new Theatre(stage, voice, {tale, picturesUrl: packs[`${folder}/pictures.bin`]!, coverPictures}, follow)
-  return {theatre, guide: () => new PageGuide(theatre)}
+  return {theatre, guide: () => new PageGuide(theatre), snows: true}
 }
 
 const prepare = (book: BookLink, press: AbortSignal): Promise<Opened> => {
@@ -88,7 +97,7 @@ const prepare = (book: BookLink, press: AbortSignal): Promise<Opened> => {
   )
   prepared = undefined
   if (isMovie(book)) return buildMovie(book, press)
-  const built = buildBook(book)
+  const built = isAccordion(book) ? buildAccordion(book) : buildBook(book)
   prepared = {book, opened: built}
   built.catch(() => {
     if (prepared?.opened === built) prepared = undefined
@@ -118,7 +127,7 @@ const getReady = async (book: BookLink, press: AbortSignal): Promise<boolean> =>
   const ready = await prepare(book, press).catch(() => undefined)
   if (!ready || press.aborted) return false
   opened = ready
-  if (isMovie(book)) return true
+  if (!fliesItself(book)) return true
   waited = (performance.now() - pressedAt) / 1000
   book.classList.replace('lit', 'flat')
   await new Promise(resolve => setTimeout(resolve, isCalm() ? 0 : flatteningMilliseconds))
@@ -134,7 +143,7 @@ const openBook = (book: BookLink): void => {
   setInert(true)
   void theatre.open(() => placeOnShelf(book), isCalm(), waited)
   requestAnimationFrame(() => {
-    book.classList.toggle('gone', !isMovie(book))
+    book.classList.toggle('gone', fliesItself(book))
     document.body.classList.toggle('away', theatre.show.state !== 'closing')
   })
 }
@@ -203,7 +212,7 @@ const follow = (): void => {
 const snowSource = (): SnowSource => {
   const {state, paused} = opened?.theatre.show ?? {state: 'shut'}
   if (state === 'shut') return 'book'
-  if (state === 'ended' || stage.classList.contains('movie')) return 'none'
+  if (state === 'ended' || !opened!.snows) return 'none'
   return paused ? 'frozen' : 'sky'
 }
 

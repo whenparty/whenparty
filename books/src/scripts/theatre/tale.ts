@@ -43,4 +43,5 @@ export type Tale = {
   pages: string[][]
   scenes: SceneDefinition[]
   voice: SpreadVoice[]
+  turns?: number[]
 }

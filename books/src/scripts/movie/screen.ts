@@ -1,13 +1,8 @@
 // Stryker disable all: it draws, which a person checks
+import {flyOutOf, type Frame} from '../flight.ts'
 import type {Performance} from '../player.ts'
-import {mix} from '../theatre/maths.ts'
 import type {Voice} from '../theatre/show.ts'
 import {Reel} from './reel.ts'
-
-const appearsBy = 0.15
-const roundness = 12
-
-type Frame = Pick<DOMRect, 'x' | 'y' | 'width' | 'height'>
 
 export class Screen implements Performance {
   readonly show: Reel
@@ -43,26 +38,6 @@ export class Screen implements Performance {
   }
 
   #fly(): void {
-    const {flight} = this.show
-    const {style, clientWidth: width, clientHeight: height, offsetLeft, offsetTop} = this.picture
-    if (flight === 1 || width === 0) {
-      style.transform = style.clipPath = style.opacity = ''
-      return
-    }
-    const book = this.#placeOnShelf()
-    const place = {
-      x: mix(book.x, offsetLeft, flight),
-      y: mix(book.y, offsetTop, flight),
-      width: mix(book.width, width, flight),
-      height: mix(book.height, height, flight)
-    }
-    const scale = Math.max(place.width / width, place.height / height)
-    const left = place.x - offsetLeft + (place.width - width * scale) / 2
-    const top = place.y - offsetTop + (place.height - height * scale) / 2
-    const sides = (width - place.width / scale) / 2
-    const ends = (height - place.height / scale) / 2
-    style.transform = `translate(${left}px, ${top}px) scale(${scale})`
-    style.clipPath = `inset(${ends}px ${sides}px round ${(roundness * (1 - flight)) / scale}px)`
-    style.opacity = String(Math.min(1, flight / appearsBy))
+    flyOutOf(this.#placeOnShelf(), this.picture, this.show.flight)
   }
 }

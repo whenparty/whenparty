@@ -26,7 +26,8 @@ const builtPages = (context: TestContext): Map<string, Document> => {
 test('a viewer loses the voice or the text of a movie where its picture is closed, or gets a page that asks for the movie', context => {
   const pages = builtPages(context)
   const books = (address: string): string[] => [...(pages.get(address)?.querySelectorAll('.book') ?? [])].map(({id}) => id)
-  assert.deepEqual(books('/movies-closed/andrew/'), ['mouse-and-bird', 'new-sun'])
+  assert.ok(books('/andrew/').includes('new-sun'))
+  assert.deepEqual(books('/movies-closed/andrew/'), books('/andrew/'))
 
   const texts = (address: string): string[] =>
     [...(pages.get(address)?.querySelectorAll('#text p') ?? [])].map(({textContent}) => textContent)

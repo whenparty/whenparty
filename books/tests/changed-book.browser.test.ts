@@ -2,7 +2,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import type {Page} from '@playwright/test'
 import {expect, expectAccessible, goNearEnd, isWholeOnScreen, onPage, sounds, test, theEnd, words} from './visitor.ts'
 
-type Card = {title: string; credits: string; movie?: object}
+type Card = {title: string; credits: string; movie?: object; accordion?: number[]}
 
 const changedBooks = (process.env.CHANGED_BOOKS ?? '').split(' ').filter(slug => slug && existsSync(`src/andrew/${slug}/book.json`))
 const read = <Content>(slug: string, file: string): Content => JSON.parse(readFileSync(`src/andrew/${slug}/${file}`, 'utf8')) as Content
@@ -10,8 +10,8 @@ const read = <Content>(slug: string, file: string): Content => JSON.parse(readFi
 test.use({drawsBook: true})
 
 for (const slug of changedBooks) {
-  const {title, credits, movie} = read<Card>(slug, 'book.json')
-  const pages = read<string[][]>(slug, 'text.json').length
+  const {title, credits, movie, accordion} = read<Card>(slug, 'book.json')
+  const pages = (accordion ?? read<string[][]>(slug, 'text.json')).length
   const link = (page: Page) => page.getByRole('link', {name: title})
 
   test(`a reader opens the new or changed book ${slug} from the shelf and goes through all of it`, async ({page}) => {

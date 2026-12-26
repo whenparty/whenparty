@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import type {PackEntry} from '../src/scripts/pack.ts'
-import {type Book, pictureFile, picturesInOrder} from './books.ts'
+import {type Book, pagesOf, pictureFile, picturesInOrder} from './books.ts'
 
 export type Packed = {name: string; type?: string; content: Uint8Array}
 
@@ -12,5 +12,11 @@ export const pack = (files: Packed[]): Buffer => {
   return Buffer.concat([length, header, ...files.map(({content}) => content)])
 }
 
-export const packPictures = ({folder, tale}: Book): Buffer =>
-  pack(picturesInOrder(tale).map(name => ({name, content: readFileSync(pictureFile(folder, name))})))
+const read = (folder: string) => (name: string) => ({name, content: readFileSync(pictureFile(folder, name))})
+
+export const packPictures = ({folder, tale, accordion}: Book): Buffer =>
+  pack(
+    accordion
+      ? [...['wood', 'paper'].map(read('src/scripts/accordion')), ...pagesOf(accordion).map(read(folder))]
+      : picturesInOrder(tale).map(read(folder))
+  )

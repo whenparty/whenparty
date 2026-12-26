@@ -1,5 +1,4 @@
 import type {Guide} from './player.ts'
-import type {Theatre} from './theatre/theatre.ts'
 
 const element = <Kind extends HTMLElement>(id: string): Kind => document.getElementById(id) as Kind
 
@@ -11,13 +10,23 @@ const where = element('where')
 const sentence = element('sentence')
 const news = element('news')
 
+type Paged = {
+  readonly show: {
+    readonly state: string
+    readonly spread: {readonly index: number} | null
+    readonly spreadCount: number
+    turn(step: 1 | -1): boolean
+  }
+  readonly sentence: string
+}
+
 export class PageGuide implements Guide {
-  readonly #theatre: Pick<Theatre, 'show' | 'sentence'>
+  readonly #theatre: Paged
   readonly #presses = new AbortController()
   #lastSentence = ''
   #turnedByReader = false
 
-  constructor(theatre: Pick<Theatre, 'show' | 'sentence'>) {
+  constructor(theatre: Paged) {
     this.#theatre = theatre
     const {signal} = this.#presses
     pages.hidden = false
