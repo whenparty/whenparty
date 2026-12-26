@@ -1,11 +1,11 @@
-import {book, expect, expectAccessible, fileOfFilm, film, tale, test} from './visitor.ts'
+import {book, expect, expectAccessible, fileOfMovie, movie, tale, test} from './visitor.ts'
 
 const isClosedIn = {US: true, DE: true, RE: true, XX: true, T1: true, none: true, AU: false, CH: false}
-const signsOfFilm = {
+const signsOfMovie = {
   '/andrew/': 'new-sun',
   '/andrew/index.html': 'new-sun',
-  '/andrew/new-sun/': '/films/',
-  '/andrew/new-sun/index.html': '/films/'
+  '/andrew/new-sun/': '/movies/',
+  '/andrew/new-sun/index.html': '/movies/'
 }
 
 test('a visitor from a country where the licence closes the cartoon learns why it is not shown and goes to the books', async ({
@@ -25,11 +25,11 @@ test('a visitor from a country where the licence closes the cartoon learns why i
     await page.getByRole('link', {name: 'На полку с книжками'}).click()
     await expect(book(page)).toBeVisible()
     await expect(page.locator('#mouse-and-bird')).toBeVisible()
-    await expect(film(page)).toHaveCount(0)
+    await expect(movie(page)).toHaveCount(0)
   })
 })
 
-test('a viewer gets a film where its licence forbids it, or loses the books: what nginx gives to each country', async ({
+test('a viewer gets a movie where its licence forbids it, or loses the books: what nginx gives to each country', async ({
   request,
   browserName
 }) => {
@@ -39,8 +39,8 @@ test('a viewer gets a film where its licence forbids it, or loses the books: wha
     await test.step(`${country} has ${isClosed ? 'only the books' : 'the cartoon too'}`, async () => {
       const headers = {'CF-Connecting-IP': `10.1.0.${visitor}`, 'CF-IPCountry': country}
       const pageAt = async (path: string): Promise<string> => (await request.get(path, {headers})).text()
-      expect.soft((await request.get(fileOfFilm, {headers})).status(), `${fileOfFilm} in ${country}`).toBe(isClosed ? 404 : 200)
-      for (const [path, sign] of Object.entries(signsOfFilm))
+      expect.soft((await request.get(fileOfMovie, {headers})).status(), `${fileOfMovie} in ${country}`).toBe(isClosed ? 404 : 200)
+      for (const [path, sign] of Object.entries(signsOfMovie))
         expect.soft((await pageAt(path)).includes(sign), `${path} in ${country} has the cartoon`).toBe(!isClosed)
       expect.soft(await pageAt('/'), `the front page in ${country}`).toContain('href="/andrew/"')
       for (const address of [tale.address, '/andrew/mouse-and-bird/'])

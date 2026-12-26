@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs'
 import {afterEach, test} from 'node:test'
 import {fireEvent, getByRole, queryByRole} from '@testing-library/dom'
 import {JSDOM} from 'jsdom'
-import type {Reel, ReelState} from '../scripts/film/reel.ts'
-import {type Event, type State, table} from './film-guide.states.ts'
+import type {Reel, ReelState} from '../scripts/movie/reel.ts'
+import {type Event, type State, table} from './movie-guide.states.ts'
 import {FakeVoice} from './stage.ts'
 
 const markup = readFileSync('src/_includes/theatre.njk', 'utf8').replace(/\{\{.*?\}\}/g, '')
@@ -19,8 +19,8 @@ Object.assign(globalThis, {
   requestAnimationFrame: window.requestAnimationFrame.bind(window)
 })
 const {Player} = await import('../scripts/player.ts')
-const {FilmGuide} = await import('../scripts/film/film-guide.ts')
-const {Reel: RealReel} = await import('../scripts/film/reel.ts')
+const {MovieGuide} = await import('../scripts/movie/movie-guide.ts')
+const {Reel: RealReel} = await import('../scripts/movie/reel.ts')
 
 const paragraphs = [
   [
@@ -42,7 +42,7 @@ const nextFrame = (): Promise<void> => new Promise(resolve => window.requestAnim
 const raise = async (state: ReelState = 'telling'): Promise<{reel: Reel; picture: HTMLElement}> => {
   const picture = document.createElement('video')
   const reel = new RealReel(65, voice, {changed: () => player.refresh(), moved: () => {}})
-  player.raise({show: reel}, new FilmGuide({show: reel, picture}, paragraphs), book)
+  player.raise({show: reel}, new MovieGuide({show: reel, picture}, paragraphs), book)
   void reel.open(true)
   while (state !== 'opening' && reel.voiceState !== 'sounding') {
     reel.tick(0.05)
@@ -62,7 +62,7 @@ afterEach(() => {
   voice.stop()
 })
 
-test('a button promises what it does not do: a film has a place to move to and no pages', async () => {
+test('a button promises what it does not do: a movie has a place to move to and no pages', async () => {
   await raise()
   assert.ok(getByRole(screen, 'slider', {name: 'Место в сказке'}))
   assert.equal(queryByRole(screen, 'button', {name: 'Дальше'}), null)
@@ -70,7 +70,7 @@ test('a button promises what it does not do: a film has a place to move to and n
   assert.equal(slider().max, '65')
 })
 
-test('a button promises what it does not do: the slider is off until the film tells', async () => {
+test('a button promises what it does not do: the slider is off until the movie tells', async () => {
   const {reel} = await raise('opening')
   assert.equal(slider().disabled, true)
   while (reel.state !== 'telling') {
@@ -80,13 +80,13 @@ test('a button promises what it does not do: the slider is off until the film te
   assert.equal(slider().disabled, false)
 })
 
-test('a screen reader does not know where it is: the slider says the time of the film and its length', async () => {
+test('a screen reader does not know where it is: the slider says the time of the movie and its length', async () => {
   const {reel} = await raise()
   await stand(reel, 61.7)
   assert.deepEqual([slider().value, slider().ariaValueText, byId('clock').textContent], ['61', '1:01 из 1:05', '1:01'])
 })
 
-test('a button does something else: the slider moves the film, which waits until the reader lets it go', async () => {
+test('a button does something else: the slider moves the movie, which waits until the reader lets it go', async () => {
   const {reel} = await raise()
   fireEvent.input(slider(), {target: {value: '30'}})
   reel.tick(0.05)
@@ -101,7 +101,7 @@ for (const {key, to} of [
   {key: 'ArrowRight', to: 25},
   {key: 'ArrowLeft', to: 15}
 ])
-  test(`a key does something else: ${key} moves the film by 5 s, also on the slider, which does not move by itself`, async () => {
+  test(`a key does something else: ${key} moves the movie by 5 s, also on the slider, which does not move by itself`, async () => {
     const {reel} = await raise()
     await stand(reel, 20)
     const passed = fireEvent.keyDown(slider(), {key})
@@ -110,7 +110,7 @@ for (const {key, to} of [
     assert.equal(reel.voiceState, 'starting')
   })
 
-test('a press is lost: a press on the film stops it, and the next one lets it go on', async () => {
+test('a press is lost: a press on the movie stops it, and the next one lets it go on', async () => {
   const {reel, picture} = await raise()
   fireEvent.click(picture)
   assert.equal(reel.paused, true)
@@ -121,7 +121,7 @@ test('a press is lost: a press on the film stops it, and the next one lets it go
 
 test('the text on the screen differs from the voice: «Текст» shows the whole tale and marks the sentence that sounds', async () => {
   const {reel} = await raise()
-  const text = byId('text-of-film')
+  const text = byId('text-of-movie')
   assert.equal(text.hidden, true)
   fireEvent.click(button('Текст'))
   await stand(reel, 0)
@@ -144,7 +144,7 @@ const placeOfReader = 40
 const placeOfVoice = {9: 270, 15: 670}
 
 const layOut = (): HTMLElement => {
-  const text = byId('text-of-film')
+  const text = byId('text-of-movie')
   Object.defineProperties(text, {clientHeight: {value: 100, configurable: true}, scrollHeight: {value: 900, configurable: true}})
   const places = [100, 300, 700]
   for (const [index, span] of [...text.querySelectorAll('span')].entries()) Object.defineProperty(span, 'offsetTop', {value: places[index]})
@@ -171,7 +171,7 @@ const reach: {readonly [S in State]: (text: HTMLElement) => void} = {follows: ()
 
 const happen: {readonly [E in Event]: (reel: Reel, text: HTMLElement) => Promise<void>} = {
   nextSentence: reel => stand(reel, 15),
-  filmStops: async reel => {
+  movieStops: async reel => {
     reel.togglePause()
     await stand(reel, 9)
   },
@@ -188,7 +188,7 @@ const happen: {readonly [E in Event]: (reel: Reel, text: HTMLElement) => Promise
     fireEvent.keyDown(text, {key: 'Tab'})
     await stand(reel, 15)
   },
-  filmMoves: async reel => {
+  movieMoves: async reel => {
     fireEvent.keyDown(slider(), {key: 'ArrowLeft'})
     await stand(reel, 9)
   },
@@ -242,15 +242,15 @@ test('the text on the screen differs from the voice: a press on a sentence is no
   assert.equal(text.scrollTop, placeOfVoice[15])
 })
 
-test('the text on the screen differs from the voice: the text stands beside the film while it opens', async () => {
+test('the text on the screen differs from the voice: the text stands beside the movie while it opens', async () => {
   await raise('opening')
   fireEvent.click(button('Текст'))
   await nextFrame()
-  assert.equal(byId('text-of-film').hidden, false)
+  assert.equal(byId('text-of-movie').hidden, false)
 })
 
 for (const event of ['pointerUp', 'pointerCancel', 'blur'] as const)
-  test(`the film gets stuck: it goes on after ${event} on the slider, though the slider has not changed`, async () => {
+  test(`the movie gets stuck: it goes on after ${event} on the slider, though the slider has not changed`, async () => {
     const {reel} = await raise()
     fireEvent.input(slider(), {target: {value: '30'}})
     fireEvent[event](slider())
@@ -258,7 +258,7 @@ for (const event of ['pointerUp', 'pointerCancel', 'blur'] as const)
     assert.equal(reel.voiceState, 'starting')
   })
 
-test('a press breaks the film: the slider and the picture of a shut film move nothing', async () => {
+test('a press breaks the movie: the slider and the picture of a shut movie move nothing', async () => {
   const {reel, picture} = await raise()
   player.lower()
   const {second, paused} = reel
@@ -278,7 +278,7 @@ test('the focus gets lost: a press on «Текст» leaves it on the button', a
   }
 })
 
-test('a press breaks the film: a pointer that passes over the film breaks nothing, though only a paper theatre follows it', async () => {
+test('a press breaks the movie: a pointer that passes over the movie breaks nothing, though only a paper theatre follows it', async () => {
   await raise()
   const errors: string[] = []
   const note = (event: ErrorEvent): void => {
@@ -293,7 +293,7 @@ test('a press breaks the film: a pointer that passes over the film breaks nothin
 
 for (const [name, part] of [
   ['the slider', slider],
-  ['the text', () => byId('text-of-film')]
+  ['the text', () => byId('text-of-movie')]
 ] as const)
   test(`the focus gets lost: it goes from ${name} to «Ещё раз» at the end, where the text is gone`, async () => {
     const {reel} = await raise()
@@ -304,16 +304,16 @@ for (const [name, part] of [
     voice.second = 65
     reel.tick(0.05)
     assert.equal(document.activeElement!.id, 'again')
-    assert.equal(byId('text-of-film').hidden, true)
+    assert.equal(byId('text-of-movie').hidden, true)
   })
 
-test('a book stays open on the shelf: the shut film leaves no text, no slider and no presses behind', async () => {
+test('a book stays open on the shelf: the shut movie leaves no text, no slider and no presses behind', async () => {
   const {reel, picture} = await raise()
   fireEvent.click(button('Текст'))
   await stand(reel, 9)
   player.lower()
-  assert.equal(byId('text-of-film').childElementCount, 0)
-  assert.deepEqual([byId('text-of-film').hidden, byId('reel').hidden, byId('stage').className], [true, true, ''])
+  assert.equal(byId('text-of-movie').childElementCount, 0)
+  assert.deepEqual([byId('text-of-movie').hidden, byId('reel').hidden, byId('stage').className], [true, true, ''])
   fireEvent.click(picture)
   assert.equal(reel.paused, false)
 })

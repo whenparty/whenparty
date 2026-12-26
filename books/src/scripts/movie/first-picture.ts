@@ -18,7 +18,7 @@ export const awaitFirstPicture = (video: HTMLVideoElement, press: AbortSignal): 
       end()
       video.removeAttribute('src')
       video.load()
-      reject(new Error('The film did not show its first picture'))
+      reject(new Error('The movie did not show its first picture'))
     }
     const timer = setTimeout(giveUp, longestWait)
     for (const event of ['loadeddata', 'canplay']) video.addEventListener(event, show, {signal})

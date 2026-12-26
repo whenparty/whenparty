@@ -5,7 +5,7 @@ import type {Tale} from '../scripts/theatre/tale.ts'
 import {planTale} from '../scripts/theatre/timeline.ts'
 
 const testBook = readBook('tests/test-book').tale
-const published = readBooks('src/andrew').filter(({film}) => !film)
+const published = readBooks('src/andrew').filter(({movie}) => !movie)
 
 const kindsOfDrawing = ({scenes}: Tale): Set<string> =>
   new Set(

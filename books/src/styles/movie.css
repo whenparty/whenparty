@@ -2,7 +2,7 @@
   display: contents;
 }
 
-#stage.film {
+#stage.movie {
   & video {
     position: absolute;
     inset: 0 var(--beside, 0px) 0 0;
@@ -56,7 +56,7 @@
   text-align: right;
 }
 
-#text-of-film {
+#text-of-movie {
   position: absolute;
   z-index: 1;
   inset: 80px 0 24px auto;
@@ -85,7 +85,7 @@
   }
 }
 
-.away #text-of-film {
+.away #text-of-movie {
   opacity: 1;
 }
 
@@ -99,7 +99,7 @@
 }
 
 @media (max-width: 1000px) {
-  #text-of-film {
+  #text-of-movie {
     width: 320px;
     padding-inline: 20px;
     font-size: 19px;
@@ -111,13 +111,13 @@
 }
 
 @media (max-width: 480px), (max-height: 500px) {
-  #stage.film #pause {
+  #stage.movie #pause {
     min-width: 0;
   }
 }
 
 @media (max-height: 500px) {
-  #text-of-film {
+  #text-of-movie {
     inset-block: 70px 8px;
     width: 260px;
     padding-inline: 14px;
@@ -130,11 +130,11 @@
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
-  #stage.film {
+  #stage.movie {
     --under-picture: calc(80px + 100vw * 704 / 1280);
   }
 
-  #text-of-film {
+  #text-of-movie {
     inset: calc(var(--under-picture) + 74px) 0 0;
     width: auto;
     padding: 6px 20px 24px;

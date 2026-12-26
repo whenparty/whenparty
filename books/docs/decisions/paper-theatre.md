@@ -2,7 +2,7 @@
 
 ## Context
 
-A tale is about ten minutes of voice with pictures that move to its words. The first one came as a page with a three.js scene of its own. It has 43 pictures, 0.96 MB together, and a recording of 7.6 MB. The section plans 50 tales in 600 MB of the VPS, a promise that the build checks, as [site.md](../site.md) says. Readers must be able to pause, turn pages, read along and ask for less motion, with the keyboard and with a screen reader. A tale that comes as a cartoon is a [film](film.md), which this record does not cover.
+A tale is about ten minutes of voice with pictures that move to its words. The first one came as a page with a three.js scene of its own. It has 43 pictures, 0.96 MB together, and a recording of 7.6 MB. The section plans 50 tales in 600 MB of the VPS, a promise that the build checks, as [site.md](../site.md) says. Readers must be able to pause, turn pages, read along and ask for less motion, with the keyboard and with a screen reader. A tale that comes as a cartoon is a [movie](movies.md), which this record does not cover.
 
 ## Options
 

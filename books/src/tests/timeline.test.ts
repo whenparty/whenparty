@@ -46,7 +46,7 @@ test('the text on the screen differs from the voice: every word is in a sentence
   )
 })
 
-test('the text on the screen differs from the voice: each sentence of a film has the second of its first word', () => {
+test('the text on the screen differs from the voice: each sentence of a movie has the second of its first word', () => {
   const pages = [['Мышь вышла. Кто я', 'Никого!'], ['Конец.']]
   const voice = [
     {from: 10, to: 20, words: [0, 1, 5, 2, 12, 4, 16, 5, 18, 6]},

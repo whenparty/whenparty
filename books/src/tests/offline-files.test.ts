@@ -26,7 +26,7 @@ const built = {
   'licenses/alice.txt': undefined
 } as const
 
-test('the app takes a tale without a press, promises a film that it cannot show, or lacks a file of a page: of the built site, it stores the shelf without films, the other pages and what they load before a press', context => {
+test('the app takes a tale without a press, promises a movie that it cannot show, or lacks a file of a page: of the built site, it stores the shelf without movies, the other pages and what they load before a press', context => {
   const dist = mkdtempSync(path.join(tmpdir(), 'books-'))
   context.after(() => rmSync(dist, {recursive: true}))
   for (const file of Object.keys(built)) {

@@ -4,6 +4,6 @@ export default () => {
   const books = readBooks('src/andrew')
   return [
     {folder: '', books},
-    {folder: '/books-only', books: books.filter(({film}) => !film)}
+    {folder: '/books-only', books: books.filter(({movie}) => !movie)}
   ]
 }

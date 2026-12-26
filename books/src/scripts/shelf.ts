@@ -3,9 +3,9 @@ import {isApp, keepShelf, startAgainAsApp} from './app.ts'
 import {isCalm} from './motion.ts'
 import {offerOffline} from './offline-hint.ts'
 import {PlainPlayer} from './plain-player.ts'
-import {FilmGuide} from './film/film-guide.ts'
-import {awaitFirstPicture} from './film/first-picture.ts'
-import {Screen} from './film/screen.ts'
+import {MovieGuide} from './movie/movie-guide.ts'
+import {awaitFirstPicture} from './movie/first-picture.ts'
+import {Screen} from './movie/screen.ts'
 import {PageGuide} from './page-guide.ts'
 import {type Guide, Player} from './player.ts'
 import {Reading} from './reading.ts'
@@ -35,13 +35,13 @@ const audio = new Audio()
 const voice = new RecordedVoice(audio)
 const video = document.createElement('video')
 video.playsInline = video.hidden = true
-const film = new RecordedVoice(video)
+const movie = new RecordedVoice(video)
 const sound = {
   get silent(): boolean {
     return voice.silent
   },
   set silent(silent: boolean) {
-    voice.silent = film.silent = silent
+    voice.silent = movie.silent = silent
   }
 }
 const listen = document.querySelector<HTMLElement>('.listen')
@@ -50,12 +50,12 @@ const text = listen?.querySelector('details')
 const plainPlayer = listen && isApp() ? new PlainPlayer(listen) : undefined
 const player = new Player(() => reading.leave(), sound)
 
-const isFilm = (book: BookLink): boolean => book.dataset.film !== undefined
+const isMovie = (book: BookLink): boolean => book.dataset.movie !== undefined
 const hold = new Hold(() => opened!.theatre.show)
 const save = isApp()
   ? import('./save/save.ts').then(({startSaving}) =>
       startSaving(
-        books.filter(book => !isFilm(book)),
+        books.filter(book => !isMovie(book)),
         hold,
         url => void voice.renew(url)
       )
@@ -67,11 +67,11 @@ let opened: Opened | undefined
 let waited = 0
 let usesKeys = false
 
-const buildFilm = async (book: BookLink, press: AbortSignal): Promise<Opened> => {
+const buildMovie = async (book: BookLink, press: AbortSignal): Promise<Opened> => {
   if (!video.isConnected) stage.append(video)
   const [tale] = await Promise.all([tales[`/andrew/${book.dataset.tale}/tale.json`]!(), awaitFirstPicture(video, press)])
-  const theatre = new Screen(video, film, Number(book.dataset.seconds), follow)
-  return {theatre, guide: () => new FilmGuide(theatre, timeSentences(tale.pages, tale.voice))}
+  const theatre = new Screen(video, movie, Number(book.dataset.seconds), follow)
+  return {theatre, guide: () => new MovieGuide(theatre, timeSentences(tale.pages, tale.voice))}
 }
 
 const buildBook = async (book: BookLink): Promise<OpenedBook> => {
@@ -94,7 +94,7 @@ const prepare = (book: BookLink, press: AbortSignal): Promise<Opened> => {
     () => {}
   )
   prepared = undefined
-  if (isFilm(book)) return buildFilm(book, press)
+  if (isMovie(book)) return buildMovie(book, press)
   const built = buildBook(book)
   prepared = {book, opened: built}
   built.catch(() => {
@@ -118,13 +118,13 @@ const setInert = (inert: boolean): void => {
 
 const getReady = async (book: BookLink, press: AbortSignal): Promise<boolean> => {
   const pressedAt = performance.now()
-  ;(isFilm(book) ? film : voice).prepare(book.dataset.voice!)
+  ;(isMovie(book) ? movie : voice).prepare(book.dataset.voice!)
   wakeRustle()
   book.classList.add('lit')
   const ready = await prepare(book, press).catch(() => undefined)
   if (!ready || press.aborted) return false
   opened = ready
-  if (isFilm(book)) return true
+  if (isMovie(book)) return true
   waited = (performance.now() - pressedAt) / 1000
   book.classList.replace('lit', 'flat')
   await new Promise(resolve => setTimeout(resolve, isCalm() ? 0 : flatteningMilliseconds))
@@ -136,18 +136,18 @@ const openBook = (book: BookLink): void => {
   document.title = `${book.dataset.title} · When Party books`
   const {theatre, guide} = opened!
   player.raise(theatre, guide(), {title: book.dataset.title!, author: book.dataset.author!, credits: book.dataset.credits!})
-  if (!isFilm(book)) void save?.then(({open}) => open(book.dataset.tale!))
+  if (!isMovie(book)) void save?.then(({open}) => open(book.dataset.tale!))
   setInert(true)
   void theatre.open(() => placeOnShelf(book), isCalm(), waited)
   requestAnimationFrame(() => {
-    book.classList.toggle('gone', !isFilm(book))
+    book.classList.toggle('gone', !isMovie(book))
     document.body.classList.toggle('away', theatre.show.state !== 'closing')
   })
 }
 
 const putBack = (book: BookLink): void => {
   voice.stop()
-  film.stop()
+  movie.stop()
   book.classList.remove('gone', 'flat', 'lit')
 }
 
@@ -211,7 +211,7 @@ const follow = (): void => {
 const snowSource = (): SnowSource => {
   const {state, paused} = opened?.theatre.show ?? {state: 'shut'}
   if (state === 'shut') return 'book'
-  if (state === 'ended' || stage.classList.contains('film')) return 'none'
+  if (state === 'ended' || stage.classList.contains('movie')) return 'none'
   return paused ? 'frozen' : 'sky'
 }
 
