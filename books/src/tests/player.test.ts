@@ -57,10 +57,10 @@ const focused = (): string => document.activeElement!.id
 const news = (): string => getByRole(screen, 'status').textContent
 const nextFrame = (): Promise<void> => new Promise(resolve => window.requestAnimationFrame(() => resolve()))
 
-const raise = (): Stage & {theatre: FakeTheatre} => {
+const raise = ({withText = false} = {}): Stage & {theatre: FakeTheatre} => {
   const stage = newStage({changed: () => player.refresh()})
   const theatre = new FakeTheatre(stage)
-  player.raise(theatre, new PageGuide(theatre), book)
+  player.raise(theatre, new PageGuide(theatre), {...book, withText})
   return {...stage, theatre}
 }
 
@@ -112,7 +112,24 @@ const reach: {readonly [S in State]: (stage: Stage) => Promise<void> | void} = {
   overAndSilenced: async stage => {
     void reach.silenced(stage)
     await reach.over(stage)
-  }
+  },
+  closedMovie: () => {},
+  closedMovieWithoutText: () => void fireEvent.click(button('Текст'))
+}
+
+const openNext = async (options?: {withText: boolean}): Promise<ReturnType<typeof raise>> => {
+  player.lower()
+  const stage = raise(options)
+  await readAt(stage, middle)
+  return stage
+}
+
+const open = async (state: State): Promise<ReturnType<typeof raise>> => {
+  const stage = raise()
+  if (state !== 'closedMovie' && state !== 'closedMovieWithoutText') return stage
+  await readAt(stage, middle)
+  if (state === 'closedMovieWithoutText') fireEvent.click(button('Текст'))
+  return openNext({withText: true})
 }
 
 const comesTo = async (stage: Stage, page: number): Promise<void> => {
@@ -147,12 +164,8 @@ const happen: {readonly [E in Event]: (stage: Stage) => Promise<ReturnType<typeo
     fireEvent.click(button('Ещё раз'))
     await stage.until('playing')
   },
-  anotherReading: async () => {
-    player.lower()
-    const stage = raise()
-    await readAt(stage, middle)
-    return stage
-  }
+  anotherReading: () => openNext(),
+  closedMovieOpens: () => openNext({withText: true})
 }
 
 const toggled = (name: string): 'on' | 'off' | 'gone' => {
@@ -164,11 +177,11 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
   for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
     if ('impossible' in cell) continue
     test(`${cell.risk}: ${event} when the book is ${state}`, async () => {
-      const stage = raise()
+      const stage = await open(state)
       await readAt(stage, state === 'voiceCameBack' ? middle - 1 : middle)
       await reach[state](stage)
       const now = (await happen[event](stage)) ?? stage
-      if (state === 'turnedByReader' && event !== 'anotherReading') await comesTo(now, middle + 1)
+      if (state === 'turnedByReader' && now === stage) await comesTo(now, middle + 1)
       await now.pass(frame)
       await nextFrame()
       const {sound, text, pause, news: told} = cell.outcome
@@ -452,6 +465,17 @@ test('a screen reader does not know where it is: the page number follows a voice
   stage.voice.second = 45
   await stage.pass(0.1)
   assert.equal(document.getElementById('where')!.textContent, '3 из 4')
+})
+
+test('a viewer of a closed movie finds the text of the other books changed by it: neither «Звук» nor a second opening counts for the next book', async () => {
+  await openNext({withText: true})
+  fireEvent.click(button('Текст'))
+  fireEvent.click(button('Звук'))
+  player.lower()
+  raise({withText: true})
+  player.lower()
+  const {theatre} = raise()
+  assert.deepEqual([isPressed('Текст'), theatre.reading], [false, false])
 })
 
 test('the focus gets lost: a tale that has closed leaves nothing of its dialog', () => {

@@ -36,6 +36,7 @@ const voice = new RecordedVoice(audio)
 const video = document.createElement('video')
 video.playsInline = video.hidden = true
 const movie = new RecordedVoice(video)
+const closedMovie = document.getElementById('closed-movie')
 const sound = {
   get silent(): boolean {
     return voice.silent
@@ -54,6 +55,7 @@ const isMovie = (book: BookLink): boolean => book.dataset.movie !== undefined
 const isAccordion = (book: BookLink): boolean => book.dataset.accordion !== undefined
 const fliesItself = (book: BookLink): boolean => !isMovie(book) && !isAccordion(book)
 const isClosed = (book: BookLink): boolean => book.dataset.closed !== undefined
+const recordingOf = (book: BookLink): RecordedVoice => (isMovie(book) && !isClosed(book) ? movie : voice)
 const hold = new Hold(() => opened!.theatre.show)
 const save = isApp() ? import('./save/save.ts').then(({startSaving}) => startSaving(books, hold, url => void voice.renew(url))) : undefined
 
@@ -62,10 +64,22 @@ let opened: Opened | undefined
 let waited = 0
 let usesKeys = false
 
-const buildMovie = async (book: BookLink, press: AbortSignal): Promise<Opened> => {
+const showClosed = (book: BookLink): Screen => {
+  closedMovie!.className = `cover-${book.dataset.tale}`
+  return new Screen(closedMovie!, voice, Number(book.dataset.seconds), follow)
+}
+
+const showVideo = async (book: BookLink, press: AbortSignal): Promise<Screen> => {
   if (!video.isConnected) stage.append(video)
-  const [tale] = await Promise.all([tales[`/andrew/${book.dataset.tale}/tale.json`]!(), awaitFirstPicture(video, press)])
-  const theatre = new Screen(video, movie, Number(book.dataset.seconds), follow)
+  await awaitFirstPicture(video, press)
+  return new Screen(video, movie, Number(book.dataset.seconds), follow, second => (video.currentTime = second))
+}
+
+const buildMovie = async (book: BookLink, press: AbortSignal): Promise<Opened> => {
+  const [tale, theatre] = await Promise.all([
+    tales[`/andrew/${book.dataset.tale}/tale.json`]!(),
+    isClosed(book) ? showClosed(book) : showVideo(book, press)
+  ])
   return {theatre, guide: () => new MovieGuide(theatre, timeSentences(tale.pages, tale.voice)), snows: false}
 }
 
@@ -119,9 +133,8 @@ const setInert = (inert: boolean): void => {
 }
 
 const getReady = async (book: BookLink, press: AbortSignal): Promise<boolean> => {
-  if (isClosed(book)) return false
   const pressedAt = performance.now()
-  ;(isMovie(book) ? movie : voice).prepare(book.dataset.voice!)
+  recordingOf(book).prepare(book.dataset.voice!)
   wakeRustle()
   book.classList.add('lit')
   const ready = await prepare(book, press).catch(() => undefined)
@@ -138,7 +151,8 @@ const openBook = (book: BookLink): void => {
   plainAudio?.pause()
   document.title = `${book.dataset.title} · When Party books`
   const {theatre, guide} = opened!
-  player.raise(theatre, guide(), {title: book.dataset.title!, author: book.dataset.author!, credits: book.dataset.credits!})
+  const {title, author, credits} = book.dataset
+  player.raise(theatre, guide(), {title: title!, author: author!, credits: credits!, withText: isClosed(book)})
   if (!isMovie(book)) void save?.then(({open}) => open(book.dataset.tale!))
   setInert(true)
   void theatre.open(() => placeOnShelf(book), isCalm(), waited)

@@ -1,6 +1,6 @@
 import type {RecordedVoice} from './theatre/voice.ts'
 
-type Book = {title: string; author: string; credits: string}
+type Book = {title: string; author: string; credits: string; withText: boolean}
 
 export type Performance = {
   readonly show: {
@@ -43,6 +43,7 @@ export class Player {
   #theatre: Performance | undefined
   #guide: Guide | undefined
   #reading = false
+  #readsOtherBooks: boolean | undefined
   #toldOfSilence = false
   #voiceLost = false
 
@@ -59,11 +60,12 @@ export class Player {
     stage.addEventListener('pointermove', event => this.#theatre?.point?.(event.clientX / stage.clientWidth - 0.5))
   }
 
-  raise(theatre: Performance, guide: Guide, {title, author, credits}: Book): void {
+  raise(theatre: Performance, guide: Guide, {title, author, credits, withText}: Book): void {
     this.#setSilent(false)
     this.#theatre = theatre
     this.#guide = guide
-    theatre.read?.(this.#reading)
+    this.#readsOtherBooks = withText ? this.#reading : undefined
+    this.#setReading(withText || this.#reading)
     this.#toldOfSilence = this.#voiceLost = false
     stage.setAttribute('aria-label', title)
     news.textContent = ''
@@ -78,6 +80,7 @@ export class Player {
     stage.hidden = true
     this.#guide?.leave()
     this.#theatre = this.#guide = undefined
+    this.#setReading(this.#readsOtherBooks ?? this.#reading)
   }
 
   refresh(): void {

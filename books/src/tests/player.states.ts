@@ -12,6 +12,8 @@ export type State =
   | 'turnedByReader'
   | 'over'
   | 'overAndSilenced'
+  | 'closedMovie'
+  | 'closedMovieWithoutText'
 
 export type Event =
   | 'pressSound'
@@ -24,6 +26,7 @@ export type Event =
   | 'taleEnds'
   | 'pressAgain'
   | 'anotherReading'
+  | 'closedMovieOpens'
 
 type Outcome = {
   readonly sound: 'on' | 'off' | 'gone'
@@ -37,6 +40,8 @@ type Risk =
   | 'a button promises what it does not do'
   | 'a screen reader does not know where it is'
   | 'a tale without a voice says nothing'
+  | 'a viewer loses the text of a movie where its picture is closed'
+  | 'a viewer of a closed movie finds the text of the other books changed by it'
 
 export type Cell = {readonly risk: Risk; readonly outcome: Outcome} | {readonly impossible: string}
 
@@ -63,6 +68,9 @@ const shows = (outcome: Outcome) => ({risk: 'the text on the screen differs from
 const promises = (outcome: Outcome) => ({risk: 'a button promises what it does not do', outcome}) as const
 const announces = (outcome: Outcome) => ({risk: 'a screen reader does not know where it is', outcome}) as const
 const speaks = (outcome: Outcome) => ({risk: 'a tale without a voice says nothing', outcome}) as const
+const keepsForOthers = (outcome: Outcome) =>
+  ({risk: 'a viewer of a closed movie finds the text of the other books changed by it', outcome}) as const
+const opensWithText = {risk: 'a viewer loses the text of a movie where its picture is closed', outcome: withText} as const
 
 const reads = (now: Outcome, pause: 'Слушать' | 'Продолжить', readAgain: Outcome) =>
   ({
@@ -73,7 +81,8 @@ const reads = (now: Outcome, pause: 'Слушать' | 'Продолжить', r
     voiceComesBack: notLost,
     taleEnds: promises({...over, news: now.news}),
     pressAgain: onlyAtTheEnd,
-    anotherReading: silences(readAgain)
+    anotherReading: silences(readAgain),
+    closedMovieOpens: opensWithText
   }) as const
 
 const lost = {
@@ -89,7 +98,8 @@ const ended = {
   taleTurnsPage: noPage,
   voiceFails: noPage,
   voiceComesBack: noPage,
-  taleEnds: noPage
+  taleEnds: noPage,
+  closedMovieOpens: opensWithText
 } as const
 
 export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
@@ -164,7 +174,8 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     voiceComesBack: notLost,
     taleEnds: pageStillTurns,
     pressAgain: onlyAtTheEnd,
-    anotherReading: announces(withoutText)
+    anotherReading: announces(withoutText),
+    closedMovieOpens: opensWithText
   },
   over: {
     ...ended,
@@ -175,5 +186,17 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     ...ended,
     pressAgain: silences(silenced),
     anotherReading: silences(withText)
+  },
+  closedMovie: {
+    ...reads(withText, 'Слушать', withoutText),
+    pressSound: silences(silenced),
+    pressText: shows(withoutText),
+    anotherReading: keepsForOthers(withoutText)
+  },
+  closedMovieWithoutText: {
+    ...reads(withoutText, 'Слушать', withText),
+    pressSound: silences(silenced),
+    pressText: shows(withText),
+    anotherReading: keepsForOthers(withText)
   }
 }
