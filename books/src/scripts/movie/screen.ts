@@ -6,17 +6,17 @@ import {Reel} from './reel.ts'
 
 export class Screen implements Performance {
   readonly show: Reel
-  readonly picture: HTMLVideoElement
+  readonly picture: HTMLElement
   #placeOnShelf: () => Frame = () => new DOMRect(0, 0, 200, 200)
   #lastFrame = 0
 
-  constructor(video: HTMLVideoElement, voice: Voice, seconds: number, onChange: () => void) {
-    this.picture = video
+  constructor(picture: HTMLElement, voice: Voice, seconds: number, onChange: () => void, moved: (second: number) => void = () => {}) {
+    this.picture = picture
     const putAwayOnceShut = (): void => {
-      if (this.show.state === 'shut') video.hidden = true
+      if (this.show.state === 'shut') picture.hidden = true
       onChange()
     }
-    this.show = new Reel(seconds, voice, {changed: putAwayOnceShut, moved: second => (video.currentTime = second)})
+    this.show = new Reel(seconds, voice, {changed: putAwayOnceShut, moved})
   }
 
   open(placeOnShelf: () => Frame, calm: boolean): Promise<void> {

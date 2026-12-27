@@ -7,6 +7,12 @@
     <button type="button" id="sound" aria-pressed="true">Звук</button>
     <button type="button" id="words" aria-pressed="false">Текст</button>
   </div>
+  {%- if shelf.address or book.isClosed %}
+  <div id="closed-movie" hidden>
+    <img src="/andrew/mouse-and-bird/pictures/mouse_listen.webp" alt="">
+    <p>{{ parts.whyClosed() }}</p>
+  </div>
+  {%- endif %}
   <div id="text-of-movie" role="region" aria-label="Текст сказки" tabindex="0" hidden></div>
   <div id="foot">
     <p id="sentence" hidden></p>

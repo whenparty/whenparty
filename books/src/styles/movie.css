@@ -3,7 +3,7 @@
 }
 
 #stage.movie {
-  & video {
+  & :is(video, #closed-movie) {
     position: absolute;
     inset: 0 var(--beside, 0px) 0 0;
     width: min(100% - var(--beside, 0px), 100dvh * 1280 / 704);
@@ -12,6 +12,15 @@
     margin: auto;
     transform-origin: 0 0;
     cursor: pointer;
+  }
+
+  & #closed-movie {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: var(--cover);
+    container-type: size;
   }
 
   & #save {
@@ -38,6 +47,22 @@
     padding: 0 16px;
     background: #1b1d20e0;
     border-radius: 22px;
+  }
+}
+
+#closed-movie {
+  & img {
+    flex: none;
+    width: 27cqw;
+    margin: 0 4cqw 0 6cqw;
+  }
+
+  & p {
+    max-width: 17em;
+    margin: 0 6cqw 0 0;
+    font-size: clamp(15px, 8px + 2.2cqw, 36px);
+    line-height: 1.35;
+    text-wrap: balance;
   }
 }
 
@@ -144,7 +169,7 @@
     --beside: 0px;
     background: linear-gradient(#0000 var(--under-picture), var(--night) 0);
 
-    & video {
+    & :is(video, #closed-movie) {
       inset: 72px 0 auto;
       margin: 0;
     }

@@ -37,14 +37,21 @@ test('a viewer loses the voice or the text of a movie where its picture is close
   const page = pages.get('/movies-closed/andrew/new-sun/')!
   assert.match(page.querySelector('audio')!.getAttribute('src')!, /^\/voice\/new-sun\./)
   assert.equal(page.querySelector('details')!.open, true)
-  assert.equal(
-    page.querySelector('.not-shown')!.textContent,
-    'Мультик в вашей стране не показывается. Сказку можно послушать и прочитать здесь.'
-  )
 
   const closed = [...pages].filter(([address]) => address.startsWith('/movies-closed/'))
   assert.deepEqual(
     closed.filter(([, {documentElement}]) => documentElement.outerHTML.includes('/movies/')).map(([address]) => address),
     []
   )
+})
+
+test('a viewer does not see why a movie is missing where its licence closes it, or is told so elsewhere', context => {
+  const pages = builtPages(context)
+  const reason = 'Мультик оживила нейросеть MiniMax\u00a0H3. Её лицензия не разрешает показывать его в\u00a0вашей стране.'
+  const told = (part: string): Record<string, string> =>
+    Object.fromEntries(
+      [...pages].flatMap(([address, page]) => [...page.querySelectorAll(part)].map(({textContent}) => [address, textContent.trim()]))
+    )
+  assert.deepEqual(told('#closed-movie'), {'/movies-closed/andrew/': reason, '/movies-closed/andrew/new-sun/': reason})
+  assert.deepEqual(told('.not-shown'), {'/movies-closed/andrew/new-sun/': `${reason} Сказку можно послушать и прочитать здесь.`})
 })

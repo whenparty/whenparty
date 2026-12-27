@@ -29,7 +29,7 @@ A tale is a folder in `src/andrew/`. The folder’s name, of lowercase letters, 
 
 ## A movie
 
-A tale that comes as a cartoon is a [movie](decisions/movies.md): one video with the voice in it. Its folder has no `scenes.json`, `pictures/` holds only the pictures of the cover, and `text.json` and `voice.json` have one page with the whole tale. The recording of its voice alone is an MP3 like that of any tale, for the plain player on its page.
+A tale that comes as a cartoon is a [movie](decisions/movies.md): one video with the voice in it. Its folder has no `scenes.json`, `pictures/` holds only the pictures of the cover, and `text.json` and `voice.json` have one page with the whole tale. The recording of its voice alone is an MP3 like that of any tale, for the plain player on its page and for the open movie where its video is [closed](movie-countries.md). It says each word at the same second as the video, because the seconds of `voice.json` hold for both.
 
 - Make the file for the site with `ffmpeg` from Homebrew. One H.264 file serves every browser; a key frame every 2 s makes a move on the slider quick, and `+faststart` lets the movie start before the whole file has come:
 
@@ -40,6 +40,7 @@ A tale that comes as a cartoon is a [movie](decisions/movies.md): one video with
 - Name it after the tale and the first 8 hex digits of its SHA-256, such as `new-sun.23d6a0e2.mp4`. `movie` in `book.json` holds the name, the size and the second at which the movie ends.
 - Upload it before the tale reaches `main` into the folder `movies/` beside the recordings, with the mode 755 for the folder and 644 for the file, which nginx [needs](/blog/docs/audio.md#uploading).
 - When the licence of a model that made the pictures closes other countries than those of [movie-countries.md](movie-countries.md), change that list first: it holds for every movie.
+- The reason that a closed country shows, `whyClosed` in `src/_includes/shelf-parts.njk`, names MiniMax H3 for every movie. Before you publish a movie whose pictures another model moves, make the reason true for each movie, so that it names the model whose licence closes that movie in that country.
 
 ## An accordion
 

@@ -29,7 +29,7 @@ const paragraphs = [
   ],
   [{second: 15, text: 'Конец.'}]
 ]
-const book = {title: 'Мышонок и новое солнце', author: 'Андрюша', credits: 'Claude'}
+const book = {title: 'Мышонок и новое солнце', author: 'Андрюша', credits: 'Claude', withText: false}
 const screen = document.body
 const voice = new FakeVoice()
 const player = new Player(() => {}, voice)
