@@ -1,0 +1,35 @@
+name: Check PR Text
+
+on:
+  workflow_call:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check that the pull request and its commit messages have no Cyrillic letters
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          set -euo pipefail
+
+          pull=repos/$GITHUB_REPOSITORY/pulls/${NUMBER:-$(sed -E 's|.*/pr-([0-9]+)-.*|\1|' <<< "$QUEUE_REF")}
+
+          pull_lines=$(gh api "$pull" --jq '
+            "title: \(.title)", (.body // "" | splits("\r?\n") | "description: \(.)")
+            | select(test("\\p{Cyrillic}"))')
+          commit_lines=$(gh api --paginate "$pull/commits" --jq '
+            .[] | .sha[:9] as $sha | .commit.message | splits("\r?\n") | "commit \($sha): \(.)"
+            | select(test("\\p{Cyrillic}"))')
+
+          if [ -n "$pull_lines$commit_lines" ]; then
+            printf '%s\n' "$pull_lines" "$commit_lines"
+            echo '::error::The title, description or a commit message above has Cyrillic letters. Write it in English. After an edit of the title or description, run the failed jobs again or, when the merge queue ran them, add the pull request to the queue again. A commit message needs a rewritten commit and a force push.'
+            exit 1
+          fi
