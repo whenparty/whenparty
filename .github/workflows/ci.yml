@@ -174,8 +174,14 @@ jobs:
   format:
     uses: ./.github/workflows/check-format.yml
 
+  pr-text:
+    if: github.event_name != 'push'
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/check-pr-text.yml
+
   result:
-    needs: [changes, games-changes, games, turn, nginx, project-names, game-names, memory-limits, www, blog, books, docs, format]
+    needs: [changes, games-changes, games, turn, nginx, project-names, game-names, memory-limits, www, blog, books, docs, format, pr-text]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15

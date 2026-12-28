@@ -25,6 +25,8 @@ When `ci.yml` runs:
 
 - On pull requests only. Each change is checked once. What a merge puts on `main` is never checked when `main` changed after the pull request's run.
 - On pull requests and on pushes to `main`, and on the merge groups that the merge queue needs. What reaches `main` is checked too, also after a direct push. Every merge runs `ci.yml` twice more, in the queue and on the push, and a merge that deploys runs that deploy's checks twice. The deploy does not wait, so `ci.yml` reports a problem only after it has started.
+- On each edit of a pull request's title or description too, with the `edited` type. `pr-text`, the check that reads them, answers at once. Every edit runs the other checks of the change again, or, when an `if:` skips them, gives a `result` that passes without them.
+- A workflow of its own that calls `pr-text` on each edit. It answers at once and runs nothing else. One more workflow, whose check is not required, so only the merge queue holds the merge, as it does without it.
 
 ## Decision
 
@@ -32,7 +34,9 @@ The checks of the projects are reusable workflows, and `ci.yml` runs them withou
 
 `ci.yml` skips the checks that only some changes need with `if:`, so a check can become required without blocking the changes that do not need it. One longer file with a final job costs less than checks that cannot be required.
 
-`ci.yml` runs on pull requests, on the merge groups of the merge queue and on pushes to `main`, so a problem that reaches `main` without the queue, such as through a direct push, is reported by the run on `main`. On a push, `ci.yml` runs only the checks of what it changes, and the deploy does not wait for them, so a merged change such as a temporary site is not slowed down. The repeated runs use runner time, and nobody waits for them. Such a problem shows after its deploy has started, which is still earlier than the next pull request that touches the same files.
+`ci.yml` runs on pull requests, on the merge groups of the merge queue and on pushes to `main`, so a problem that reaches `main` without the queue, such as through a direct push, is reported by the run on `main`. On a push, `ci.yml` runs only the checks of what it changes, and the deploy does not wait for them, so a merged change such as a temporary site is not slowed down. The repeated runs use runner time, and nobody waits for them. Such a problem shows after its deploy has started, which is still earlier than the next pull request that touches the same files. The exception is `pr-text`, which reads a pull request, so CI does not check the commit message of a direct push.
+
+`ci.yml` does not run on an edit of a title or description, because the other checks would run again for a text that they do not read, and a `result` without them could hide one that failed. `pr-text` reads the pull request again in the merge queue, so a pull request with a wrong edit does not merge, and a workflow of its own for the edits would only show the error earlier.
 
 ## Consequences
 
