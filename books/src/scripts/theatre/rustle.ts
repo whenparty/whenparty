@@ -5,14 +5,23 @@ const sounds = {
 }
 
 let speaker: AudioContext | undefined
+let volume: GainNode | undefined
 
 export const wakeRustle = (): void => {
-  speaker ??= new AudioContext()
+  if (!speaker) {
+    speaker = new AudioContext()
+    volume = new GainNode(speaker)
+    volume.connect(speaker.destination)
+  }
   void speaker.resume()
 }
 
+export const muteRustle = (muted: boolean): void => {
+  if (volume) volume.gain.value = muted ? 0 : 1
+}
+
 export const rustle = (kind: keyof typeof sounds): void => {
-  if (!speaker) return
+  if (!speaker || !volume) return
   const {seconds, sharpness, from, to, loudness} = sounds[kind]
   const noise = speaker.createBuffer(1, speaker.sampleRate * seconds, speaker.sampleRate)
   const samples = noise.getChannelData(0)
@@ -26,6 +35,6 @@ export const rustle = (kind: keyof typeof sounds): void => {
   source
     .connect(filter)
     .connect(new GainNode(speaker, {gain: loudness}))
-    .connect(speaker.destination)
+    .connect(volume)
   source.start()
 }

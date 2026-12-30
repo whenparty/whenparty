@@ -8,11 +8,11 @@ The pictures and the pages follow the recording: `voice.json` of a tale gives th
 
 ## Options
 
-| Option                                                                     | Advantages                                                                                              | Drawbacks                                                                                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| No button                                                                  | The open book keeps five buttons                                                                        | A reader who wants no voice must mute the device or the tab, and the page does not say so                          |
-| A toggle «Звук» beside «Текст»                                             | One press turns the voice off and the text on. The recording plays on, so nothing else changes its pace | A sixth button. The pages turn at the pace of the recording, not of the reader                                     |
-| A reading mode, in which the voice is off and each page waits for «Дальше» | The reader sets the pace                                                                                | The pictures follow the words of the recording, so a page that waits needs a pace of its own: a much larger change |
+| Option                                                                     | Advantages                                                                                                | Drawbacks                                                                                                          |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| No button                                                                  | The open book keeps five buttons                                                                          | A reader who wants no voice must mute the device or the tab, and the page does not say so                          |
+| A toggle «Звук» beside «Текст»                                             | One press turns every sound off and the text on. The recording plays on, so nothing else changes its pace | A sixth button. The pages turn at the pace of the recording, not of the reader                                     |
+| A reading mode, in which the voice is off and each page waits for «Дальше» | The reader sets the pace                                                                                  | The pictures follow the words of the recording, so a page that waits needs a pace of its own: a much larger change |
 
 For how long the choice holds:
 
