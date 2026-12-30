@@ -63,9 +63,13 @@
   border: 1.2px solid var(--graphite-faint);
   border-radius: 19px 15px 21px 14px / 15px 20px 14px 19px;
   box-shadow: 0 1px 0 #00000008;
+  transition:
+    transform 0.16s ease-out,
+    border-color 0.16s ease-out;
 }
 
 .card:hover {
+  transform: translateY(-2px) rotate(-0.25deg);
   border-color: var(--honey);
 }
 
@@ -129,4 +133,10 @@
   letter-spacing: -0.035em;
   text-align: center;
   text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
 }
