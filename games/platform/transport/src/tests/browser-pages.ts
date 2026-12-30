@@ -46,6 +46,39 @@ export const openSides = async (context: BrowserContext, caller: SideOptions = {
   await openSide(context, callee)
 ]
 
+const withoutDeniedCandidates = (text: string): string | null => {
+  const coturnNetwork = fromEnvironment('GAMES_TURN_HOST').replace(/\d+$/, '')
+  const message = JSON.parse(text) as {readonly c?: readonly {readonly candidate: string}[]}
+  if (message.c === undefined) {
+    return text
+  }
+  const c = message.c.filter(({candidate}) => candidate.split(' ')[4]?.startsWith(coturnNetwork))
+  return c.length === 0 ? null : JSON.stringify({...message, c})
+}
+
+export const holdRelayAndDropDeniedCandidates = async (context: BrowserContext): Promise<() => void> => {
+  const held: (() => void)[] = []
+  let holding = true
+  await context.routeWebSocket(signalingUrl, page => {
+    const server = page.connectToServer()
+    server.onMessage(sent => {
+      const message = withoutDeniedCandidates(String(sent))
+      if (message === null) {
+        return
+      }
+      if (holding && message.includes(' typ relay')) {
+        held.push(() => page.send(message))
+      } else {
+        page.send(message)
+      }
+    })
+  })
+  return () => {
+    holding = false
+    held.splice(0).forEach(pass => pass())
+  }
+}
+
 export const useTurn = async (pages: readonly Page[], turn: Turn): Promise<void> => {
   for (const page of pages) {
     await page.evaluate(used => harness.useTurn(used), turn)

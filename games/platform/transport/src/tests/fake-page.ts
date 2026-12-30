@@ -118,6 +118,8 @@ export interface PairStats {
   readonly remote: string
   readonly roundTripSeconds?: number
   readonly id?: string
+  readonly localId?: string
+  readonly remoteId?: string
 }
 
 const statsWithoutPair: StatsLike = {forEach: callback => callback({type: 'transport'}), get: () => undefined}
@@ -126,15 +128,12 @@ export const statsOf = (pair: PairStats | null): StatsLike => {
   if (pair === null) {
     return statsWithoutPair
   }
-  const {local, remote, roundTripSeconds, id = 'pair'} = pair
+  const {local, remote, roundTripSeconds, id = 'pair', localId = `${id}-local`, remoteId = `${id}-remote`} = pair
   const stats = new Map<string, Record<string, unknown>>([
     ['transport', {type: 'transport', selectedCandidatePairId: id}],
-    [
-      id,
-      {type: 'candidate-pair', localCandidateId: `${id}-local`, remoteCandidateId: `${id}-remote`, currentRoundTripTime: roundTripSeconds}
-    ],
-    [`${id}-local`, {type: 'local-candidate', candidateType: local}],
-    [`${id}-remote`, {type: 'remote-candidate', candidateType: remote}]
+    [id, {type: 'candidate-pair', localCandidateId: localId, remoteCandidateId: remoteId, currentRoundTripTime: roundTripSeconds}],
+    [localId, {type: 'local-candidate', candidateType: local}],
+    [remoteId, {type: 'remote-candidate', candidateType: remote}]
   ])
   return {forEach: callback => stats.forEach(stat => callback(stat)), get: key => stats.get(key)}
 }
