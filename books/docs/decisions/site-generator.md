@@ -2,7 +2,7 @@
 
 ## Context
 
-The section has three kinds of pages: the front page, the shelf and a page for each tale, which share a header and the drawing of a cover. A new tale is a folder of JSON files and pictures, as [tales.md](../tales.md) says, and changes the shelf, the front page and its own page. The pages load a theatre in TypeScript on three.js, so the scripts need a bundler, and each file needs a name that changes with its content, as [serving.md](/docs/conventions/serving.md) requires.
+The section has three kinds of pages: the front page, the shelf and a page for each tale, which share a header; the shelf and the page of a tale also share the drawing of a cover. A new tale is a folder of JSON files and pictures, as [tales.md](../tales.md) says, and changes the shelf and its own page. The pages load a theatre in TypeScript on three.js, so the scripts need a bundler, and each file needs a name that changes with its content, as [serving.md](/docs/conventions/serving.md) requires.
 
 ## Options
 

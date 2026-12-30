@@ -3,9 +3,7 @@ layout: base.njk
 title: Voiced fairy tales
 description: Fairy tales with pictures and a voice. Choose a book, and it opens, sets up its paper stage and tells you the tale aloud.
 ---
-{% import "shelf-parts.njk" as parts %}
 {% include "header.njk" %}
-{% set first = books[0] %}
 <main class="page-width">
   <section class="intro">
     <p class="eyebrow"><span class="eyebrow-stroke" aria-hidden="true"></span> TALES FOR AFTER THE PARTY</p>
@@ -17,16 +15,8 @@ description: Fairy tales with pictures and a voice. Choose a book, and it opens,
     <li>
       <a class="card" href="/andrew/">
         <span class="scene" aria-hidden="true">
-          {{ parts.clouds(3) }}
-          <span class="mini">
-            <span class="row">
-              <span class="pile"><span class="book cover-{{ first.slug }}">{{ parts.cover(first.slug, first.cover, "Andrew’s Books", "en") }}</span></span>
-              {%- for back in pile %}
-              <span class="pile"><span class="book cover-{{ back.slug }}">{{ parts.cover("mouse-and-bird", back.cover) }}</span></span>
-              {%- endfor %}
-            </span>
-            {{ parts.plank() }}
-          </span>
+          <img src="/pictures/andrews-books.webp" width="1344" height="840" alt="">
+          <b>Andrew’s Books</b>
         </span>
         <h2>Andrew’s Books</h2>
         <p>Fairy tales made up by Andrew, told aloud in Russian. {% if books.length > 1 %}The first ones are out{% else %}The first one is out{% endif %}, more are on the way.</p>

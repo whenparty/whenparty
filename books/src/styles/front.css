@@ -63,13 +63,9 @@
   border: 1.2px solid var(--graphite-faint);
   border-radius: 19px 15px 21px 14px / 15px 20px 14px 19px;
   box-shadow: 0 1px 0 #00000008;
-  transition:
-    transform 0.16s ease-out,
-    border-color 0.16s ease-out;
 }
 
 .card:hover {
-  transform: translateY(-2px) rotate(-0.25deg);
   border-color: var(--honey);
 }
 
@@ -110,109 +106,27 @@
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 16/10;
   container-type: inline-size;
-  color: #ecede9;
   background: var(--night);
   border-radius: 12px 10px 13px 9px / 10px 13px 9px 12px;
 }
 
-.scene .cloud:nth-of-type(1) {
-  left: 5%;
-  top: 9%;
-  width: 20cqw;
+.scene img {
+  width: 100%;
+  height: auto;
 }
 
-.scene .cloud:nth-of-type(2) {
-  left: 70%;
-  top: 12%;
-  width: 25cqw;
-}
-
-.scene .cloud:nth-of-type(3) {
-  left: 80%;
-  top: 56%;
-  width: 18cqw;
-}
-
-.mini {
-  --book: 33cqw;
+.scene b {
   position: absolute;
-  inset: auto 5cqw 4.5cqw;
-}
-
-.mini .row {
-  gap: 0;
-  min-height: 0;
-  padding-inline: 0 8cqw;
-}
-
-.mini .plank {
-  filter: drop-shadow(0 6px 7px #0009);
-}
-
-.mini .plank-top {
-  height: 4px;
-  margin-inline: 3px;
-}
-
-.mini .plank-edge {
-  height: 5.4cqw;
-  border-radius: 2px;
-}
-
-.mini .plank-edge::before,
-.mini .plank-edge::after {
-  width: 1.8cqw;
-  height: 1.8cqw;
-  margin-top: -0.9cqw;
-}
-
-.mini .plank-edge::before {
-  left: 2.6cqw;
-}
-
-.mini .plank-edge::after {
-  right: 2.6cqw;
-}
-
-.mini .plank-lace {
-  height: 7.6cqw;
-  margin-inline: 2px;
-  background-size: 9.2cqw 7.6cqw;
-}
-
-.pile {
-  --place: 0;
-  position: relative;
-  z-index: calc(4 - var(--place));
-  display: block;
-  margin-left: calc(var(--book) * -0.86);
-  transform-origin: 100% 100%;
-  rotate: calc(var(--place) * 3.4deg);
-}
-
-.pile:nth-child(1) {
-  margin-left: 0;
-}
-
-.pile:nth-child(2) {
-  --place: 1;
-}
-
-.pile:nth-child(3) {
-  --place: 2;
-}
-
-.pile:nth-child(4) {
-  --place: 3;
-}
-
-.mini .book {
-  pointer-events: none;
-}
-
-.art b[lang='en'] {
-  font: 400 11.4cqw/1 var(--serif);
+  top: 11.55cqw;
+  left: 25cqw;
+  display: grid;
+  place-items: center;
+  width: 28.1cqw;
+  height: 6.27cqw;
+  color: #fff;
+  font: 400 3.76cqw/1 var(--serif);
   letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
 }
