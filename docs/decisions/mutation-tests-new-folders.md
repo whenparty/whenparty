@@ -8,7 +8,7 @@ The `changed-code` job of `check-games.yml` runs the [mutation tests](/docs/muta
 
 - The job takes every added line. It lists the faults in new code that no test catches, but a new title cannot merge.
 - The job takes every added line, with a longer limit or on several machines. It lists the same faults, and the merge of a new title waits for hours or takes many machines.
-- The job leaves out new files in a folder that the base does not have, such as a new title, a new package of the platform or a new part of a title. A new title merges as soon as its tests pass, and a change of older code is checked as before. The job does not list the faults in the new folder that no test catches, nor those in code that the change takes out of an older file into it. The [weekly run](/docs/decisions/weekly-mutation-run.md) lists them after the merge, apart from a package that takes it more than an hour, such as Drawing for Kids.
+- The job leaves out new files in a folder that the base does not have, such as a new title, a new package of the platform or a new part of a title. A new title merges as soon as its tests pass, and a change of older code is checked as before. The job does not list the faults in the new folder that no test catches, nor those in code that the change takes out of an older file into it. The [weekly run](/docs/decisions/weekly-mutation-run.md) leaves the same files out, and lists the faults of such a file when it changes again after that run.
 - The job leaves out every new file. It is as fast for a new title, but a helper that a change adds beside older code is not checked either, though its few lines take seconds.
 
 ## Decision
@@ -18,3 +18,5 @@ The job leaves out new files in a folder that the base does not have, because th
 ## Consequences
 
 - [mutate-changed.sh](/.github/scripts/mutate-changed.sh) and [checks.md](/.github/docs/checks.md#the-checks).
+- [mutate-week.mjs](/.claude/skills/mutation-weekly/mutate-week.mjs) of the weekly run.
+- The mutation tests that [Code](/docs/conventions/workflow-checks.md#code) asks of the author of a change.
