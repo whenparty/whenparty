@@ -24,15 +24,23 @@ const FakeDialog = {
 }
 Object.assign(window.HTMLDialogElement.prototype, FakeDialog)
 
-type Answer = {url: string; pour: (bytes: number) => void; end: () => void; respond: (status?: number) => void; fail: () => void}
+type Answer = {
+  url: string
+  range: string | null
+  pour: (bytes: number) => void
+  end: () => void
+  respond: (status?: number) => void
+  fail: () => void
+}
 let answers: Answer[] = []
-const FakeFetch = (url: string, {signal}: RequestInit): Promise<Response> =>
+const FakeFetch = (url: string, {signal, headers}: RequestInit): Promise<Response> =>
   new Promise((resolve, reject) => {
     const {readable, writable} = new TransformStream<Uint8Array>(undefined, undefined, {highWaterMark: 1000})
     const body = writable.getWriter()
     body.closed.catch(() => {})
     answers.push({
       url,
+      range: new Headers(headers).get('range'),
       respond: (status = 200) => resolve(new Response(readable, {status})),
       pour: bytes => void body.write(new Uint8Array(bytes)),
       end: () => void body.close(),
@@ -306,6 +314,34 @@ for (const [name, spoil] of [
     assert.deepEqual([shown(), caches.pathsIn(`/tale/${slug}`)], ['an arrow', undefined])
   })
 
+test('a press on «Сохранить» loads again what has come: after a download broke off, it asks only for the rest and saves the tale whole', async () => {
+  await reach.loadingWithShelf()
+  answers.at(-1)!.respond()
+  answers.at(-1)!.pour(400_000)
+  await settled()
+  answers.at(-1)!.fail()
+  await settled()
+  await press()
+  answers.at(-1)!.respond(206)
+  answers.at(-1)!.pour(460_000)
+  answers.at(-1)!.end()
+  await settled()
+  await sendFile()
+  assert.deepEqual(
+    answers.map(({url, range}) => [url, range]),
+    [
+      ['/assets/tale-1.js', null],
+      ['/assets/pictures-1.bin', null],
+      ['/assets/pictures-1.bin', 'bytes=400000-'],
+      ['/voice/1.mp3', null]
+    ]
+  )
+  const stored = await Promise.all(
+    tales[slug]!.map(async ({url}) => ({url, bytes: (await (await caches.match(url))!.arrayBuffer()).byteLength}))
+  )
+  assert.deepEqual([shown(), stored], ['a tick', tales[slug]])
+})
+
 test('a press on «Сохранить» is lost: a press right after a cancel saves the tale whole', async () => {
   await reach.loadingWithShelf()
   await press()
@@ -387,7 +423,7 @@ test('«Сохранено» lies after an update: a tale that the shelf that op
   serviceWorkers.installing = null
   await open()
   await press()
-  assert.deepEqual([shown(), says(), answers.length], ['an arrow', 'that it did not work, on the screen', 0])
+  assert.deepEqual([shown(), says(), answers.length, saving.share], ['an arrow', 'that it did not work, on the screen', 0, 0])
 })
 
 test('the app deletes a tale that the reader wants: after a tale was deleted and saved again, Escape in the dialog keeps it', async () => {

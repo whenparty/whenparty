@@ -1,8 +1,11 @@
 import {patiently} from './patience.ts'
 
 type Part = Uint8Array<ArrayBuffer>
-type Loading = {readonly headers: Headers; readonly parts: AsyncGenerator<Part>}
+type Loading = {readonly isRest: boolean; readonly headers: Headers; readonly parts: AsyncGenerator<Part>}
+type Following = {readonly signal?: AbortSignal; readonly onBytes?: () => void}
 
+const partOfFile = 206
+const nothingLeft = 416
 const aboutTheWay = ['cache-control', 'content-encoding', 'content-length', 'vary']
 
 async function* cutOffAtSilence(body: ReadableStream<Uint8Array>, loading: AbortController): AsyncGenerator<Part> {
@@ -14,29 +17,55 @@ async function* cutOffAtSilence(body: ReadableStream<Uint8Array>, loading: Abort
   }
 }
 
-export const load = async (url: string, signal?: AbortSignal): Promise<Loading> => {
+export const load = async (url: string, {signal, from = 0}: {signal?: AbortSignal; from?: number} = {}): Promise<Loading> => {
   const loading = new AbortController()
   try {
-    const response = await patiently(fetch(url, {signal: signal ? AbortSignal.any([signal, loading.signal]) : loading.signal}))
+    const stop = signal ? AbortSignal.any([signal, loading.signal]) : loading.signal
+    const ask = (first: number): Promise<Response> =>
+      patiently(fetch(url, {headers: first > 0 ? {range: `bytes=${first}-`} : {}, signal: stop}))
+    const answer = await ask(from)
+    const response = answer.status === nothingLeft ? await ask(0) : answer
     if (!response.ok || !response.body) throw new Error(`${url} did not load: ${response.status}`)
     const headers = new Headers(response.headers)
     for (const name of aboutTheWay) headers.delete(name)
-    return {headers, parts: cutOffAtSilence(response.body, loading)}
+    return {isRest: response.status === partOfFile, headers, parts: cutOffAtSilence(response.body, loading)}
   } catch (error) {
     loading.abort()
     throw error
   }
 }
 
-export const download = async (
-  url: string,
-  {signal, onBytes}: {signal?: AbortSignal; onBytes?: (bytes: number) => void} = {}
-): Promise<Response> => {
-  const {headers, parts} = await load(url, signal)
-  const received: Part[] = []
-  for await (const part of parts) {
-    received.push(part)
-    onBytes?.(part.length)
+export class Download {
+  readonly #url: string
+  #headers = new Headers()
+  #parts: Part[] = []
+  #isWhole = false
+
+  constructor(url: string) {
+    this.#url = url
   }
-  return new Response(new Blob(received), {headers})
+
+  get bytes(): number {
+    return this.#parts.reduce((total, {length}) => total + length, 0)
+  }
+
+  async finish({signal, onBytes}: Following = {}): Promise<Response> {
+    if (!this.#isWhole) await this.#loadRest({signal, onBytes})
+    return new Response(new Blob(this.#parts), {headers: this.#headers})
+  }
+
+  async #loadRest({signal, onBytes}: Following): Promise<void> {
+    const {isRest, headers, parts} = await load(this.#url, {signal, from: this.bytes})
+    if (!isRest) {
+      this.#headers = headers
+      this.#parts = []
+    }
+    for await (const part of parts) {
+      this.#parts.push(part)
+      onBytes?.()
+    }
+    this.#isWhole = true
+  }
 }
+
+export const download = (url: string): Promise<Response> => new Download(url).finish()
