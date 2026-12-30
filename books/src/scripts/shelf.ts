@@ -12,7 +12,7 @@ import {Reading} from './reading.ts'
 import {Hold} from './save/hold.ts'
 import {type SnowSource, startSnow} from './snow.ts'
 import type {Accordion, Theatre} from './theatre.ts'
-import {wakeRustle} from './theatre/rustle.ts'
+import {muteRustle, wakeRustle} from './theatre/rustle.ts'
 import type {Tale} from './theatre/tale.ts'
 import {timeSentences} from './theatre/timeline.ts'
 import {RecordedVoice} from './theatre/voice.ts'
@@ -43,6 +43,7 @@ const sound = {
   },
   set silent(silent: boolean) {
     voice.silent = movie.silent = silent
+    muteRustle(silent)
   }
 }
 const listen = document.querySelector<HTMLElement>('.listen')

@@ -1,10 +1,45 @@
+import type {Page} from '@playwright/test'
 import {book, button, expect, goNearEnd, movements, onPage, playsWithoutSound, sounds, tabTo, tale, test} from './visitor.ts'
+
+declare global {
+  interface Window {
+    loudestRustle: number
+  }
+}
+
+const hearRustle = (): void => {
+  const {connect} = AudioNode.prototype as {connect: (this: AudioNode, to: AudioNode) => AudioNode}
+  const listenTo = (speaker: AudioNode): void => {
+    const ear = new AnalyserNode(speaker.context)
+    connect.call(speaker, ear)
+    const heard = new Float32Array(ear.fftSize)
+    const listen = (): void => {
+      ear.getFloatTimeDomainData(heard)
+      window.loudestRustle = Math.max(window.loudestRustle, ...heard)
+      requestAnimationFrame(listen)
+    }
+    listen()
+  }
+  window.loudestRustle = 0
+  Object.assign(AudioNode.prototype, {
+    connect(this: AudioNode, to: AudioNode) {
+      if (to instanceof AudioDestinationNode) listenTo(this)
+      return connect.call(this, to)
+    }
+  })
+}
+const rustles = async (page: Page, turn: () => Promise<void>): Promise<boolean> => {
+  await page.evaluate(() => (window.loudestRustle = 0))
+  await turn()
+  return page.evaluate(() => window.loudestRustle > 0)
+}
 
 test.use({drawsBook: true})
 
 test('a reader without a mouse goes from the front page to the end of a tale and back to the shelf', async ({page}) => {
   const focused = () => page.evaluate(() => document.activeElement!.id)
   const next = page.locator('#next')
+  await page.addInitScript(hearRustle)
 
   await test.step('the keyboard leads from the front page into the book', async () => {
     await page.goto('/')
@@ -50,10 +85,16 @@ test('a reader without a mouse goes from the front page to the end of a tale and
     await page.keyboard.press('Enter')
     await onPage(page, 1)
     await expect(page.locator('#previous')).toBeFocused()
-    for (let number = 2; number <= tale.pages; number++) {
+    const turnTo = (number: number) => async (): Promise<void> => {
       await page.keyboard.press('ArrowRight')
       await onPage(page, number)
     }
+    await tabTo(page, '#sound', 'Shift+Tab')
+    await page.keyboard.press('Space')
+    expect.soft(await rustles(page, turnTo(2)), 'the pages rustle while the sound is off').toBe(false)
+    await page.keyboard.press('Space')
+    expect.soft(await rustles(page, turnTo(3)), 'the pages rustle when the sound is back').toBe(true)
+    await turnTo(tale.pages)()
     await sounds(page)
   })
 
