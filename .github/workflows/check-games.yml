@@ -168,12 +168,16 @@ jobs:
         shell: bash
         run: node .github/scripts/tests-on-base.mjs HEAD^1 | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Hash the files that the tests read and Stryker does not compare
+        id: read-by-tests
+        run: echo "hash=$(git ls-tree -r HEAD games | grep -E '/tests/|\.(html|json|glb)$' | grep -v '\.test\.' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+
       - name: Keep the results of earlier mutation runs of this pull request
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: games/**/stryker-report/stryker-incremental.json
-          key: stryker-${{ github.head_ref }}-${{ github.sha }}
-          restore-keys: stryker-${{ github.head_ref }}-
+          key: stryker-${{ github.head_ref }}-${{ steps.read-by-tests.outputs.hash }}-${{ github.sha }}
+          restore-keys: stryker-${{ github.head_ref }}-${{ steps.read-by-tests.outputs.hash }}-
 
       - name: Make faults in the changed lines
         env:
