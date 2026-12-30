@@ -25,7 +25,7 @@ The pnpm image, for the Dockerfiles, the `test` job of `check-games.yml`, the `n
 
 ## Consequences
 
-- [games/package.json](/games/package.json), the Dockerfiles of [signaling](/games/platform/signaling/Dockerfile), [tictactoe](/games/titles/tictactoe/Dockerfile), [calisthenics](/games/titles/calisthenics/Dockerfile) and [index](/games/index/Dockerfile), and [check-games.yml](/.github/workflows/check-games.yml).
+- [games/package.json](/games/package.json), the Dockerfiles of [signaling](/games/platform/signaling/Dockerfile), [tictactoe](/games/titles/tictactoe/Dockerfile), [calisthenics](/games/titles/calisthenics/Dockerfile), [drawing](/games/titles/drawing/Dockerfile) and [index](/games/index/Dockerfile), and [check-games.yml](/.github/workflows/check-games.yml).
 - [blog/package.json](/blog/package.json), the blog's [Dockerfile](/blog/Dockerfile) and its [browser.sh](/blog/tests/browser.sh).
 - [books/package.json](/books/package.json), the [Dockerfile](/books/Dockerfile) and [browser.sh](/books/tests/browser.sh) of `books/`, and [check-books.yml](/.github/workflows/check-books.yml).
 - [www/package.json](/www/package.json) and [run.sh](/www/tests/run.sh).

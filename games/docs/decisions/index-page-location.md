@@ -4,7 +4,7 @@
 
 The page at the root of `games.when.party` lists the games and links to them. It is a [deployment](/docs/glossary.md#deployment) of its own, with a `compose.yml`, and a package of the pnpm workspace, so that pnpm finds the changes that reach it, as [games-changes.md](/.github/docs/games-changes.md) says. Its folder name is its [deployment name](/temp-sites/docs/names.md), which also names its image and container. Deployment names share a namespace with `temp-sites/projects/`, and `check-project-names.yml` fails on a clash, so a short name such as `index` is safe.
 
-[`games/`](../../AGENTS.md) holds the platform in `platform/` and the games in `titles/`. Each game in `titles/` has an app ID and the path `/<name>/`, as [hosting.md](../../titles/docs/hosting.md) says. The [platform](../../platform/AGENTS.md) consists of [modules](/docs/glossary.md#module) that the games rely on. `pnpm-workspace.yaml` lists the folders of packages.
+[`games/`](../../AGENTS.md) holds the platform in `platform/` and the games in `titles/`. Each game in `titles/` has the path `/<name>/` and, when it plays through the platform, an app ID, as [hosting.md](../../titles/docs/hosting.md) says. The [platform](../../platform/AGENTS.md) consists of [modules](/docs/glossary.md#module) that the games rely on. `pnpm-workspace.yaml` lists the folders of packages.
 
 `games-changes.yml`, `check-games.yml` and `check-project-names.yml` find the deployments of `games/` by the folder depths of their `compose.yml`, and `image-scan.yml` scans their images. games-changes.md and [names.md](/temp-sites/docs/names.md) state those depths, so a deployment at a new depth changes all six files. The titles and the platform's deployments are two levels below `games/`.
 
