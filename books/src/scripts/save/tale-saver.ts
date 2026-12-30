@@ -1,4 +1,4 @@
-import {download} from '../download.ts'
+import {Download} from '../download.ts'
 import type {KeptTales, TaleFiles} from '../kept-tales.ts'
 
 type Worker = {readonly storeShelf: () => Promise<boolean>; readonly workerAnswers: () => Promise<void>}
@@ -18,6 +18,7 @@ export class TaleSaver {
   readonly #slug: string
   readonly #files: TaleFiles
   readonly #worker: Worker
+  readonly #downloads = new Map<string, Download>()
   #earlier: Promise<void> = Promise.resolve()
 
   constructor(kept: KeptTales, slug: string, files: TaleFiles, worker: Worker) {
@@ -54,6 +55,7 @@ export class TaleSaver {
       }
       await unlessCancelled(this.#worker.workerAnswers(), signal)
     } catch (error) {
+      if (signal.aborted) this.#downloads.clear()
       await this.remove()
       throw error
     }
@@ -62,13 +64,18 @@ export class TaleSaver {
   async #download(onShare: (share: number) => void, signal: AbortSignal): Promise<void> {
     const missing = await this.#kept.missing(this.#slug, this.#files)
     const total = sizeOf(missing)
+    const downloads = missing.map(({url}) => [url, this.#downloadOf(url)] as const)
+    const onBytes = (): void => onShare(downloads.reduce((loaded, [, {bytes}]) => loaded + bytes, 0) / total)
+    if (total > 0) onBytes()
     const responses = new Map<string, Response>()
-    let loaded = 0
-    const onBytes = (bytes: number): void => {
-      loaded += bytes
-      onShare(loaded / total)
-    }
-    for (const {url} of missing) responses.set(url, await download(url, {signal, onBytes}))
+    for (const [url, download] of downloads) responses.set(url, await download.finish({signal, onBytes}))
+    this.#downloads.clear()
     await this.#kept.add(this.#slug, responses)
+  }
+
+  #downloadOf(url: string): Download {
+    const download = this.#downloads.get(url) ?? new Download(url)
+    this.#downloads.set(url, download)
+    return download
   }
 }

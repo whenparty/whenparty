@@ -82,7 +82,7 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
     ...shut
   },
   failed: {
-    press: {risk: lost, outcome: loading(0)},
+    press: {risk: lost, outcome: loading(10)},
     ...withoutDownload,
     shelfIsStored: {risk: lies, outcome: failed},
     shelfFails: {risk: lies, outcome: failed},

@@ -9,6 +9,15 @@ const leaveWorkerToThePress = (): void => addEventListener('load', event => even
 const note = (page: Page) => page.getByRole('dialog', {name: words.taleOnDevice})
 const news = (page: Page) => page.locator('#save-news')
 
+const sizesInList = (page: Page): Promise<{url: string; bytes: number}[]> =>
+  page.evaluate(() => JSON.parse(document.getElementById('files-of-tales')!.textContent)['test-book'])
+const sizesOfTale = async (page: Page): Promise<{url: string; bytes: number}[]> =>
+  page.evaluate(
+    urls =>
+      Promise.all(urls.map(async url => ({url, bytes: (await (await caches.match(url, {cacheName: '/tale/test-book'}))!.blob()).size}))),
+    (await sizesInList(page)).map(({url}) => url)
+  )
+
 const isClearOfTheRest = async (page: Page): Promise<void> => {
   await expect(news(page)).toBeInViewport({ratio: 1})
   const sentence = (await news(page).boundingBox())!
@@ -100,12 +109,17 @@ test('a reader saves a tale while it is told: failures leave nothing and say so,
   const page = await startApp()
   const fromStore: string[] = []
   page.on('response', response => response.fromServiceWorker() && fromStore.push(new URL(response.url()).pathname))
+  const continued: string[] = []
+  page.on('request', request => {
+    const {range} = request.headers()
+    if (request.resourceType() === 'fetch' && range) continued.push(range)
+  })
   await page.setViewportSize({width: 320, height: 640})
   await openBook(page)
   await button(page, 'text').click()
 
-  const loadsPart = async (): Promise<void> => {
-    network.fallSilentAfter(partOfTale)
+  const loadsPart = async (bytes = partOfTale): Promise<void> => {
+    network.fallSilentAfter(bytes)
     await save(page).press('Enter')
     await expect(save(page)).toHaveAccessibleName(words.cancelSaving)
     let earlier = 0
@@ -151,26 +165,29 @@ test('a reader saves a tale while it is told: failures leave nothing and say so,
     }
   })
 
-  await test.step('a download that falls silent gives up after 20 s, and one that the reader cancels stops', async () => {
+  await test.step('a download that the reader cancels stops, and one that falls silent gives up after 20 s', async () => {
     network.lead('site')
-    await loadsPart()
-    await expect(page.getByText(words.notWorked)).toHaveCount(0)
-    await page.clock.fastForward(20_000)
-    await saysOnScreen(words.notWorked)
-    network.lead('site')
-    await loadsPart()
+    await loadsPart(partOfTale / 3)
     await page.keyboard.press('Enter')
     await expect(save(page)).toHaveAccessibleName(words.save)
     await expect(news(page)).toHaveText(words.savingCancelled)
+    network.lead('site')
+    await loadsPart()
+    await expect(page.getByText(words.savingCancelled)).toHaveCount(0)
+    await page.clock.fastForward(20_000)
+    await saysOnScreen(words.notWorked)
   })
 
-  await test.step('the next press saves the tale, and its dialog fits on the screen', async () => {
+  await test.step('the next press loads the rest and saves the tale whole, and its dialog fits on the screen', async () => {
     network.lead('site')
+    continued.length = 0
     await page.setViewportSize({width: 320, height: 640})
     const recording = () => page.evaluate(() => ({src: window.voice!.src, second: window.voice!.currentTime}))
     const before = await recording()
     await page.keyboard.press('Enter')
     await isSaved(page)
+    expect.soft(continued, 'the download goes on from the byte where it broke off').toEqual([expect.stringMatching(/^bytes=[1-9]\d*-$/)])
+    expect.soft(await sizesOfTale(page), 'the stored files are whole').toEqual(await sizesInList(page))
     await expect.poll(async () => (await recording()).src, 'the voice takes the saved recording').not.toBe(before.src)
     await sounds(page)
     if (browserName === 'chromium')
