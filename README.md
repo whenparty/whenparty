@@ -1,6 +1,6 @@
 # WhenParty
 
-Everything that runs on the WhenParty VPS: the When Party site at `www.when.party`, its blog at `blog.when.party` and its voiced fairy tales at `books.when.party`, the site at `www.nii.au`, temporary sites and peer-to-peer browser games on `*.when.party`, and the nginx proxy in front of them all.
+Everything that runs on the WhenParty VPS: the When Party site at `www.when.party`, its blog at `blog.when.party` and its voiced fairy tales at `books.when.party`, the site at `www.nii.au`, temporary sites and browser games on `*.when.party`, and the nginx proxy in front of them all.
 
 ## How a request reaches a site
 
@@ -20,7 +20,7 @@ flowchart LR
   player[Player browser] -->|"direct, not through Cloudflare"| turn["TURN relay: turn.when.party"]
 ```
 
-The games in [games/](/games/README.md) send game data directly between players' browsers. The signaling server at `signaling.when.party` helps the players find each other. When two browsers cannot connect directly, they relay through the TURN server, which players reach [without Cloudflare or nginx](/games/platform/turn/docs/deployment.md).
+The games in [games/](/games/README.md) that people play together send game data directly between players' browsers. The signaling server at `signaling.when.party` helps the players find each other. When two browsers cannot connect directly, they relay through the TURN server, which players reach [without Cloudflare or nginx](/games/platform/turn/docs/deployment.md).
 
 ## How changes reach the VPS
 

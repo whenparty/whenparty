@@ -10,12 +10,18 @@ fi
 for package in "$@"; do
   folder=games/$package
   [ -d "$folder/src" ] || continue
+  files_of_new_folders=$(
+    git diff --name-only --diff-filter=A "$base" HEAD | grep "^$folder/src/" | while read -r file; do
+      git cat-file -e "$base:$(dirname "$file")" 2> /dev/null || echo ":!$file"
+    done
+  )
   ranges=$(
-    git diff -U0 "$base" HEAD -- "$folder/src" | awk -v prefix="$folder/" '
+    git diff -U0 "$base" HEAD -- . $files_of_new_folders | awk -v prefix="$folder/" '
       /^\+\+\+ / {
         file = substr($0, 7)
-        if (index(file, prefix) == 1) file = substr(file, length(prefix) + 1)
-        code = file ~ /\.(ts|mjs)$/ && file !~ /(^|\/)tests\// && file !~ /\.test\.(ts|mjs)$/
+        is_in_package = index(file, prefix "src/") == 1
+        file = substr(file, length(prefix) + 1)
+        code = is_in_package && file ~ /\.(ts|mjs)$/ && file !~ /(^|\/)tests\// && file !~ /\.test\.(ts|mjs)$/
         next
       }
       /^@@/ && code {

@@ -1,6 +1,6 @@
 # Platform
 
-`platform/` is the [subproject](/docs/glossary.md#subproject) of `games/` that the games play through. Three of its [modules](/docs/glossary.md#module) form layers, each relying only on the layer below: transport connects pages, rooms gathers them into rooms, and netcode runs a game in a room. The platform's servers run in two [deployments](/docs/glossary.md#deployment), signaling and turn, which are not modules of their own; `turn/` belongs to transport.
+`platform/` is the [subproject](/docs/glossary.md#subproject) of `games/` that the games for several devices play through. Three of its [modules](/docs/glossary.md#module) form layers, each relying only on the layer below: transport connects pages, rooms gathers them into rooms, and netcode runs a game in a room. The platform's servers run in two [deployments](/docs/glossary.md#deployment), signaling and turn, which are not modules of their own; `turn/` belongs to transport.
 
 - [transport/AGENTS.md](transport/AGENTS.md): the transport module, which also spans `turn/`.
 - [rooms/AGENTS.md](rooms/AGENTS.md): the rooms module, on transport.

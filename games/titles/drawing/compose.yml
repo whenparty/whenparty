@@ -1,0 +1,15 @@
+name: games-drawing
+
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/whenparty/drawing:latest}
+    container_name: games-drawing
+    restart: unless-stopped
+    mem_limit: 8m
+    memswap_limit: 8m
+    networks:
+      - wp_games
+
+networks:
+  wp_games:
+    external: true

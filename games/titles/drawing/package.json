@@ -1,0 +1,16 @@
+{
+  "name": "@whenparty/drawing",
+  "private": true,
+  "description": "Drawing for Kids at games.when.party/drawing/: drawing games that work without a network",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/!(*.browser).test.ts\""
+  },
+  "dependencies": {
+    "@whenparty/netcode": "workspace:*"
+  }
+}

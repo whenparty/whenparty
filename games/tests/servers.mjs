@@ -1,10 +1,16 @@
+import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {createServer} from 'vite'
+import {createServer, preview} from 'vite'
 import {createRoomsServer, roomsModule} from '../platform/rooms/src/server/index.ts'
 import {startSignalingServer} from '../platform/signaling/src/server.mjs'
 
 const games = fileURLToPath(new URL('..', import.meta.url))
 const unwatched = {strictPort: true, hmr: false, watch: null}
+
+const serveBuilt = (root, port) => {
+  execFileSync('pnpm', ['build'], {cwd: root, env: {...process.env, NODE_ENV: 'production'}, stdio: 'inherit'})
+  return preview({root, preview: {port, strictPort: true}})
+}
 
 export default async () => {
   const secret = process.env.GAMES_TURN_SECRET
@@ -21,7 +27,8 @@ export default async () => {
     createServer({root: `${games}titles/calisthenics`, server: {port: 5175, ...unwatched}})
   ])
   await Promise.all(pages.map(server => server.listen()))
+  const drawing = await serveBuilt(`${games}titles/drawing`, 5176)
   return async () => {
-    await Promise.all([...signaling, ...pages].map(server => server.close()))
+    await Promise.all([...signaling, ...pages, drawing].map(server => server.close()))
   }
 }
