@@ -382,7 +382,9 @@ export class PeerSide implements PeerConnection, Live {
     this.#sent.set(type, sent + 1)
     this.#bytes += bytes
     this.#batch.push({candidate: candidate.candidate, sdpMid: candidate.sdpMid ?? null, sdpMLineIndex: candidate.sdpMLineIndex ?? null})
-    if (this.#batchTimer === null) {
+    if (type === 'relay') {
+      this.#flush()
+    } else if (this.#batchTimer === null) {
       this.#batchTimer = this.#page.timerAt(this.#page.now() + batchMs, () => this.#flush())
     }
   }

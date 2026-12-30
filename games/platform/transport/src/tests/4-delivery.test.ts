@@ -120,7 +120,7 @@ const closingSends = {
   'a closing message on the channel': {server: false, channel: true}
 } as const
 
-const expectOutcome = (scene: PeerScene, event: Event, outcome: Outcome): void => {
+const expectOutcome = async (scene: PeerScene, event: Event, outcome: Outcome): Promise<void> => {
   const channel = scene.h.rtcs.length > 0 ? scene.channel : null
   const rtcClosed = scene.h.rtcs.length === 0 || scene.rtc.closed
   if (outcome.state === 'closed, closing the channel') {
@@ -211,6 +211,15 @@ const expectOutcome = (scene: PeerScene, event: Event, outcome: Outcome): void =
         {kind: 'path', value: ['direct', 10]}
       ])
       break
+    case 'tells the new path within 5 seconds after the side opens':
+      scene.channel.receiveOwn(own.ready)
+      scene.h.clock.advance(5_000)
+      await settle()
+      assert.deepEqual(scene.noticesSince, [
+        {kind: 'open', value: ['direct', 42]},
+        {kind: 'path', value: ['turn', 100]}
+      ])
+      break
     case 'closes the browser connection at once':
     case 'closes the browser connection':
       assert.equal(rtcClosed, true)
@@ -234,7 +243,7 @@ for (const [state, cells] of Object.entries(table) as [State, Table[State]][]) {
       assert.ok(run, `no scenario for ${event}`)
       await enter(scene, state)
       await run(scene)
-      expectOutcome(scene, event, cell.outcome)
+      await expectOutcome(scene, event, cell.outcome)
     })
   }
 }
@@ -292,17 +301,63 @@ test('4-6 the module is told the path through the TURN server and an unknown rou
   assert.deepEqual(scene.notices, [{kind: 'open', value: ['turn', null]}])
 })
 
-test('4-6 a change of the chosen pair is noticed within 5 seconds, and an unchanged pair tells nothing', async () => {
+test('4-6 a change of the chosen pair is told once within 5 seconds, also a return to the first pair, and an unchanged pair tells nothing', async () => {
   const scene = new PeerScene()
   await scene.toOpen()
-  scene.h.clock.advance(4_000)
+  const first = scene.rtc.pair
+  const told = async (): Promise<unknown[]> => {
+    const before = scene.notices.length
+    scene.channel.receiveOwn(own.answer)
+    scene.h.clock.advance(4_000)
+    await settle()
+    return scene.notices.slice(before)
+  }
+  assert.deepEqual(await told(), [])
+  scene.rtc.pair = {local: 'srflx', remote: 'host', roundTripSeconds: 0.2, localId: 'mobile'}
+  assert.deepEqual(await told(), [{kind: 'path', value: ['direct', 200]}])
+  assert.deepEqual(await told(), [])
+  scene.rtc.pair = first
+  assert.deepEqual(await told(), [{kind: 'path', value: ['direct', 42]}])
+})
+
+for (const [type, path] of [
+  ['relay', 'turn'],
+  ['host', 'direct']
+] as const) {
+  test(`4-6 when the ${type} candidate of the other side arrives at an open side, its path goes from direct to ${path} within 5 seconds`, async () => {
+    const scene = new PeerScene()
+    await scene.withRtc()
+    await scene.remoteAnswer()
+    scene.rtc.pair = {local: 'host', remote: 'prflx', roundTripSeconds: 0.03}
+    scene.channel.open()
+    await settle()
+    scene.channel.receiveOwn(own.ready)
+    scene.rtc.pair = {local: 'host', remote: type, roundTripSeconds: 0.03, remoteId: 'arrived'}
+    scene.h.clock.advance(5_000)
+    await settle()
+    assert.deepEqual(scene.notices, [
+      {kind: 'open', value: ['direct', 30]},
+      {kind: 'path', value: [path, 30]}
+    ])
+  })
+}
+
+test('4-6 a side that found no chosen pair as its channel opened is told direct with an unknown round-trip time, and then the first pair that it finds', async () => {
+  const scene = new PeerScene()
+  await scene.withRtc()
+  await scene.remoteAnswer()
+  const pair = scene.rtc.pair
+  scene.rtc.pair = null
+  scene.channel.open()
   await settle()
-  assert.equal(scene.notices.length, 1)
-  scene.rtc.pair = {local: 'srflx', remote: 'host', roundTripSeconds: 0.2, id: 'mobile'}
-  scene.channel.receiveOwn(own.answer)
-  scene.h.clock.advance(4_000)
+  scene.channel.receiveOwn(own.ready)
+  scene.rtc.pair = pair
+  scene.h.clock.advance(5_000)
   await settle()
-  assert.deepEqual(scene.notices.at(-1), {kind: 'path', value: ['direct', 200]})
+  assert.deepEqual(scene.notices, [
+    {kind: 'open', value: ['direct', null]},
+    {kind: 'path', value: ['direct', 42]}
+  ])
 })
 
 test('4-6 a reading that fails or finds no chosen pair is no change of the path', async () => {

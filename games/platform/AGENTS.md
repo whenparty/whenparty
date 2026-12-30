@@ -8,6 +8,7 @@
 - [signaling/AGENTS.md](signaling/AGENTS.md): the deployment at `signaling.when.party`, which runs the transport server, with the rooms server in it.
 - [turn/AGENTS.md](turn/AGENTS.md): the deployment of coturn at `turn.when.party`, part of the transport module.
 - [docs/decisions/layers.md](docs/decisions/layers.md): why the platform is these three modules and why its servers run in deployments that are not modules of their own. Read it before moving code or rules between the modules.
+- [docs/decisions/relay-path.md](docs/decisions/relay-path.md): why a page sends a relay candidate at once, and why a side counts a path as direct until the other side's relay candidate arrives.
 - [docs/decisions/room-storage.md](docs/decisions/room-storage.md): why rooms live only in the memory of the rooms server.
 - [docs/decisions/turn-credentials-limit.md](docs/decisions/turn-credentials-limit.md): why the platform gives TURN credentials without a limit.
 - [docs/decisions/turn-traffic-limit.md](docs/decisions/turn-traffic-limit.md): why a limit in the kernel of the VPS bounds the traffic that coturn sends.

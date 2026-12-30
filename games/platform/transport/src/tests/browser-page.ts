@@ -111,6 +111,7 @@ const harness = {
     }
     return false
   },
+  knowsRelayOfOther: (): boolean => rtc?.remoteDescription?.sdp.includes(' typ relay') ?? false,
   refusedWithOtherDescription: (): boolean => refusedAllocation && rtc?.remoteDescription != null,
   peerId: (): string | null => (signaling?.state === 'open' ? signaling.peerId : null),
   allow: (peerId: string): Promise<boolean> => signaling?.allow(peerId) ?? Promise.resolve(false),

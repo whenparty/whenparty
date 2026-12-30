@@ -48,6 +48,7 @@ type Then =
   | 'drops it'
   | 'counts it as delivered and goes on'
   | 'goes on'
+  | 'tells the new path within 5 seconds after the side opens'
   | 'closes the browser connection at once'
   | 'closes the channel, then the browser connection when the channel has closed or 1 second has passed'
   | 'closes the browser connection'
@@ -149,7 +150,10 @@ export const table: {readonly [S in State]: {readonly [E in Event]: Cell}} = {
       ids: ['4-2'],
       outcome: outcome('channel', 'drops it')
     },
-    'the chosen pair of candidates changes': {ids: ['4-6'], outcome: outcome('channel', 'nothing')},
+    'the chosen pair of candidates changes': {
+      ids: ['4-6'],
+      outcome: outcome('channel', 'tells the new path within 5 seconds after the side opens')
+    },
     'the module handler of the path notice throws': pathOnlyOpen,
     'the side closes, not on a closing message, with its own signaling connection open and its channel not open': channelOpen,
     'the side closes, not on a closing message, with its own signaling connection open and its channel open': {
