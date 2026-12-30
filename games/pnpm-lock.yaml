@@ -253,6 +253,12 @@ importers:
         specifier: 18.7.0
         version: 18.7.0
 
+  titles/drawing:
+    dependencies:
+      '@whenparty/netcode':
+        specifier: workspace:*
+        version: link:../../platform/netcode
+
   titles/tictactoe:
     dependencies:
       '@whenparty/netcode':

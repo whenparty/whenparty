@@ -8,7 +8,7 @@ This repository holds everything that runs on the WhenParty VPS. Its top-level f
 - [`books/`](/books/AGENTS.md): the voiced fairy tales of When Party at `books.when.party`.
 - [`nii-au/`](/nii-au/AGENTS.md): the site at `www.nii.au`.
 - [`temp-sites/`](/temp-sites/AGENTS.md): temporary sites on `*.when.party` and the Traefik router that serves them.
-- [`games/`](/games/AGENTS.md): peer-to-peer browser games and the platform they share.
+- [`games/`](/games/AGENTS.md): browser games, most of them peer-to-peer, and the platform that those share.
 
 ## Documents
 

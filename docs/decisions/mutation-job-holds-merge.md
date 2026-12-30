@@ -2,7 +2,7 @@
 
 ## Context
 
-The `changed-code` job of `check-games.yml` runs the [mutation tests](/docs/mutation-tests.md) of the lines that a pull request adds or changes and lists in its summary the faults that no test caught; such a fault does not fail it. The run takes minutes. The `result` check of `ci.yml`, which the rulesets of `main` require, waits for the job. An agent watches a pull request until its checks end, and then takes their result as final.
+The `changed-code` job of `check-games.yml` runs the [mutation tests](/docs/mutation-tests.md) of the lines that a pull request adds or changes, apart from new files in new folders, as [mutation-tests-new-folders.md](/docs/decisions/mutation-tests-new-folders.md) decides, and lists in its summary the faults that no test caught; such a fault does not fail it. The run takes minutes. The `result` check of `ci.yml`, which the rulesets of `main` require, waits for the job. An agent watches a pull request until its checks end, and then takes their result as final.
 
 ## Options
 

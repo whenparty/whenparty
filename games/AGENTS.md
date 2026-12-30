@@ -2,7 +2,7 @@
 
 `games/` is a [project](/docs/glossary.md#project) of [subprojects](/docs/glossary.md#subproject): the platform in [`platform/`](platform/AGENTS.md), each game in [`titles/`](titles/AGENTS.md) and the page that lists the games in [`index/`](index/AGENTS.md). The platform owns connections, rooms, seats and matches, and each game owns its rules and results.
 
-- [platform/AGENTS.md](platform/AGENTS.md): the platform that the games play through: the [modules](/docs/glossary.md#module) transport, rooms and netcode, each with its `AGENTS.md`, `docs/` and package in `platform/<name>/`, the platform's servers, and its decision records in `platform/docs/decisions/`.
+- [platform/AGENTS.md](platform/AGENTS.md): the platform that the games for several devices play through: the [modules](/docs/glossary.md#module) transport, rooms and netcode, each with its `AGENTS.md`, `docs/` and package in `platform/<name>/`, the platform's servers, and its decision records in `platform/docs/decisions/`.
 - [titles/AGENTS.md](titles/AGENTS.md): the games, and the list of them.
 - [index/AGENTS.md](index/AGENTS.md): the page at the root of `games.when.party` that lists the games for players.
 - [docs/workspace.md](docs/workspace.md): the commands that install the workspace from the store on the machine and that test, typecheck and format the packages, how to run a title locally with the headers that the dev and preview servers of the titles send, the Vite setting that keeps the modulepreload polyfill out of the builds, and where the checks, images and deploys of `games/` are described.
