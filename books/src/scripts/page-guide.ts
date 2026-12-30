@@ -1,3 +1,4 @@
+import {phrase} from '../translations/phrase.ts'
 import type {Guide} from './player.ts'
 
 const element = <Kind extends HTMLElement>(id: string): Kind => document.getElementById(id) as Kind
@@ -30,7 +31,7 @@ export class PageGuide implements Guide {
     this.#theatre = theatre
     const {signal} = this.#presses
     pages.hidden = false
-    bar.ariaLabel = 'Листать и слушать'
+    bar.ariaLabel = phrase('turnAndListen')
     previous.addEventListener('click', () => this.step(-1), {signal})
     next.addEventListener('click', () => this.step(1), {signal})
   }
@@ -43,12 +44,12 @@ export class PageGuide implements Guide {
     const {state, spread, spreadCount} = this.#theatre.show
     const page = spread?.index ?? 0
     const live = state === 'telling'
-    where.textContent = `${page + 1} из ${spreadCount}`
+    where.textContent = phrase('pageOfTale', {page: page + 1, pages: spreadCount})
     next.ariaDisabled = String(!live)
     previous.ariaDisabled = String(!live || page === 0)
     if (!live || !this.#turnedByReader) return
     this.#turnedByReader = false
-    news.textContent = `Страница ${page + 1} из ${spreadCount}`
+    news.textContent = phrase('turnedToPage', {page: page + 1, pages: spreadCount})
   }
 
   follow(reading: boolean): void {

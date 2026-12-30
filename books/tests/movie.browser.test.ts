@@ -154,7 +154,7 @@ test('a reader with a phone, upright and on its side, and one at a computer open
         expect.soft(overlap(place, box), `${other} lies on the text on ${screen}`).toBe(false)
         expect.soft(isWhole(box), `${other} is whole on ${screen}`).toBe(true)
       }
-      expect.soft(overlap(await boxOf(page, '#reel'), await boxOf(page, '#pause')), `«Пауза» lies on the slider on ${screen}`).toBe(false)
+      expect.soft(overlap(await boxOf(page, '#reel'), await boxOf(page, '#pause')), `“Pause” lies on the slider on ${screen}`).toBe(false)
       expect.soft(place.height, `the height of the text on ${screen}`).toBeGreaterThan(100)
     })
 })
@@ -229,7 +229,7 @@ test('a reader who does not get the cartoon, or goes from it to a book and back,
 testOfApp(
   'a reader of the app gets the cartoon while there is a network, and its text when the network is lost or was not there at the start',
   async ({startApp, network}) => {
-    await test.step('«Сохранить» stands in a book and not in the movie', async () => {
+    await test.step('“Save” stands in a book and not in the movie', async () => {
       const page = await startApp()
       await installed(page)
       await openBook(page)

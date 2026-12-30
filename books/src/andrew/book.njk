@@ -15,7 +15,7 @@ eleventyComputed:
 {% include "theatre.njk" %}
 {% include "header.njk" %}
 <main id="page">
-  <p class="to-shelf"><a href="/andrew/#{{ book.slug }}">На полку</a></p>
+  <p class="to-shelf"><a href="/andrew/#{{ book.slug }}">{{ 'toShelf' | phrase }}</a></p>
   <h1>{{ book.fullTitle }}</h1>
   <div class="board">
     <div class="row">
@@ -24,14 +24,14 @@ eleventyComputed:
     </div>
     {{ parts.plank() }}
   </div>
-  <section class="listen" aria-label="Послушать без картинок">
+  <section class="listen" aria-label="{{ 'listenWithoutPictures' | phrase }}">
     {%- if book.isClosed %}
-    <p class="not-shown">{{ parts.whyClosed() }} Сказку можно послушать и прочитать здесь.</p>
+    <p class="not-shown">{{ parts.whyClosed() }} {{ 'hereWithoutMovie' | phrase }}</p>
     {%- endif %}
     <p id="no-internet" role="status"></p>
     <audio controls preload="none" src="/voice/{{ book.voice.file }}"></audio>
     <details id="text"{% if book.isClosed %} open{% endif %}>
-      <summary>Текст сказки</summary>
+      <summary>{{ 'textOfTale' | phrase }}</summary>
       {%- for spread in book.tale.pages %}
       {%- for paragraph in spread %}
       <p>{{ paragraph }}</p>

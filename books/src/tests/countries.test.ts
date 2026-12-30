@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {test, type TestContext} from 'node:test'
 import {JSDOM} from 'jsdom'
+import {phrase} from '../translations/phrase.ts'
 
 const closedIn = (text: string, country: RegExp): string[] => [...text.matchAll(country)].map(([, code]) => code!).sort()
 
@@ -47,11 +48,11 @@ test('a viewer loses the voice or the text of a movie where its picture is close
 
 test('a viewer does not see why a movie is missing where its licence closes it, or is told so elsewhere', context => {
   const pages = builtPages(context)
-  const reason = 'Мультик оживила нейросеть MiniMax\u00a0H3. Её лицензия не разрешает показывать его в\u00a0вашей стране.'
+  const reason = phrase('whyClosed')
   const told = (part: string): Record<string, string> =>
     Object.fromEntries(
       [...pages].flatMap(([address, page]) => [...page.querySelectorAll(part)].map(({textContent}) => [address, textContent.trim()]))
     )
   assert.deepEqual(told('#closed-movie'), {'/movies-closed/andrew/': reason, '/movies-closed/andrew/new-sun/': reason})
-  assert.deepEqual(told('.not-shown'), {'/movies-closed/andrew/new-sun/': `${reason} Сказку можно послушать и прочитать здесь.`})
+  assert.deepEqual(told('.not-shown'), {'/movies-closed/andrew/new-sun/': `${reason} ${phrase('hereWithoutMovie')}`})
 })

@@ -202,7 +202,7 @@ test('a reader saves a tale while it is told: failures leave nothing and say so,
     await sounds(page)
   })
 
-  await test.step('the voice goes on from the store at another second, at another page and at «Ещё раз»', async () => {
+  await test.step('the voice goes on from the store at another second, at another page and at “Play again”', async () => {
     await playsAfterSeek(page)
     await page.keyboard.press('ArrowLeft')
     await sounds(page)

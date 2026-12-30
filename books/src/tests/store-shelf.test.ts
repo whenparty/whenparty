@@ -19,7 +19,7 @@ beforeEach(() => {
 
 const settled = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
 
-test('«Сохранено» lies: before the worker is registered, the wait for the shelf registers it and ends when it is installed', async () => {
+test('“Saved” lies: before the worker is registered, the wait for the shelf registers it and ends when it is installed', async () => {
   serviceWorkers.install()
   let stored: boolean | undefined
   void storeShelf().then(result => (stored = result))
@@ -30,7 +30,7 @@ test('«Сохранено» lies: before the worker is registered, the wait for
   assert.equal(stored, true)
 })
 
-test('«Сохранено» lies: an app that runs an earlier worker looks for the next one and waits for it', async () => {
+test('“Saved” lies: an app that runs an earlier worker looks for the next one and waits for it', async () => {
   serviceWorkers.offer()
   const storing = storeShelf()
   await settled()
@@ -38,7 +38,7 @@ test('«Сохранено» lies: an app that runs an earlier worker looks for 
   assert.deepEqual([await storing, serviceWorkers.updates], [true, 1])
 })
 
-test('«Сохранено» lies: a worker that fails to install stores no shelf', async () => {
+test('“Saved” lies: a worker that fails to install stores no shelf', async () => {
   serviceWorkers.install()
   const storing = storeShelf()
   await settled()
@@ -59,7 +59,7 @@ test('the ring stands still for ever: a site that does not answer the question f
   await refused
 })
 
-test('«Сохранено» lies: a page that no worker answers waits until one takes it', async () => {
+test('“Saved” lies: a page that no worker answers waits until one takes it', async () => {
   let answers = false
   void workerAnswers().then(() => (answers = true))
   await settled()

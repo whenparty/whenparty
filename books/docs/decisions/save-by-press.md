@@ -7,7 +7,7 @@ The [app](../site.md#the-app-on-the-home-screen) plays a tale without a network 
 ## Options
 
 - The app stores a tale by itself after the reader opens it. Nothing has to be pressed. Before the flight, the parent does not choose what they take along.
-- A button «Сохранить». Before the flight, the parent chooses what they take along. A tale that nobody saved does not play in the plane.
+- A button “Save”. Before the flight, the parent chooses what they take along. A tale that nobody saved does not play in the plane.
 
 ## Decision
 

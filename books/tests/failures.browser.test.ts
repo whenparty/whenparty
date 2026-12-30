@@ -25,9 +25,7 @@ const isAtRest = async (page: Page): Promise<void> => {
   await expect(page.locator('#stage')).toBeHidden()
 }
 
-test('a reader opens a book by its own link: its recording plays until the book opens, and «На полку» leads to the shelf', async ({
-  page
-}) => {
+test('a reader opens a book by its own link: its recording plays until the book opens, and “Shelf” leads to the shelf', async ({page}) => {
   const letTheatreLoad = await holdTheatre(page)
   await page.goto(tale.address, {waitUntil: 'domcontentloaded'})
   await book(page).click()
@@ -44,7 +42,7 @@ test('a reader opens a book by its own link: its recording plays until the book 
 })
 
 test('a reader who changes their mind while a book gets ready stays at the shelf', async ({page}) => {
-  await test.step('Back, Escape and a press on «Слушать без интернета» each give up a book that gets ready', async () => {
+  await test.step('Back, Escape and a press on “Listen offline” each give up a book that gets ready', async () => {
     const letTheatreLoad = await holdTheatre(page)
     await page.goto('/andrew/', {waitUntil: 'domcontentloaded'})
     await page.evaluate(countTellings)

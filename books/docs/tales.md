@@ -47,5 +47,5 @@ A tale that comes as a cartoon is a [movie](decisions/movies.md): one video with
 
 A tale of whole drawings is an [accordion](decisions/accordion.md): its pages stand on a table as one folded strip, and the camera goes from page to page with the voice. Its folder has no `scenes.json`, and `text.json` and `voice.json` have one page with the whole tale, because a sentence can run over a turn.
 
-- `accordion` in `book.json` holds, for each page, the second of the recording at which the voice comes to it, 0 for the first page. A page lasts at least 2.8 s, as long as the camera flies to it; the camera leaves 1.7 s before the voice comes. «Дальше» and «Назад» start the voice 0.1 s before the second, so choose one between two words.
+- `accordion` in `book.json` holds, for each page, the second of the recording at which the voice comes to it, 0 for the first page. A page lasts at least 2.8 s, as long as the camera flies to it; the camera leaves 1.7 s before the voice comes. “Next” and “Previous” start the voice 0.1 s before the second, so choose one between two words.
 - `pictures/01.webp` and so on are the pages in their order, 1440×960 px each, with the caption drawn in the picture. The other pictures of the folder are those of the cover.

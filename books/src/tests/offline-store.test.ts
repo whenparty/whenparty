@@ -239,7 +239,7 @@ test('two deploys in a row break the app: a build that takes over keeps the stor
   assert.deepEqual(await caches.keys(), ['/assets/offline-one.bin', '/assets/offline-two.bin'])
 })
 
-test('after a rollback, a press on «Сохранить» is lost: the first build installed again leaves no later store', async () => {
+test('after a rollback, a press on “Save” is lost: the first build installed again leaves no later store', async () => {
   await filled('one')
   await filled('two')
   await caches.open('tales')

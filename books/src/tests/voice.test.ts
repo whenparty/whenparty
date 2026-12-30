@@ -76,7 +76,7 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
   for (const [event, cell] of Object.entries(row) as [Event, (typeof row)[Event]][]) {
     if ('impossible' in cell) continue
     for (const silent of [false, true])
-      test(`${cell.risk}: ${event} when the voice is ${state} and «Звук» is ${silent ? 'off' : 'on'}`, async () => {
+      test(`${cell.risk}: ${event} when the voice is ${state} and “Sound” is ${silent ? 'off' : 'on'}`, async () => {
         const recording = newVoice()
         const {audio, voice} = recording
         voice.silent = silent

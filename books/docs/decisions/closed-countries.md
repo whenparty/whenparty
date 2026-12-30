@@ -20,7 +20,7 @@ For what a press on the book opens there:
 
 For the text of the book in place:
 
-- As the reader left it in the book before, as in every other book. One rule holds for all books, but a reader who has never pressed «Текст» sees the reason alone and has to find the text.
+- As the reader left it in the book before, as in every other book. One rule holds for all books, but a reader who has never pressed “Text” sees the reason alone and has to find the text.
 - Open at every opening. The reader has something to follow at once in place of the picture. The player has to keep the choice of the reader for the other books.
 
 For a visitor whose country is unknown or who comes through Tor:

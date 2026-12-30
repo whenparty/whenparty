@@ -3,8 +3,7 @@ import {book, button, expect, expectAccessible, fileOfMovie, movie, overlap, sou
 
 const isClosedIn = {US: true, DE: true, RE: true, XX: false, T1: false, none: false, AU: false, CH: false}
 const addressOfMovie = '/andrew/new-sun/'
-const startOfReason = 'Мультик оживила нейросеть'
-const reason = (page: Page) => page.locator('#closed-movie').getByText(startOfReason)
+const reason = (page: Page) => page.locator('#closed-movie').getByText(words.whyClosed)
 const text = (page: Page) => page.locator('#text-of-movie')
 const boxOf = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!
 
@@ -63,7 +62,7 @@ test('a visitor from a country where the licence closes the cartoon presses its 
         expect.soft(overlap(place, await boxOf(page, other)), `${other} lies on the reason on ${screen}`).toBe(false)
     })
 
-  await test.step('Escape, the Back button and «На полку» lead back to the book on the same page', async () => {
+  await test.step('Escape, the Back button and “Shelf” lead back to the book on the same page', async () => {
     await page.keyboard.press('Escape')
     await isBackAtShelf()
     await page.emulateMedia({reducedMotion: 'reduce'})
@@ -79,14 +78,14 @@ test('a visitor from a country where the licence closes the cartoon presses its 
 
   await test.step('the page of the tale says the same reason beside its player and its text, and the player tells the tale', async () => {
     await page.goto(addressOfMovie)
-    for (const part of [page.locator('.not-shown', {hasText: startOfReason}), page.locator('#text p').first()])
+    for (const part of [page.locator('.not-shown', {hasText: words.whyClosed}), page.locator('#text p').first()])
       await expect(part).toBeVisible()
     await expectAccessible(page, {'color-contrast': ['.not-shown', 'summary']})
     await page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.play())
     await sounds(page)
   })
 
-  await test.step('a press on the cover there opens the reason in place, with one voice, and «На полку» leads to the book on the shelf', async () => {
+  await test.step('a press on the cover there opens the reason in place, with one voice, and “Shelf” leads to the book on the shelf', async () => {
     await movie(page).click()
     await expect(reason(page)).toBeInViewport({ratio: 1})
     await expect.poll(() => page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.paused), 'the player is quiet').toBe(true)
@@ -116,7 +115,7 @@ test('a viewer gets a movie where its licence forbids it, or loses it or its voi
       for (const path of shownAt) {
         const shown = await pageAt(path)
         expect.soft(shown.includes('/movies/'), `${path} in ${country} asks for the cartoon`).toBe(!isClosed)
-        expect.soft(shown.includes(startOfReason), `${path} in ${country} says that it is closed`).toBe(isClosed)
+        expect.soft(shown.includes(words.whyClosed), `${path} in ${country} says that it is closed`).toBe(isClosed)
       }
       for (const address of [tale.address, '/andrew/mouse-and-bird/', addressOfMovie])
         expect.soft(await pageAt('/andrew/'), `the shelf in ${country}`).toContain(`href="${address}"`)

@@ -1,3 +1,4 @@
+import {language, phrase} from '../../translations/phrase.ts'
 import type {Hold} from './hold.ts'
 import type {Note} from './note.ts'
 import type {Saving, SavingNews, SavingState} from './saving.ts'
@@ -11,19 +12,23 @@ const markup = `<button type="button" id="save">
 </button>
 <p id="save-news" class="visually-hidden" role="status"></p>`
 
-const names: {readonly [S in SavingState]: string} = {empty: 'Сохранить', loading: 'Отменить сохранение', saved: 'Сохранено'}
+const names: {readonly [S in SavingState]: string} = {
+  empty: phrase('save'),
+  loading: phrase('cancelSaving'),
+  saved: phrase('saved')
+}
 const sentences: {readonly [N in SavingNews]: string} = {
-  saves: 'Сказка сохраняется',
-  saved: 'Сказка сохранена',
-  cancelled: 'Сохранение отменено',
-  removed: 'Сказка удалена с устройства',
-  notWorked: 'Сохранить не получилось. Проверьте интернет и нажмите ещё раз.',
-  noRoom: 'На устройстве не хватает места. Освободите его и нажмите ещё раз.'
+  saves: phrase('taleIsBeingSaved'),
+  saved: phrase('taleIsSaved'),
+  cancelled: phrase('savingCancelled'),
+  removed: phrase('taleRemoved'),
+  notWorked: phrase('notWorked'),
+  noRoom: phrase('noRoom')
 }
 const failures = new Set<SavingNews | undefined>(['notWorked', 'noRoom'])
 const fullestRing = 99
 
-const inMegabytes = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1).replace('.', ',')}\u00a0МБ`
+const megabytes = new Intl.NumberFormat(language, {minimumFractionDigits: 1, maximumFractionDigits: 1})
 
 export class SaveButton {
   readonly #button: HTMLButtonElement
@@ -66,7 +71,7 @@ export class SaveButton {
     if (saving.state === 'empty') return saving.save()
     if (saving.state === 'loading') return saving.cancel()
     this.#hold.hold()
-    const removes = await this.#note.asksToRemove(inMegabytes(saving.bytes))
+    const removes = await this.#note.asksToRemove(megabytes.format(saving.bytes / 1_000_000))
     this.#hold.release()
     this.#button.focus()
     if (removes) await saving.remove()

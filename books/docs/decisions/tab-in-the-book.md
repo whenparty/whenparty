@@ -2,7 +2,7 @@
 
 ## Context
 
-The open book is a dialog, `#stage`, over a page that is inert. Tab goes through the buttons on the screen, from «На полку» to the last one, which is «Пауза» while the tale goes on and «Ещё раз» at its end. The code does nothing at the last one, so the browser moves the focus to its own bar, and from there back to «На полку». A native modal `<dialog>` does the same. While the focus is in the browser’s bar, the arrows, Space and Escape do not reach the book, and the tale goes on.
+The open book is a dialog, `#stage`, over a page that is inert. Tab goes through the buttons on the screen, from “Shelf” to the last one, which is “Pause” while the tale goes on and “Play again” at its end. The code does nothing at the last one, so the browser moves the focus to its own bar, and from there back to “Shelf”. A native modal `<dialog>` does the same. While the focus is in the browser’s bar, the arrows, Space and Escape do not reach the book, and the tale goes on.
 
 The [ARIA guide for modal dialogs](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) sends Tab from the last element to the first and Shift+Tab from the first to the last.
 

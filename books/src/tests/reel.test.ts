@@ -168,7 +168,7 @@ test('the voice and the movie part: a voice moved back from outside takes the sl
   assert.equal(projector.reel.second, 5)
 })
 
-test('the picture stays behind: it goes to the place of the slider at once, also in a pause, and to the start for «Ещё раз»', async () => {
+test('the picture stays behind: it goes to the place of the slider at once, also in a pause, and to the start for “Play again”', async () => {
   const projector = newProjector()
   const {reel, picture} = projector
   await reach.pausedInVoice(projector)
@@ -252,7 +252,7 @@ test('a press breaks the movie: shut in a pause and opened again, it tells from 
   assert.ok(projector.reel.second < 1)
 })
 
-test('a press is lost: a second press on «На полку» does not hold the movie up', async () => {
+test('a press is lost: a second press on “Shelf” does not hold the movie up', async () => {
   const {reel, pass} = newProjector()
   void reel.open(true)
   reel.tick(0)

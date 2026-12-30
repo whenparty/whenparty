@@ -1,6 +1,8 @@
 import {readFileSync} from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import {test as base, expect, type Page} from '@playwright/test'
+import {phrase} from '../src/translations/phrase.ts'
+import words from '../src/translations/ru.json' with {type: 'json'}
 
 declare global {
   interface Window {
@@ -45,12 +47,16 @@ const hideZeroDuration = (): void => {
 }
 
 const watchPage = (): void => {
+  const pageOnScreen = (): string => {
+    const where = document.getElementById('where')
+    return where?.checkVisibility({visibilityProperty: true}) ? where.innerText : 'no page'
+  }
   const play = HTMLMediaElement.prototype.play
   HTMLMediaElement.prototype.play = function () {
     if (window.voice !== this)
       for (const event of ['play', 'playing', 'volumechange', 'timeupdate'])
         this.addEventListener(event, () => {
-          if (!this.paused && !this.muted) window.firstHeardOn ??= /\d+ из \d+/.exec(document.body.innerText)?.[0] ?? 'no page'
+          if (!this.paused && !this.muted) window.firstHeardOn ??= pageOnScreen()
         })
     window.voice = this
     return play.call(this)
@@ -102,32 +108,7 @@ export const test = base.extend<{problems: string[]; drawsBook: boolean}>({
   page: async ({page, problems, drawsBook}, use) => use(await watch(page, {problems, drawsBook}))
 })
 
-export const words = {
-  toShelf: 'На полку',
-  sound: 'Звук',
-  text: 'Текст',
-  previous: 'Назад',
-  next: 'Дальше',
-  pause: 'Пауза',
-  listen: 'Слушать',
-  placeInTale: 'Место в сказке',
-  goOn: 'Продолжить',
-  again: 'Ещё раз',
-  theEnd: 'Конец',
-  textOfTale: 'Текст сказки',
-  listenOffline: 'Слушать без интернета',
-  understood: 'Понятно',
-  close: 'Закрыть',
-  save: 'Сохранить',
-  saved: 'Сохранено',
-  cancelSaving: 'Отменить сохранение',
-  savingCancelled: 'Сохранение отменено',
-  taleOnDevice: 'Сказка на этом устройстве',
-  notWorked: 'Сохранить не получилось. Проверьте интернет и нажмите ещё раз.',
-  noRoom: 'На устройстве не хватает места. Освободите его и нажмите ещё раз.',
-  noVoice: 'Голос не загрузился. Сказка идёт с текстом на экране.',
-  noInternet: 'Голос и картинки не загрузились, похоже, нет интернета. Сказку можно прочитать вслух.'
-} as const
+export {words}
 
 export const tale = {
   link: '#test-book',
@@ -139,15 +120,20 @@ export const tale = {
   credits: 'Drawn and written for the tests of the books.'
 } as const
 
-const cardOfMovie = JSON.parse(readFileSync('src/andrew/new-sun/book.json', 'utf8')) as {movie: {file: string}; voice: {file: string}}
+const cardOfMovie = JSON.parse(readFileSync('src/andrew/new-sun/book.json', 'utf8')) as {
+  title: string
+  movie: {file: string}
+  voice: {file: string}
+}
+export const titleOfMovie = cardOfMovie.title.replaceAll('\u00a0', ' ')
 export const fileOfMovie = `/movies/${cardOfMovie.movie.file}`
 export const voiceOfMovie = `/voice/${cardOfMovie.voice.file}`
 
 export const button = (page: Page, name: keyof typeof words) => page.getByRole('button', {name: words[name], exact: true})
 export const book = (page: Page) => page.getByRole('link', {name: 'The lost button'})
-export const movie = (page: Page) => page.getByRole('link', {name: 'Мышонок и новое солнце'})
+export const movie = (page: Page) => page.getByRole('link', {name: titleOfMovie})
 export const onPage = (page: Page, number: number, pages: number = tale.pages) =>
-  expect(page.getByText(`${number} из ${pages}`, {exact: true})).toBeVisible()
+  expect(page.getByText(phrase('pageOfTale', {page: number, pages}), {exact: true})).toBeVisible()
 export const theEnd = (page: Page) => page.getByRole('heading', {name: words.theEnd})
 
 export const goNearEnd = (page: Page) => page.evaluate(() => (window.voice!.currentTime = window.voice!.duration - 0.5))

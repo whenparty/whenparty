@@ -2,10 +2,10 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <section id="stage" lang="ru" role="dialog" aria-modal="true" tabindex="-1" hidden>
   <p id="news" class="visually-hidden" role="status"></p>
-  <button type="button" id="back">На полку</button>
+  <button type="button" id="back">{{ 'toShelf' | phrase }}</button>
   <div id="toggles">
-    <button type="button" id="sound" aria-pressed="true">Звук</button>
-    <button type="button" id="words" aria-pressed="false">Текст</button>
+    <button type="button" id="sound" aria-pressed="true">{{ 'sound' | phrase }}</button>
+    <button type="button" id="words" aria-pressed="false">{{ 'text' | phrase }}</button>
   </div>
   {%- if shelf.address or book.isClosed %}
   <div id="closed-movie" hidden>
@@ -13,17 +13,17 @@
     <p>{{ parts.whyClosed() }}</p>
   </div>
   {%- endif %}
-  <div id="text-of-movie" role="region" aria-label="Текст сказки" tabindex="0" hidden></div>
+  <div id="text-of-movie" role="region" aria-label="{{ 'textOfTale' | phrase }}" tabindex="0" hidden></div>
   <div id="foot">
     <p id="sentence" hidden></p>
-    <div id="bar" role="group" aria-label="Листать и слушать">
+    <div id="bar" role="group" aria-label="{{ 'turnAndListen' | phrase }}">
       <div id="pages" hidden>
-        <button type="button" id="previous">Назад</button>
+        <button type="button" id="previous">{{ 'previous' | phrase }}</button>
         <span id="where"></span>
-        <button type="button" id="next">Дальше</button>
+        <button type="button" id="next">{{ 'next' | phrase }}</button>
       </div>
       <div id="reel" hidden>
-        <input type="range" id="seek" min="0" step="1" value="0" aria-label="Место в сказке">
+        <input type="range" id="seek" min="0" step="1" value="0" aria-label="{{ 'placeInTale' | phrase }}">
         <span id="clock" aria-hidden="true"></span>
       </div>
       <button type="button" id="pause">
@@ -31,14 +31,14 @@
           <path class="stops" d="M5 3h3v14H5zM12 3h3v14h-3z" />
           <path class="goes-on" d="M5 2.5 17 10 5 17.5z" />
         </svg>
-        <span id="pause-name">Пауза</span>
+        <span id="pause-name">{{ 'pause' | phrase }}</span>
       </button>
     </div>
   </div>
   <div id="end" hidden>
-    <h2>Конец</h2>
+    <h2>{{ 'theEnd' | phrase }}</h2>
     <p class="author"></p>
     <p class="credits"></p>
-    <button type="button" id="again">Ещё раз</button>
+    <button type="button" id="again">{{ 'again' | phrase }}</button>
   </div>
 </section>

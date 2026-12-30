@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {beforeEach, test} from 'node:test'
 import {getAllByRole, getByRole, queryByRole} from '@testing-library/dom'
 import {JSDOM} from 'jsdom'
+import {phrase} from '../translations/phrase.ts'
+import {readTemplate} from './template.ts'
 
 class FakeMediaQuery {
   matches = false
@@ -14,7 +15,7 @@ const FakeDialog = {
   }
 }
 
-const markup = readFileSync('src/_includes/offline-hint.njk', 'utf8')
+const markup = readTemplate('src/_includes/offline-hint.njk')
 const {window} = new JSDOM('')
 const {document} = window
 const inTab = new FakeMediaQuery()
@@ -56,7 +57,7 @@ const visitors = {
   }
 } as const
 
-const line = () => queryByRole(document.body, 'button', {name: 'Слушать без интернета'})
+const line = () => queryByRole(document.body, 'button', {name: phrase('listenOffline')})
 
 const visit = (name: keyof typeof visitors = 'an iPhone', beforeOpening = (): void => {}): void => {
   visitor = visitors[name]
@@ -71,21 +72,22 @@ beforeEach(() => {
 const openHint = (name?: keyof typeof visitors): HTMLElement => {
   visit(name)
   line()!.click()
-  return getByRole(document.body, 'dialog', {name: 'Слушать без интернета'})
+  return getByRole(document.body, 'dialog', {name: phrase('listenOffline')})
 }
 
 const steps = {
-  iphone: [/«Меню страницы», потом «Поделиться»/, /«Добавить на экран „Домой“»/, /«Сохранить»/],
-  ipad: [/«Поделиться» справа от адреса/, /«Добавить на экран „Домой“»/, /«Сохранить»/],
-  android: [/«Установить и создать ярлык»/, /«Установить»/, /«Сохранить»/],
-  computer: [/в Chrome или, на Mac, в Safari/, /«Добавить в Dock»/, /«Сохранить»/]
-}
+  iphone: ['iphoneShares', 'addToHomeScreen', 'saveInApp'],
+  ipad: ['ipadShares', 'addToHomeScreen', 'saveInApp'],
+  android: ['androidOpensMenu', 'androidInstalls', 'saveInApp'],
+  computer: ['computerOpensPage', 'computerInstalls', 'saveInApp']
+} as const
 for (const name of Object.keys(visitors) as (keyof typeof visitors)[])
   test(`the line shows the steps of another device: ${name} gets its own steps and no others`, () => {
-    const expected = steps[visitors[name].device]
     const shown = getAllByRole(openHint(name), 'listitem').map(({textContent}) => textContent)
-    assert.equal(shown.length, expected.length)
-    expected.forEach((step, at) => assert.match(shown[at]!, step))
+    assert.deepEqual(
+      shown,
+      steps[visitors[name].device].map(step => phrase(step))
+    )
   })
 
 test('the line stays in the app: a page that starts in the app, also in the full screen, has none', () => {
