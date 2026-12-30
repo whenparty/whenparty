@@ -4,15 +4,21 @@ import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {test} from 'node:test'
+import {JSDOM} from 'jsdom'
 
-test('a new tale changes the picture of the front page: its first book is mouse-and-bird', context => {
+test('a new tale changes the picture of the front page: the page shows one drawn picture, whose first book is mouse-and-bird', context => {
   const output = mkdtempSync(path.join(tmpdir(), 'books-'))
   context.after(() => rmSync(output, {recursive: true}))
-  const pages = JSON.parse(
-    execFileSync('node_modules/.bin/eleventy', ['--input=src/index.njk', `--output=${output}`, '--to=json'], {encoding: 'utf8'})
-  ) as {url: string; content: string}[]
+  const render = (template: string): Document => {
+    const [page] = JSON.parse(
+      execFileSync('node_modules/.bin/eleventy', [`--input=${template}`, `--output=${output}`, '--to=json'], {encoding: 'utf8'})
+    ) as {content: string}[]
+    return new JSDOM(page!.content).window.document
+  }
+  const shown = [...render('src/index.njk').querySelectorAll('img, .book')]
   assert.deepEqual(
-    pages.map(({url, content}) => [url, /class="book cover-([a-z0-9-]+)"/.exec(content)?.[1]]),
-    [['/', 'mouse-and-bird']]
+    shown.map(element => element.getAttribute('src')),
+    ['/pictures/andrews-books.webp']
   )
+  assert.ok(render('scripts/front-picture/picture.njk').querySelector('.book')!.classList.contains('cover-mouse-and-bird'))
 })
