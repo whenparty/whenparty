@@ -181,5 +181,8 @@
   "robot": "robot",
   "star": "star",
   "sunny": "sun",
-  "present": "present"
+  "present": "present",
+  "enhancedVoice": "enhanced",
+  "milena": "Milena",
+  "vowels": "aeiouy"
 }

@@ -4,7 +4,7 @@
 
 The words of the buttons and hints that a site has in more than one language are phrases in files, one file for each language, as [phrases.md](/books/docs/decisions/phrases.md#decision) decides for [`books/`](/books/AGENTS.md). A script that shows a phrase carries the whole file.
 
-Each game in [`games/titles/`](/games/titles/AGENTS.md) is a [subproject](/docs/glossary.md#subproject) with its own [deployment](/docs/glossary.md#deployment), and in English only. Most of its words are its own, such as “Let in” in one game and “Shorts” in another. About 30 phrases about the room and the connection, such as “Copy invite link”, stand in the code of both games.
+Each game in [`games/titles/`](/games/titles/AGENTS.md) is a [subproject](/docs/glossary.md#subproject) with its own [deployment](/docs/glossary.md#deployment). Drawing for Kids is in English and Russian, and the other two in English only. Most of the words of a game are its own, such as “Let in” in one and “Shorts” in another. About 30 phrases about the room and the connection, such as “Copy invite link”, stand in the code of both tictactoe and calisthenics.
 
 `books/` has no subproject and no [module](/docs/glossary.md#module). The shelf, the open book and the page of a tale share buttons, such as “Shelf”. The text of a tale stays in the language of the tale, in the folder of the tale.
 
@@ -22,4 +22,5 @@ One pair for each subproject or module that has words of its own, and one at the
 ## Consequences
 
 - [ru.json](/books/src/translations/ru.json) and [en.json](/books/src/translations/en.json) of `books/`, and [site.md](/books/docs/site.md#phrases).
+- The [translations](/games/titles/drawing/src/translations/) of Drawing for Kids, and its [architecture.md](/games/titles/drawing/docs/architecture.md).
 - [check-english.sh](/.github/scripts/check-english.sh), which lets Russian stand in `translations/ru.json` of any folder.
