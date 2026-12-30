@@ -4,6 +4,7 @@ import path from 'node:path'
 import {readBooks} from './build/books.ts'
 import {packPictures} from './build/pack.ts'
 import {closedFolder} from './build/shelves.ts'
+import {phrase} from './src/translations/phrase.ts'
 
 const contentHash = file => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8)
 
@@ -21,6 +22,7 @@ export default function (eleventyConfig) {
   eleventyConfig.addGlobalData('siteUrl', 'https://books.when.party')
   eleventyConfig.addPassthroughCopy({
     'src/scripts': 'scripts',
+    'src/translations': 'translations',
     'src/styles': 'styles',
     'src/fonts': 'fonts',
     'src/pictures': 'pictures',
@@ -30,6 +32,7 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy('src/andrew/*/pictures/*.webp')
   eleventyConfig.addPassthroughCopy({'src/app/*.png': 'public/app'})
   eleventyConfig.addFilter('shareUrl', book => `/andrew/${book.slug}/share.jpg?v=${contentHash(path.join(book.folder, 'share.jpg'))}`)
+  eleventyConfig.addFilter('phrase', phrase)
   eleventyConfig.addFilter('publicUrl', url => url.replace(`/${closedFolder}/`, '/'))
   eleventyConfig.on('eleventy.after', ({directories}) => writeTales(directories.output))
 

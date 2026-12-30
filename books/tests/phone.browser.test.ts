@@ -22,7 +22,7 @@ const narrow = {width: 320, height: 640}
 test.use({hasTouch: true, isMobile: true, viewport: narrow})
 
 const boxOf = async (page: Page, name: keyof typeof words): Promise<Box> => {
-  await expect.soft(button(page, name), `«${words[name]}» is whole on the screen`).toBeInViewport({ratio: 1})
+  await expect.soft(button(page, name), `${name} is whole on the screen`).toBeInViewport({ratio: 1})
   return (await button(page, name).boundingBox())!
 }
 const placesOnBar = (page: Page) =>
@@ -63,7 +63,7 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
     await page.setViewportSize(narrow)
   })
 
-  await test.step('the steps of «Слушать без интернета» fit on the screen', async () => {
+  await test.step('the steps of “Listen offline” fit on the screen', async () => {
     await page.goto('/andrew/')
     await page.setViewportSize({width: 320, height: 480})
     await button(page, 'listenOffline').tap()
@@ -83,11 +83,11 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
     const boxes = new Map<string, Box>()
     for (const name of ['toShelf', 'sound', 'text', 'previous', 'next', 'pause'] as const) {
       const box = await boxOf(page, name)
-      expect.soft(box.y + box.height <= text.y || box.y >= text.y + text.height, `«${words[name]}» is clear of the text`).toBe(true)
+      expect.soft(box.y + box.height <= text.y || box.y >= text.y + text.height, `${name} is clear of the text`).toBe(true)
       boxes.set(name, box)
     }
     for (const beside of ['toShelf', 'text'])
-      expect.soft(overlap(boxes.get('sound')!, boxes.get(beside)!), `«Звук» lies on ${beside}`).toBe(false)
+      expect.soft(overlap(boxes.get('sound')!, boxes.get(beside)!), `“Sound” lies on ${beside}`).toBe(false)
   })
 
   await test.step('the buttons keep their places when the tale pauses, and the icon shows what a press does', async () => {
@@ -105,11 +105,11 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
       await expect.soft(icon).toHaveClass('stops', {timeout: 1000})
       await button(page, 'pause').tap()
       await expect(button(page, 'listen')).toBeVisible()
-      expect.soft(await placesOnBar(page), `«Слушать» at ${width} px`).toEqual(playing)
+      expect.soft(await placesOnBar(page), `“Listen” at ${width} px`).toEqual(playing)
       await expect.soft(icon).toHaveClass('goes-on', {timeout: 1000})
       await button(page, 'sound').tap()
       await expect(button(page, 'goOn')).toBeVisible()
-      expect.soft(await placesOnBar(page), `«Продолжить» at ${width} px`).toEqual(playing)
+      expect.soft(await placesOnBar(page), `“Continue” at ${width} px`).toEqual(playing)
       await button(page, 'sound').tap()
       await button(page, 'listen').tap()
       await expect(button(page, 'pause')).toBeVisible()
@@ -124,7 +124,7 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
     const text = (await sentence.boundingBox())!
     expect.soft(text.x, 'the text begins right of the book').toBeGreaterThanOrEqual(510)
     for (const name of ['sound', 'text', 'previous', 'next', 'goOn'] as const)
-      expect.soft(overlap(await boxOf(page, name), text), `«${words[name]}» lies on the text`).toBe(false)
+      expect.soft(overlap(await boxOf(page, name), text), `${name} lies on the text`).toBe(false)
   })
 
   await test.step('the touch that opened the book leaves it shut and as large as the others', async () => {
@@ -136,7 +136,7 @@ test('a reader with a phone opens a book with a touch, reads its text upright an
     expect(new Set(widths).size, `widths of the covers: ${widths}`).toBe(1)
   })
 
-  await test.step('on an upright iPad, «Слушать без интернета» stands right under the shelf', async () => {
+  await test.step('on an upright iPad, “Listen offline” stands right under the shelf', async () => {
     await page.setViewportSize({width: 820, height: 1180})
     const shelf = (await page.locator('.plank:visible').last().boundingBox())!
     expect((await button(page, 'listenOffline').boundingBox())!.y - shelf.y - shelf.height).toBeLessThan(44)

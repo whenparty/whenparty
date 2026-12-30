@@ -314,6 +314,14 @@ test('1-7 the voice is of the language of the page and the best that the device 
       'Milena (Russian (Russia))'
     ],
     ['an enhanced voice before Milena', [milena, voice('Katya (Enhanced)', 'ru-RU')], 'ru', ['ru-RU'], 'Katya (Enhanced)'],
+    [
+      'an enhanced voice with a Russian name',
+      [milena, voice(`Katya (${ru.enhancedVoice})`, 'ru-RU')],
+      'ru',
+      ['ru-RU'],
+      `Katya (${ru.enhancedVoice})`
+    ],
+    ['Milena with a Russian name', [voice('Yuri', 'ru-RU', true), voice(ru.milena, 'ru-RU')], 'ru', ['ru-RU'], ru.milena],
     ['a language written with an underscore', [samantha, voice('Russian Russia', 'ru_RU')], 'ru', ['ru-RU'], 'Russian Russia'],
     ['no voice of the language', [samantha], 'ru', ['ru-RU'], null],
     ['no voice at all', [], 'en', ['en-US'], null]

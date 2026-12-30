@@ -4,6 +4,7 @@ on:
   workflow_call:
 
 permissions:
+  contents: read
   pull-requests: read
 
 jobs:
@@ -11,7 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check that the pull request and its commit messages have no Cyrillic letters
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the pull request and its commit messages are in English
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
@@ -21,15 +26,16 @@ jobs:
 
           pull=repos/$GITHUB_REPOSITORY/pulls/${NUMBER:-$(sed -E 's|.*/pr-([0-9]+)-.*|\1|' <<< "$QUEUE_REF")}
 
-          pull_lines=$(gh api "$pull" --jq '
+          not_english=$(cat .github/scripts/not-english.txt)
+          pull_lines=$(gh api "$pull" | jq -r --arg not_english "$not_english" '
             "title: \(.title)", (.body // "" | splits("\r?\n") | "description: \(.)")
-            | select(test("\\p{Cyrillic}"))')
-          commit_lines=$(gh api --paginate "$pull/commits" --jq '
+            | select(test($not_english))')
+          commit_lines=$(gh api --paginate "$pull/commits" | jq -r --arg not_english "$not_english" '
             .[] | .sha[:9] as $sha | .commit.message | splits("\r?\n") | "commit \($sha): \(.)"
-            | select(test("\\p{Cyrillic}"))')
+            | select(test($not_english))')
 
           if [ -n "$pull_lines$commit_lines" ]; then
             printf '%s\n' "$pull_lines" "$commit_lines"
-            echo '::error::The title, description or a commit message above has Cyrillic letters. Write it in English. After an edit of the title or description, run the failed jobs again or, when the merge queue ran them, add the pull request to the queue again. A commit message needs a rewritten commit and a force push.'
+            echo '::error::The title, description or a commit message above has a character, or the code of one, that .github/scripts/not-english.txt does not allow. It may be a letter that looks English or a space that cannot be seen. Write it in English. After an edit of the title or description, run the failed jobs again or, when the merge queue ran them, add the pull request to the queue again. A commit message needs a rewritten commit and a force push.'
             exit 1
           fi

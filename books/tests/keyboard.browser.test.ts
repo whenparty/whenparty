@@ -98,7 +98,7 @@ test('a reader without a mouse goes from the front page to the end of a tale and
     await sounds(page)
   })
 
-  await test.step('Space and Enter press «Пауза» and «Звук»', async () => {
+  await test.step('Space and Enter press “Pause” and “Sound”', async () => {
     await tabTo(page, '#pause')
     await page.keyboard.press('Space')
     await expect(button(page, 'listen')).toBeFocused()

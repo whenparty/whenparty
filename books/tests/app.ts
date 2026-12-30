@@ -3,11 +3,12 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import type {Page} from '@playwright/test'
 import {Network} from './network.ts'
-import {book, expect, onPage, test as base, watch, words} from './visitor.ts'
+import {book, expect, onPage, test as base, titleOfMovie, watch, words} from './visitor.ts'
 
 const lostRequest = /^(TypeError: )?Load failed$|\/(assets\/[\w-]+\.js|voice\/[\w.-]+\.mp3(#\d+)?)\.$/
 const closedPage = /^Context is stopped$/
 const skippedTransition = /^Transition was aborted because of invalid state/
+const russianLetters = titleOfMovie.replaceAll(' ', '')
 
 const beInApp = (): void => {
   const inBrowser = window.matchMedia
@@ -70,7 +71,7 @@ export const loadedWhole = async (page: Page): Promise<void> => {
       'pictures that have not loaded'
     )
     .toBe(0)
-  expect(await page.evaluate(() => document.fonts.load('40px Alice', 'Мышонок').then(fonts => fonts.length))).toBe(1)
+  expect(await page.evaluate(letters => document.fonts.load('40px Alice', letters).then(fonts => fonts.length), russianLetters)).toBe(1)
   expect(await page.evaluate(() => [...document.styleSheets].reduce((rules, sheet) => rules + sheet.cssRules.length, 0))).toBeGreaterThan(0)
 }
 

@@ -170,7 +170,7 @@ test('a reader comes from the front page to the shelf, looks at the books and pu
     await expect.poll(() => coveredBooks(page), 'the first book is out at the focus').not.toContain(1)
   })
 
-  await test.step('the keyboard opens the steps of «Слушать без интернета» and comes back to the line', async () => {
+  await test.step('the keyboard opens the steps of “Listen offline” and comes back to the line', async () => {
     await tabTo(page, '#offline-line button')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', {name: words.listenOffline})).toBeFocused()
@@ -233,7 +233,7 @@ test('a reader comes from the front page to the shelf, looks at the books and pu
 test.describe('without scripts', () => {
   test.use({javaScriptEnabled: false})
 
-  test('a reader whose browser runs no scripts sees the books and no «Слушать без интернета», which would lead nowhere', async ({page}) => {
+  test('a reader whose browser runs no scripts sees the books and no “Listen offline”, which would lead nowhere', async ({page}) => {
     await page.goto('/andrew/')
     await expect(book(page)).toBeVisible()
     await expect(button(page, 'listenOffline')).toBeHidden()

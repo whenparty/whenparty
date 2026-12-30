@@ -40,6 +40,8 @@ const create = async (page: Page): Promise<void> => {
   expect(await page.evaluate(id => harness.create(id), appId)).toBe(true)
 }
 
+const heldLocks = (page: Page): Promise<number | undefined> => page.evaluate(async () => (await navigator.locks.query()).held?.length)
+
 const toldOf = (page: Page): Promise<readonly string[]> => page.evaluate(() => harness.told())
 
 test('9-2 while a page holds the lock of an app ID, creating on another page of the browser fails with open elsewhere', async ({
@@ -66,7 +68,7 @@ test('9-3 a page lets the lock go when the app leaves, so it creates again at on
   ).toBe(true)
   await expect.poll(() => toldOf(first), {timeout: networkWaitMs}).toEqual([created, created])
   await first.close()
-  await second.waitForFunction(async () => (await navigator.locks.query()).held?.length === 0, undefined, {timeout: networkWaitMs})
+  await expect.poll(() => heldLocks(second), {timeout: networkWaitMs}).toBe(0)
   await create(second)
   await expect.poll(() => toldOf(second), {timeout: networkWaitMs}).toEqual([created])
 })

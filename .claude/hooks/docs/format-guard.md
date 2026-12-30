@@ -1,6 +1,6 @@
 # format-guard.sh
 
-[format-guard.sh](/.claude/hooks/format-guard.sh) runs before every Bash command. Before a `git commit`, it checks with Prettier the files that the branch changes and denies the commit when one of them is not formatted or Prettier cannot parse it, so a commit of an agent does not fail the `format` check of [checks.md](/.github/docs/checks.md#the-checks). Its reason lists the files and asks the agent to format them, add them and commit again.
+[format-guard.sh](/.claude/hooks/format-guard.sh) runs before every Bash command. Before a `git commit`, it checks with Prettier the files that the branch changes and denies the commit when one of them is not formatted or Prettier cannot parse it, so a commit of an agent does not fail Prettier in the `format` check of [checks.md](/.github/docs/checks.md#the-checks). Its reason lists the files and asks the agent to format them, add them and commit again.
 
 The hook splits the command into parts at `;`, `|`, `&` and line breaks, as [ruleset-guard.md](/.claude/hooks/docs/ruleset-guard.md) describes, and splits each part into words at spaces, without parsing quotes. It starts in the folder that the hook input gives as `cwd` and follows each part that runs `cd <folder>` or `cd -- <folder>`. In a part that runs `git` and then `commit`, it follows each `-C <folder>` in order, skips the value of each `-c` and skips other options. It checks every such part until it denies one. A folder outside this repository and its worktrees passes, and so does a folder named with a space or a variable.
 

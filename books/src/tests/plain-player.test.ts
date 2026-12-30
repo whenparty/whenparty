@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {beforeEach, test} from 'node:test'
 import {getByRole} from '@testing-library/dom'
 import {JSDOM} from 'jsdom'
+import {phrase} from '../translations/phrase.ts'
 import {PlainPlayer} from '../scripts/plain-player.ts'
 import {type Event, type State, table} from './plain-player.states.ts'
+import {readTemplate} from './template.ts'
 
-const markup = /<section class="listen"[\s\S]*<\/section>/.exec(readFileSync('src/andrew/book.njk', 'utf8'))![0]
+const markup = /<section class="listen"[\s\S]*<\/section>/.exec(readTemplate('src/andrew/book.njk'))![0]
 const recording = '/voice/mouse-and-bird.074efdad.mp3'
 const {window} = new JSDOM('', {url: 'https://books.when.party/andrew/mouse-and-bird/'})
 const {document} = window
 Object.assign(globalThis, {document})
 
-const noInternet = 'Голос и картинки не загрузились, похоже, нет интернета. Сказку можно прочитать вслух.'
 const answered = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
 
 let answers: {arrive: (status?: number) => void; fail: () => void}[] = []
@@ -97,7 +97,7 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
       const {says, ...outcome} = cell.outcome
       assert.deepEqual(
         {questions: asked.length, player: audio.hidden ? 'hidden' : 'shown', says: sentence(), opensText: text.open},
-        {...outcome, says: says === 'nothing' ? '' : noInternet}
+        {...outcome, says: says === 'nothing' ? '' : phrase('noInternet')}
       )
     })
   }
@@ -122,14 +122,14 @@ test('a reader without the internet waits for a voice that cannot come: a networ
   assert.equal(asksFor, 3000)
   patience.abort(new DOMException('', 'TimeoutError'))
   await checking
-  assert.equal(sentence(), noInternet)
+  assert.equal(sentence(), phrase('noInternet'))
 })
 
 test('the focus gets lost: it moves from the player that goes to the text of the tale', async () => {
   audio.tabIndex = 0
   audio.focus()
   await checked('fail')
-  assert.equal(document.activeElement?.textContent, 'Текст сказки')
+  assert.equal(document.activeElement?.textContent, phrase('textOfTale'))
 })
 
 test('the focus gets lost: it stays where it was outside the player', async () => {

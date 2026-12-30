@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {beforeEach, test} from 'node:test'
 import {fireEvent, getByRole, queryByRole} from '@testing-library/dom'
 import {JSDOM} from 'jsdom'
+import {type Key, language, phrase} from '../translations/phrase.ts'
 import {KeptTales, type Tales} from '../scripts/kept-tales.ts'
 import {FakeCaches} from './caches.ts'
 import {FakeServiceWorkers} from './service-workers.ts'
@@ -84,14 +85,14 @@ const tales: Tales = {
 }
 const sentences = {
   nothing: '',
-  'that it saves': 'Сказка сохраняется',
-  'that it is saved': 'Сказка сохранена',
-  'that it is cancelled': 'Сохранение отменено',
-  'that it is deleted': 'Сказка удалена с устройства',
-  'that it did not work, on the screen': 'Сохранить не получилось. Проверьте интернет и нажмите ещё раз.',
-  'that there is no room, on the screen': 'На устройстве не хватает места. Освободите его и нажмите ещё раз.'
+  'that it saves': phrase('taleIsBeingSaved'),
+  'that it is saved': phrase('taleIsSaved'),
+  'that it is cancelled': phrase('savingCancelled'),
+  'that it is deleted': phrase('taleRemoved'),
+  'that it did not work, on the screen': phrase('notWorked'),
+  'that there is no room, on the screen': phrase('noRoom')
 } as const
-const actions = {Сохранить: 'saves', 'Отменить сохранение': 'cancels', Сохранено: 'opens the note'} as const
+const actions = {save: 'saves', cancelSaving: 'cancels', saved: 'opens the note'} as const
 
 const settled = async (): Promise<void> => {
   for (let turn = 0; turn < 30; turn++) await new Promise(resolve => setImmediate(resolve))
@@ -127,7 +128,7 @@ const savingOf = async (list: Tales, tale: string): Promise<typeof saving> => {
   return new Saving(saver, await saver.isSaved())
 }
 const open = async (list = tales): Promise<void> => {
-  document.body.innerHTML = '<div id="toggles"><button>Звук</button></div>'
+  document.body.innerHTML = `<div id="toggles"><button>${phrase('sound')}</button></div>`
   held = []
   saveButton = new SaveButton(document.getElementById('toggles')!, new Note(document.body), FakeHold)
   saving = await savingOf(list, slug)
@@ -209,8 +210,8 @@ const happen: {readonly [E in Event]: () => Promise<void> | void} = {
   },
   shelfFails: () => serviceWorkers.finish('redundant'),
   workerTakesPage: () => serviceWorkers.takePage(),
-  close: () => void fireEvent.click(getByRole(document.body, 'button', {name: 'Закрыть'})),
-  remove: () => void fireEvent.click(getByRole(document.body, 'button', {name: 'Удалить'}))
+  close: () => void fireEvent.click(getByRole(document.body, 'button', {name: phrase('close')})),
+  remove: () => void fireEvent.click(getByRole(document.body, 'button', {name: phrase('remove')}))
 }
 
 let clock: {tick: (milliseconds: number) => void}
@@ -240,32 +241,31 @@ for (const [state, row] of Object.entries(table) as [State, (typeof table)[State
       assert.deepEqual(
         {
           shows: shown(),
-          does: Object.entries(actions).find(([name]) => queryByRole(document.body, 'button', {name}) === button())?.[1],
+          does: Object.entries(actions).find(([key]) => queryByRole(document.body, 'button', {name: phrase(key as Key)}) === button())?.[1],
           says: says(),
           stored: paths ? (assert.deepEqual(paths, wholeTale), 'the whole tale') : 'nothing',
           note: isOpen ? 'open' : 'shut'
         },
         cell.outcome
       )
-      assert.equal(document.activeElement, isOpen ? getByRole(note(), 'button', {name: 'Закрыть'}) : button(), 'the focus')
+      assert.equal(document.activeElement, isOpen ? getByRole(note(), 'button', {name: phrase('close')}) : button(), 'the focus')
     })
   }
 
 for (const [bytes, size] of [
-  [8_600_000, '8,6'],
-  [8_040_000, '8,0']
+  [8_600_000, 8.6],
+  [8_040_000, 8]
 ] as const)
-  test(`the reader does not know how much room a tale takes: the dialog says ${size} МБ`, async () => {
+  test(`the reader does not know how much room a tale takes: the dialog says ${size.toFixed(1)} MB`, async () => {
     await reach.saved()
     await caches.delete(shelf)
     const list = {[slug]: [{url: '/voice/1.mp3', bytes}]}
     await storeList(list)
     await open(list)
     await press()
-    assert.match(
-      getByRole(document.body, 'dialog', {name: 'Сказка на этом устройстве'}).textContent,
-      new RegExp(`Она занимает ${size}\u00a0МБ и откроется без интернета\\.`)
-    )
+    const note = getByRole(document.body, 'dialog', {name: phrase('taleOnDevice')})
+    const megabytes = size.toLocaleString(language, {minimumFractionDigits: 1})
+    assert.equal(note.querySelector('p')!.textContent, phrase('roomForTale', {megabytes}))
   })
 
 test('the voice sounds under the dialog: the tale stands while the dialog is open, and goes on after either answer', async () => {
@@ -292,7 +292,7 @@ test('the ring stands still for ever, or a screen reader reads each percent: it 
   assert.deepEqual([shown(), spoken], ['a ring at 60 %', 0])
 })
 
-test('«Сохранено» lies: at a start, the state comes from the store', async () => {
+test('“Saved” lies: at a start, the state comes from the store', async () => {
   await reach.saved()
   await open()
   assert.deepEqual([shown(), says(), caches.pathsIn(`/tale/${slug}`)?.length], ['a tick', 'nothing', 3])
@@ -307,14 +307,14 @@ for (const [name, spoil] of [
   ],
   ['the stored shelf has no such tale', () => storeList({})]
 ] as const)
-  test(`«Сохранено» lies: at a start, ${name}, so the tale is not saved and what is left of it goes`, async () => {
+  test(`“Saved” lies: at a start, ${name}, so the tale is not saved and what is left of it goes`, async () => {
     await reach.saved()
     await spoil()
     await open()
     assert.deepEqual([shown(), caches.pathsIn(`/tale/${slug}`)], ['an arrow', undefined])
   })
 
-test('a press on «Сохранить» loads again what has come: after a download broke off, it asks only for the rest and saves the tale whole', async () => {
+test('a press on “Save” loads again what has come: after a download broke off, it asks only for the rest and saves the tale whole', async () => {
   await reach.loadingWithShelf()
   answers.at(-1)!.respond()
   answers.at(-1)!.pour(400_000)
@@ -342,7 +342,7 @@ test('a press on «Сохранить» loads again what has come: after a downl
   assert.deepEqual([shown(), stored], ['a tick', tales[slug]])
 })
 
-test('a press on «Сохранить» is lost: a press right after a cancel saves the tale whole', async () => {
+test('a press on “Save” is lost: a press right after a cancel saves the tale whole', async () => {
   await reach.loadingWithShelf()
   await press()
   fireEvent.click(button())
@@ -363,7 +363,7 @@ test('the app keeps a tale that the reader does not want: a cancel while the las
   assert.deepEqual([shown(), says(), caches.pathsIn(`/tale/${slug}`)], ['an arrow', 'that it is cancelled', undefined])
 })
 
-test('a press on «Сохранить» is lost: after a cancel while the last file is being stored, the next press does not wait for the shelf', async () => {
+test('a press on “Save” is lost: after a cancel while the last file is being stored, the next press does not wait for the shelf', async () => {
   await reach.loading()
   await sendFile()
   const add = caches.open.bind(caches)
@@ -377,7 +377,7 @@ test('a press on «Сохранить» is lost: after a cancel while the last f
   assert.deepEqual([shown(), answers.length], ['a ring at 0 %', 4])
 })
 
-test('«Сохранено» lies: a cancel and a new press while the last file is being stored save the tale whole', async () => {
+test('“Saved” lies: a cancel and a new press while the last file is being stored save the tale whole', async () => {
   await reach.loadingWithShelf()
   await sendFile()
   const add = caches.open.bind(caches)
@@ -394,7 +394,7 @@ test('«Сохранено» lies: a cancel and a new press while the last file 
   assert.deepEqual([shown(), caches.pathsIn(`/tale/${slug}`)?.length], ['a tick', 3])
 })
 
-test('«Сохранено» lies after an update: a tale that the page of the next build saves waits for its worker', async () => {
+test('“Saved” lies after an update: a tale that the page of the next build saves waits for its worker', async () => {
   serviceWorkers.takePage()
   await storeList({[slug]: [{url: '/voice/0.mp3', bytes: 1}]}, '/assets/offline-0.bin')
   await reach.loading()
@@ -406,7 +406,7 @@ test('«Сохранено» lies after an update: a tale that the page of the n
   assert.equal(shown(), 'a tick')
 })
 
-test('«Сохранено» lies after an update: a page of the earlier build saves the files of the shelf that opens next', async () => {
+test('“Saved” lies after an update: a page of the earlier build saves the files of the shelf that opens next', async () => {
   serviceWorkers.takePage()
   await storeList({[slug]: [{url: '/voice/0.mp3', bytes: 1}]}, '/assets/offline-0.bin')
   await storeList()
@@ -416,7 +416,7 @@ test('«Сохранено» lies after an update: a page of the earlier build s
   assert.deepEqual([shown(), answers.map(({url}) => url)], ['a tick', tales[slug]!.map(({url}) => url)])
 })
 
-test('«Сохранено» lies after an update: a tale that the shelf that opens next lacks is not saved', async () => {
+test('“Saved” lies after an update: a tale that the shelf that opens next lacks is not saved', async () => {
   serviceWorkers.takePage()
   await storeList()
   await storeList({}, '/assets/offline-2.bin')
@@ -438,7 +438,7 @@ test('the app deletes a tale that the reader wants: after a tale was deleted and
   assert.deepEqual([shown(), caches.pathsIn(`/tale/${slug}`)?.length], ['a tick', 3])
 })
 
-test('a press on «Сохранить» is lost: a press right after Escape opens the dialog again, and «Удалить» in it deletes the tale', async () => {
+test('a press on “Save” is lost: a press right after Escape opens the dialog again, and “Delete” in it deletes the tale', async () => {
   await reach.asking()
   note().close()
   fireEvent.click(button())
@@ -451,7 +451,7 @@ test('a press on «Сохранить» is lost: a press right after Escape open
 
 const refusals = {refuses: () => Promise.resolve(false), 'fails to answer': () => Promise.reject(new Error('failed'))}
 for (const [refusal, answer] of Object.entries(refusals))
-  test(`a press on «Сохранить» is lost: the browser that ${refusal} when it is asked to keep the tale saves it too`, async () => {
+  test(`a press on “Save” is lost: the browser that ${refusal} when it is asked to keep the tale saves it too`, async () => {
     let asked = 0
     persistence = () => {
       asked++
@@ -463,7 +463,7 @@ for (const [refusal, answer] of Object.entries(refusals))
     assert.deepEqual([asked, shown()], [1, 'a ring at 0 %'])
   })
 
-test('«Сохранено» lies after the book was shut: saving goes on, and the book opened again shows how far it is and then that it is saved', async () => {
+test('“Saved” lies after the book was shut: saving goes on, and the book opened again shows how far it is and then that it is saved', async () => {
   await reach.loadingWithShelf()
   saveButton.shut()
   await happen.partArrives()
@@ -477,7 +477,7 @@ test('«Сохранено» lies after the book was shut: saving goes on, and t
   assert.deepEqual([shown(), says()], ['a tick', 'nothing'])
 })
 
-test('«Сохранено» lies: another book shows its own state and not that of the book that still loads', async () => {
+test('“Saved” lies: another book shows its own state and not that of the book that still loads', async () => {
   const both = {...tales, cat: [{url: '/voice/2.mp3', bytes: 1}]}
   await open(both)
   await press()

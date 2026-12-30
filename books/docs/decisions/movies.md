@@ -23,7 +23,7 @@ For the size of the video:
 - One file for every screen. A phone gets as much as a computer, about 9 MB a minute.
 - Several sizes in short parts, HLS. A slow network gets a smaller picture. Chrome needs a library for it, and each movie becomes hundreds of files.
 
-For [«Сохранить»](../site.md#a-saved-tale):
+For [“Save”](../site.md#a-saved-tale):
 
 - The app saves a movie like a paper tale. It would play without a network, and take about 109 MB of a phone, against 9 MB of a paper tale.
 - The app does not save a movie. The reader of a movie needs a network.

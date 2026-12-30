@@ -52,9 +52,9 @@ const faults = [
   {
     name: 'a scene waits for words that the text lacks',
     file: 'scenes.json',
-    from: '"озорство"',
-    to: '"озорствво"',
-    message: /spread 1: .*"озорствво"/
+    from: '"cam": [\n      [\n        "',
+    to: '"cam": [\n      [\n        "no such words ',
+    message: /spread 1: .*"no such words /
   },
   {
     name: 'a scene names a picture that is not there',
@@ -126,14 +126,14 @@ const read = async (content: Uint8Array, partLength: number): Promise<[string, s
 }
 
 const smallPack = pack([
-  {name: 'мышь', content: Buffer.from('one')},
+  {name: 'mouse×2', content: Buffer.from('one')},
   {name: 'fir', content: Buffer.from('second')}
 ])
 
 for (const partLength of [1, 7, smallPack.length])
   test(`a picture comes out broken: the pack arrives in parts of ${partLength} bytes`, async () => {
     assert.deepEqual(await read(smallPack, partLength), [
-      ['мышь', 'one'],
+      ['mouse×2', 'one'],
       ['fir', 'second']
     ])
   })
@@ -198,7 +198,7 @@ test('a tale comes out broken: a movie that ends with its recording passes', con
 
 test('a tale comes out broken: a movie has more pages than spreads of voice', context => {
   const folder = copyOfMovie(context)
-  change(folder, 'text.json', '[', '[["Ещё страница."],')
+  change(folder, 'text.json', '[', '[["One more page."],')
   assert.throws(() => readBook(folder), /12 pages and 11 spreads/)
 })
 

@@ -1,24 +1,26 @@
+import {phrase} from '../../translations/phrase.ts'
+
 const markup = `<dialog class="save-note" lang="ru" aria-labelledby="save-note-title">
-  <h2 id="save-note-title">Сказка на этом устройстве</h2>
-  <p>Она занимает <span class="save-note-size"></span> и откроется без интернета.</p>
-  <div><button type="button" autofocus>Закрыть</button><button type="button" value="remove">Удалить</button></div>
+  <h2 id="save-note-title">${phrase('taleOnDevice')}</h2>
+  <p></p>
+  <div><button type="button" autofocus>${phrase('close')}</button><button type="button" value="remove">${phrase('remove')}</button></div>
 </dialog>`
 
 export class Note {
   readonly #dialog: HTMLDialogElement
-  readonly #size: HTMLElement
+  readonly #room: HTMLElement
   #closed: Promise<void> = Promise.resolve()
 
   constructor(page: HTMLElement) {
     page.insertAdjacentHTML('beforeend', markup)
     this.#dialog = page.querySelector('.save-note')!
-    this.#size = this.#dialog.querySelector('.save-note-size')!
+    this.#room = this.#dialog.querySelector('p')!
     for (const button of this.#dialog.querySelectorAll('button')) button.addEventListener('click', () => this.#dialog.close(button.value))
   }
 
-  async asksToRemove(size: string): Promise<boolean> {
+  async asksToRemove(megabytes: string): Promise<boolean> {
     await this.#closed
-    this.#size.textContent = size
+    this.#room.textContent = phrase('roomForTale', {megabytes})
     this.#dialog.returnValue = ''
     this.#dialog.showModal()
     this.#closed = new Promise(resolve => this.#dialog.addEventListener('close', () => resolve(), {once: true}))

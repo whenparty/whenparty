@@ -16,7 +16,7 @@
   <meta property="og:image" content="{{ siteUrl }}{{ book | shareUrl }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Обложка книги «{{ book.title }}»">
+  <meta property="og:image:alt" content="{{ 'coverOfBook' | phrase({title: book.title}) }}">
   <meta name="twitter:card" content="summary_large_image">
   {%- else %}
   <meta name="twitter:card" content="summary">

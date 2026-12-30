@@ -40,9 +40,10 @@ for (const {slug, tale, accordion} of published)
   if (accordion)
     test(`a published tale changes: ${slug}`, context => {
       const [plan] = planTale(tale)
+      const sentences = plan!.sentences.map(({text}) => text)
       const pages = accordion.map((second, page) => {
         const start = startOf(accordion, page)
-        return `page ${pageAt(accordion, start) + 1} from second ${numbers(start)}: ${sentenceAt(plan!, plan!.lead + second)}`
+        return `page ${pageAt(accordion, start) + 1} from second ${numbers(start)}: sentence ${sentences.indexOf(sentenceAt(plan!, plan!.lead + second)) + 1}`
       })
       context.assert.snapshot(pages.join('\n'), {serializers: [String]})
     })

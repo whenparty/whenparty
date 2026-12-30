@@ -24,3 +24,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm format:check
+
+      - name: Check that only the tales and the Russian phrases are not in English
+        if: success() || failure()
+        run: sh .github/scripts/check-english.sh

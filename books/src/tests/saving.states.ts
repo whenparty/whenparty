@@ -28,16 +28,16 @@ type Outcome = {
   readonly note: 'open' | 'shut'
 }
 type Risk =
-  | '«Сохранено» lies, or the reader does not see that the tale is not saved'
+  | '“Saved” lies, or the reader does not see that the tale is not saved'
   | 'the ring stands still for ever'
-  | 'a press on «Сохранить» is lost'
+  | 'a press on “Save” is lost'
   | 'the app takes a tale without a press, or keeps one that the reader does not want'
 
 export type Cell = {readonly risk: Risk; readonly outcome: Outcome} | {readonly impossible: string}
 
-const lies = '«Сохранено» lies, or the reader does not see that the tale is not saved'
+const lies = '“Saved” lies, or the reader does not see that the tale is not saved'
 const stuck = 'the ring stands still for ever'
-const lost = 'a press on «Сохранить» is lost'
+const lost = 'a press on “Save” is lost'
 const unwanted = 'the app takes a tale without a press, or keeps one that the reader does not want'
 
 const empty = {shows: 'an arrow', does: 'saves', says: 'nothing', stored: 'nothing', note: 'shut'} as const

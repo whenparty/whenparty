@@ -1,3 +1,4 @@
+import {phrase} from '../translations/phrase.ts'
 import type {RecordedVoice} from './theatre/voice.ts'
 
 type Book = {title: string; author: string; credits: string; withText: boolean}
@@ -91,7 +92,7 @@ export class Player {
     if (show.isSounding) this.#toldOfSilence = false
     this.#voiceLost = show.isSilent || (this.#voiceLost && !show.isSounding)
     pause.classList.toggle('paused', paused)
-    pauseName.textContent = !paused ? 'Пауза' : show.isSilent || this.#voice.silent ? 'Продолжить' : 'Слушать'
+    pauseName.textContent = !paused ? phrase('pause') : show.isSilent || this.#voice.silent ? phrase('goOn') : phrase('listen')
     pause.ariaDisabled = String(state !== 'telling')
     this.#guide!.refresh()
     this.#place(state, barStates.has(state))
@@ -120,7 +121,7 @@ export class Player {
   #readWithoutVoice(): void {
     this.#toldOfSilence = true
     this.#setReading(true)
-    news.textContent = 'Голос не загрузился. Сказка идёт с текстом на экране.'
+    news.textContent = phrase('noVoice')
   }
 
   #setSilent(silent: boolean): void {

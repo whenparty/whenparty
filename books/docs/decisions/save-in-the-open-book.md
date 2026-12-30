@@ -1,4 +1,4 @@
-# «Сохранить» in the open book
+# “Save” in the open book
 
 ## Context
 

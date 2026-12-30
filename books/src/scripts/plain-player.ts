@@ -1,5 +1,6 @@
+import {phrase} from '../translations/phrase.ts'
+
 const patienceMilliseconds = 3000
-const noInternet = 'Голос и картинки не загрузились, похоже, нет интернета. Сказку можно прочитать вслух.'
 
 export class PlainPlayer {
   readonly #audio: HTMLAudioElement
@@ -20,7 +21,7 @@ export class PlainPlayer {
     if (!hasNetwork && document.activeElement === this.#audio) this.#text.querySelector('summary')!.focus()
     if (!hasNetwork && !this.#audio.hidden) this.#text.open = true
     this.#audio.hidden = !hasNetwork
-    this.#sentence.textContent = hasNetwork ? '' : noInternet
+    this.#sentence.textContent = hasNetwork ? '' : phrase('noInternet')
   }
 
   async #reachesVoice(): Promise<boolean> {

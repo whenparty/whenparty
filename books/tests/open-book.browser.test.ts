@@ -1,3 +1,4 @@
+import {phrase} from '../src/translations/phrase.ts'
 import {
   book,
   button,
@@ -40,7 +41,7 @@ test('a reader with a mouse opens a book from the shelf, listens, stops it from 
     await expect(page).toHaveTitle(tale.title)
     await sounds(page)
     expect(asked.size).toBe(3)
-    expect(await page.evaluate(() => window.firstHeardOn)).toBe(`1 из ${tale.pages}`)
+    expect(await page.evaluate(() => window.firstHeardOn)).toBe(phrase('pageOfTale', {page: 1, pages: tale.pages}))
     await expect(page.locator('#save'), 'only the app saves a tale').toHaveCount(0)
   })
 
@@ -67,7 +68,7 @@ test('a reader with a mouse opens a book from the shelf, listens, stops it from 
     await expect(sentence, 'the text stays while the page turns').not.toHaveAttribute('data-went-blank')
   })
 
-  await test.step('«Пауза» and a pause from outside the page stop everything that moves', async () => {
+  await test.step('“Pause” and a pause from outside the page stop everything that moves', async () => {
     await button(page, 'pause').click()
     await expect.poll(movements(page)).toBe(0)
     expect(await voicePaused()).toBe(true)
@@ -83,7 +84,7 @@ test('a reader with a mouse opens a book from the shelf, listens, stops it from 
     await expect.poll(movements(page)).toBeGreaterThan(0)
   })
 
-  await test.step('«На полку» shuts the book and its voice, also for a play from outside the page', async () => {
+  await test.step('“Shelf” shuts the book and its voice, also for a play from outside the page', async () => {
     await button(page, 'sound').click()
     await button(page, 'toShelf').click()
     await expect(book(page)).toBeFocused()

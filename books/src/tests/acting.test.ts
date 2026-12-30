@@ -4,13 +4,13 @@ import {type Play, type Pose, poseAt, rehearse, valueAt} from '../scripts/theatr
 import type {SceneDefinition} from '../scripts/theatre/tale.ts'
 import {planSpread} from '../scripts/theatre/timeline.ts'
 
-const plan = planSpread(['Кошка сидит. Потом прыгает. Потом бежит.'], {from: 0, to: 9, words: [0, 0, 13, 3, 28, 6]}, false)
+const plan = planSpread(['Kitty waits. Later bounces. Later races.'], {from: 0, to: 9, words: [0, 0, 13, 3, 28, 6]}, false)
 const [sits, jumps, runs] = [0.9, 3.9, 6.9]
 const scene = {
   sky: 'day',
   cam: [
-    ['Потом бежит', {x: 2}, 1],
-    ['Кошка', {x: 1}, 1]
+    ['Later races', {x: 2}, 1],
+    ['Kitty', {x: 1}, 1]
   ],
   items: [
     {
@@ -20,9 +20,9 @@ const scene = {
       h: 1,
       stick: 1,
       k: [
-        ['Потом бежит', {x: 3, s: 'cat_runs'}, 1],
-        ['Потом прыгает', {hop: 0.5}],
-        ['Кошка', {x: 1, s: 'cat_sits'}, 1]
+        ['Later races', {x: 3, s: 'cat_runs'}, 1],
+        ['Later bounces', {hop: 0.5}],
+        ['Kitty', {x: 1, s: 'cat_sits'}, 1]
       ]
     }
   ]

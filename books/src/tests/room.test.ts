@@ -86,7 +86,7 @@ for (const {width, height, up, aside} of [
   {width: 390, height: 844, up: 84, aside: 0},
   {width: 844, height: 390, up: 0, aside: 120}
 ])
-  test(`the open book is covered by the text: on a screen of ${width}×${height} «Текст» moves the page ${up} px up and ${aside} px aside`, () => {
+  test(`the open book is covered by the text: on a screen of ${width}×${height} “Text” moves the page ${up} px up and ${aside} px aside`, () => {
     const [alone, withText] = [edgesWhileTold({width, height}, false), edgesWhileTold({width, height}, true)]
     assert.equal(Math.round(alone.foot - withText.foot), up)
     assert.equal(Math.round(alone.right - withText.right), aside)

@@ -2,6 +2,8 @@ import {random} from './chance.ts'
 import {language, type Language} from './language.ts'
 import {isSoundOn, tone} from './sound.ts'
 import {sinceOpened} from './stage.ts'
+import en from './translations/en.json' with {type: 'json'}
+import ru from './translations/ru.json' with {type: 'json'}
 
 export interface DeviceVoice {
   readonly name: string
@@ -11,6 +13,9 @@ export interface DeviceVoice {
 
 const noveltyVoice =
   /^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|eddy|flo|fred|good news|grandma|grandpa|hysterical|jester|junior|kathy|organ|pipe organ|princess|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i
+const enhancedVoice = new RegExp(`premium|${en.enhancedVoice}|${ru.enhancedVoice}`, 'i')
+const milena = new RegExp(`${en.milena}|${ru.milena}`, 'i')
+const vowels = new RegExp(`[${en.vowels}${ru.vowels}]`, 'gi')
 const secondsBetweenGentlePhrases = 1.1
 
 export const chooseVoice = <Voice extends DeviceVoice>(
@@ -21,8 +26,8 @@ export const chooseVoice = <Voice extends DeviceVoice>(
   const region = preferred.find(tag => tag.toLowerCase().startsWith(`${language}-`))?.toLowerCase()
   const isBetter: ((voice: Voice) => boolean)[] = [
     voice => !noveltyVoice.test(voice.name),
-    voice => /enhanced|premium|\u0443\u043b\u0443\u0447\u0448/i.test(voice.name),
-    voice => /milena|\u043c\u0438\u043b\u0435\u043d\u0430/i.test(voice.name),
+    voice => enhancedVoice.test(voice.name),
+    voice => milena.test(voice.name),
     voice => voice.lang.replace('_', '-').toLowerCase() === region,
     voice => voice.default
   ]
@@ -68,7 +73,7 @@ export const stopSpeaking = (): void => {
 }
 
 const mumble = (text: string, pitch: number): void => {
-  const syllables = Math.min(9, (text.match(/[\u0430\u0435\u0451\u0438\u043e\u0443\u044b\u044d\u044e\u044faeiouy]/gi) ?? [1]).length)
+  const syllables = Math.min(9, (text.match(vowels) ?? [1]).length)
   for (let i = 0; i < syllables; i++) {
     setTimeout(() => tone(220 * pitch * random(0.8, 1.5), 0.11, 0.06, 'square', 200 * pitch * random(0.8, 1.6)), i * 120)
   }

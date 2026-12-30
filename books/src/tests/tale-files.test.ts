@@ -12,7 +12,7 @@ const mouse = {slug: 'mouse', voice: {file: 'mouse.12345678.mp3', bytes: 700, se
 const site = built(
   chunk('assets/shelf-1.js', 'shelf', [], ['assets/theatre-1.js']),
   chunk('assets/theatre-1.js', 'theatre'),
-  chunk('assets/tale-1.js', 'мышь', ['/books/.pages/andrew/mouse/tale.json'], ['assets/theatre-1.js', 'assets/tale-common.js']),
+  chunk('assets/tale-1.js', '2 × 2', ['/books/.pages/andrew/mouse/tale.json'], ['assets/theatre-1.js', 'assets/tale-common.js']),
   chunk('assets/tale-common.js', 'both', [], ['assets/tale-1.js']),
   chunk('assets/tale-2.js', 'dormouse', ['/books/.pages/andrew/dormouse/tale.json']),
   asset('assets/pictures-1.bin', '12345', ['andrew/mouse/pictures.bin']),
@@ -22,7 +22,7 @@ const site = built(
 test('a saved tale lacks a file: its files are its scenes with what the shelf does not store, its pictures and its voice, with their sizes', () => {
   assert.deepEqual(filesOfTales(site, [mouse]), {
     mouse: [
-      {url: '/assets/tale-1.js', bytes: 8},
+      {url: '/assets/tale-1.js', bytes: 6},
       {url: '/assets/tale-common.js', bytes: 4},
       {url: '/assets/pictures-1.bin', bytes: 5},
       {url: '/voice/mouse.12345678.mp3', bytes: 700}
@@ -39,7 +39,7 @@ for (const [name, missing] of [
     assert.throws(() => filesOfTales(rest, [mouse]), new RegExp(`mouse .*${name}`))
   })
 
-test('«Сохранено» lies: a movie has no list of files, because the app does not save it', () => {
+test('“Saved” lies: a movie has no list of files, because the app does not save it', () => {
   const movie = {file: 'sun.12345678.mp4', bytes: 1, seconds: 1}
   assert.deepEqual(filesOfTales(site, [{...mouse, slug: 'sun', movie}]), {})
 })

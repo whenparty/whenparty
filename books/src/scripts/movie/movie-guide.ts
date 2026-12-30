@@ -1,3 +1,4 @@
+import {phrase} from '../../translations/phrase.ts'
 import type {Guide} from '../player.ts'
 import {clamp} from '../theatre/maths.ts'
 import type {TimedSentence} from '../theatre/timeline.ts'
@@ -32,7 +33,7 @@ export class MovieGuide implements Guide {
     this.#show = show
     const {signal} = this.#presses
     reelBox.hidden = false
-    bar.ariaLabel = 'Перематывать и слушать'
+    bar.ariaLabel = phrase('windAndListen')
     stage.classList.add('movie')
     seek.max = String(Math.floor(show.seconds))
     text.replaceChildren(...paragraphs.map(sentences => this.#write(sentences)))
@@ -106,7 +107,7 @@ export class MovieGuide implements Guide {
     this.#shown = second
     seek.value = String(second)
     clock.textContent = timeOf(second)
-    seek.ariaValueText = `${timeOf(second)} из ${timeOf(this.#show.seconds)}`
+    seek.ariaValueText = phrase('timeOfMovie', {now: timeOf(second), end: timeOf(this.#show.seconds)})
   }
 
   #markSpoken(second: number): void {
